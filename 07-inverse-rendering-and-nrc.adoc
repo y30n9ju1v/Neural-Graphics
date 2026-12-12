@@ -277,7 +277,13 @@ if __name__ == "__main__":
 ++++
 
 **2. NRC의 온라인 자기지도(Self-Supervised) 타깃과 상대 latexmath:[L_2] 손실.**
-NRC는 표면 상태 latexmath:[\mathbf{s}_k = (\mathbf{x}_k, \omega_o, \mathbf{n}_k, \rho_k, \alpha_k)]를 입력받아 산란 방사 휘도(Scattered Radiance) latexmath:[L_s(\mathbf{s}_k)]를 예측하는 신경망 latexmath:[\hat{L}_\phi(\mathbf{s}_k)]를 학습합니다. 강화학습의 시간차(TD) 부트스트래핑과 유사하게, 짧은 경로의 끝점 latexmath:[\mathbf{x}_k]에서 한 번 더 튕긴 다음 지점 latexmath:[\mathbf{x}_{k+1}]의 직접광 latexmath:[L_{\text{dir}}]과 **EMA(지수 이동 평균) 타깃 네트워크** latexmath:[\hat{L}_{\bar{\phi}}]의 예측값을 합쳐 온라인 자기지도 타깃을 구성합니다.
+NRC는 표면 상태 latexmath:[\mathbf{s}_k = (\mathbf{x}_k, \omega_o, \mathbf{n}_k, \rho_k, \alpha_k)]를 입력받아 산란 방사 휘도(Scattered Radiance) latexmath:[L_s(\mathbf{s}_k)]를 예측하는 신경망 latexmath:[\hat{L}_\phi(\mathbf{s}_k)]를 학습합니다. 강화학습의 시간차(TD) 부트스트래핑과 유사하게, 짧은 경로의 끝점 latexmath:[\mathbf{x}_k]에서 한 번 더 튕긴 다음 지점 latexmath:[\mathbf{x}_{k+1}]의 직접광 latexmath:[L_{\text{dir}}]과 캐시 예측값을 합쳐 온라인 자기지도 타깃을 구성합니다.
+
+[NOTE]
+.원 논문 NRC와 교육용 TD 변형의 구분 (EMA 가중치의 역할)
+====
+원 NRC 논문 (Müller, 2021)에서 지수 이동 평균(EMA) 가중치 latexmath:[\bar{\phi}]는 **렌더링 시 캐시를 안정적으로 추론(Inference)하기 위한 평균 가중치**로 사용되며, 논문은 EMA 가중치가 학습 루프의 타깃으로 되먹임되지 않는다고 명시합니다(학습 타깃에는 최신 온라인 가중치 latexmath:[\phi]의 Stop-Gradient 예측을 사용). 아래 식과 <<lst-07-4>>에서는 강화학습 TD 타깃 네트워크와의 구조적 유사성을 직관적으로 보여 주기 위해 latexmath:[\hat{L}_{\bar{\phi}}]를 타깃으로 사용하는 **교육용 TD-스타일 변형**으로 표기했습니다.
+====
 [stem]
 ++++
 \begin{equation}
@@ -310,7 +316,7 @@ h(\mathbf{v}) = \left( \bigoplus_{d=1}^{3} v_d \pi_d \right) \bmod T
 ****
 NRC는 자기 자신의 예측값을 다음 프레임 학습의 목표로 삼는 자가 학습(Self-training) 구조이므로, 순진하게 구현하면 색이 진동하거나 거울 반사가 뭉개질 수 있습니다. 실제 실시간 NRC (Müller, 2021)는 세 가지 안전장치로 이를 해결합니다.
 
-* **지수 이동 평균(EMA) 타깃 가중치(latexmath:[\bar{\phi}]):** 학습 중 업데이트되는 가중치 latexmath:[\phi]와 별도로 천천히 따라오는 EMA 사본 가중치로 식 latexmath:[\eqref{eq:ch7_nrc_target}]의 캐시 타깃을 평가해 자가 학습 루프의 발산을 막습니다.
+* **지수 이동 평균(EMA) 가중치(latexmath:[\bar{\phi}]):** 원 NRC (Müller, 2021)에서는 온라인 업데이트되는 가중치 latexmath:[\phi]와 별도로 천천히 따라오는 EMA 가중치 latexmath:[\bar{\phi}]를 **렌더링 추론 시** 사용해 프레임 간 시간적 깜빡임과 진동을 억제합니다(학습 타깃에는 최신 latexmath:[\phi]를 사용하며, <<lst-07-4>>에서는 교육용 TD 변형으로 식 latexmath:[\eqref{eq:ch7_nrc_target}]의 타깃에도 적용해 비교합니다).
 * **경로 종료 확산 기준(Path Termination Spread)과 1--5% 긴 훈련 광선:** 단순히 “무조건 2번째 반사에서 끊는다”고 하면 경계 이음새가 보입니다. 광선이 튕기며 넓어진 반경(Footprint Spread)이 장면 임계치를 넘을 만큼 거칠어졌을 때만 캐시로 넘기고, 전체 광선의 1~5%는 더 깊이 추적해 캐시 학습용 정답으로 씁니다.
 * **1차 충돌점(Primary Hit)과 날카로운 정반사 제외:** 카메라에서 직접 보이는 1차 충돌점이나 거울 같은 1차 정반사는 절대 NRC 캐시에 묻지 않고 정확한 텍스처·광선 추적으로 계산해야 벽돌 무늬와 날카로운 반사가 흐려지지 않습니다.
 
@@ -401,7 +407,7 @@ class HashGridNRC(nn.Module):
         )
 
     def _hash(self, ix: torch.Tensor, iy: torch.Tensor) -> torch.Tensor:
-        return ((ix * 73856093) ^ (iy * 19349663)) 
+        return (((ix * 73856093) ^ (iy * 19349663)) & 0x7FFFFFFF) % self.table_size
 
     def forward(self, xy: torch.Tensor) -> torch.Tensor:
         """xy: (N, 2) in [0, 1] -> 예측 간접광 휘도 (N, 1)."""

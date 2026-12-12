@@ -21,8 +21,8 @@ except ImportError:
 
 
 def verify_lab1():
-    """Lab 1: STE int8 quantization gradient & KPCN kernel energy conservation."""
-    print("[Lab 1] NTC STE 양자화 & KPCN 에너지 보존 드릴 검증...")
+    """Lab 1: STE int8 quantization gradient & KPCN local constant-field/range preservation."""
+    print("[Lab 1] NTC STE 양자화 & KPCN 국소 상수장·범위 보존 드릴 검증...")
     if not HAS_TORCH:
         # NumPy fallback: verify softmax kernel energy conservation & constant-field invariance
         rng = np.random.default_rng(0)
@@ -50,10 +50,12 @@ def verify_lab1():
     const_img = torch.full((B, C, H, W), 0.42)
     weights = F.softmax(torch.randn(B, K * K, H, W), dim=1)
     assert torch.allclose(weights.sum(dim=1), torch.ones(B, H, W), atol=1e-6)
-    patches = F.unfold(const_img, kernel_size=K, padding=K // 2).view(B, C, K * K, H, W)
+    pad = K // 2
+    padded = F.pad(const_img, (pad, pad, pad, pad), mode="replicate")
+    patches = F.unfold(padded, kernel_size=K, padding=0).view(B, C, K * K, H, W)
     denoised = (patches * weights.unsqueeze(1)).sum(dim=2)
     assert torch.allclose(denoised, const_img, atol=1e-5)
-    print("  -> PASS: STE 양자화 역전파 및 KPCN 에너지 보존·상수장 불변성 검증 완료.")
+    print("  -> PASS: STE 양자화 역전파 및 KPCN 국소 범위 보존·상수장 불변성 검증 완료.")
 
 
 def verify_lab2():

@@ -16,7 +16,7 @@ INDEX_ADOC = ROOT / "index.adoc"
 PYTHON_BLOCK_RE = re.compile(r"\[source,\s*python[^\]]*\]\s*\n----\n(.*?)\n----", re.DOTALL)
 
 RAW_LATEX_PROSE_RE = re.compile(
-    r"\\(texttt|textbf|emph|chapter|markboth|small|setlength|renewcommand|arraybackslash|ref|cite)\b"
+    r"\\(texttt|textbf|emph|chapter|markboth|small|setlength|renewcommand|arraybackslash|setstretch|ref|cite)\b"
     r"|label=\{|\*\*Table/Figure:\*\*|\*\*Listing:"
 )
 VAGUE_CITE_RE = re.compile(r"\((Team|Inc|Adlr),?\s*\d{4}[a-z]?\)")

@@ -94,7 +94,7 @@ NeRF는 이를 해결하기 위해 입력 스칼라 latexmath:[p \in [-1, 1\]]�
 식 latexmath:[\eqref{eq:nerf_ntk_stationary}]가 보여 주는 수학적 의미는 매우 명쾌합니다.
 
 *** **평행이동 불변(Stationary) 커널 유도:** 인코딩 내적이 오직 좌표 차이 latexmath:[(p - q)]에만 의존하는 합성 커널 latexmath:[k_\gamma(p - q)]로 바뀝니다.
-*** **고주파 고유값 대역폭 확장:** latexmath:[2^k \pi]로 기하급수적으로 커지는 주파수 항들이 입력 다양체를 고차원 초구 위에 촘촘히 감아 놓음으로써, 합성 NTK latexmath:[K_{\text{NTK}}(\gamma(\mathbf{x}), \gamma(\mathbf{x}'))]의 고주파 고유값 감쇠를 극적으로 완화합니다. 즉, latexmath:[L]이 커질수록 커널이 좁고 날카로운 델타 함수에 가까워져 MLP가 날카로운 경계와 미세 텍스처를 빠르게 학습할 수 있게 됩니다.
+*** **고주파 고유값 대역폭 확장:** latexmath:[2^k \pi]로 기하급수적으로 커지는 주파수 항들이 입력 좌표를 고차원 초구 위에 감아 놓음으로써, 합성 NTK latexmath:[K_{\text{NTK}}(\gamma(\mathbf{x}), \gamma(\mathbf{x}'))]의 고주파 스펙트럼 감쇠를 크게 완화합니다 (Tancik, 2020). 직관적으로는 latexmath:[L]이 커질수록 커널의 국소 폭이 좁아져 MLP가 날카로운 경계와 미세 텍스처를 더 빠르게 학습할 수 있게 됩니다(단, 실제 고유값 분포는 입력 도메인·네트워크 깊이·데이터 분포에 따라 달라지며, 지나치게 큰 latexmath:[L]은 과적합과 노이즈를 유발할 수 있습니다).
 
 ==== 엄밀한 수식 전개 2: 연속 볼륨 렌더링 적분과 이산 알파 합성
 

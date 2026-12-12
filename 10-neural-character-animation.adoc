@@ -259,7 +259,7 @@ R(\mathbf{q}) = R(-\mathbf{q}) \quad \Longleftrightarrow \quad \mathbf{q} \equiv
 \mathbf{b}_3 &= \mathbf{b}_1 \times \mathbf{b}_2, \qquad R = \begin{bmatrix} \mathbf{b}_1 & \mathbf{b}_2 & \mathbf{b}_3 \end{bmatrix} \in SO(3) \label{eq:gs_b3}
 \end{align}
 ++++
-여기서 latexmath:[N(\mathbf{v}) = \mathbf{v}/\|\mathbf{v}\|_2]는 단위 벡터 정규화 연산자입니다(수치 구현에서는 분모에 작은 latexmath:[\epsilon = 10^{-8}]을 더해 0 나눗셈을 방지합니다). 식 latexmath:[\eqref{eq:gs_b1}]–latexmath:[\eqref{eq:gs_b3}]에 의해 latexmath:[\mathbf{b}_1 \cdot \mathbf{b}_2 = 0], latexmath:[\|\mathbf{b}_1\|_2 = \|\mathbf{b}_2\|_2 = \|\mathbf{b}_3\|_2 = 1]이므로 latexmath:[R^T R = I_3]가 항상 성립하며, latexmath:[\det(R) = (\mathbf{b}_1 \times \mathbf{b}_2) \cdot \mathbf{b}_3 = \|\mathbf{b}_3\|_2^2 = +1]이 보장됩니다. 무엇보다도 latexmath:[SO(3)]의 임의의 회전 latexmath:[R]을 첫 두 열 latexmath:[(\mathbf{b}_1, \mathbf{b}_2) \in \mathbb{R}^6]로 보내는 사상과 latexmath:[f_{\text{GS}}]가 모두 매끄럽게 연속이고 미분 가능하므로, 신경망이 부호 불연속 없이 안정적으로 회전 다양체를 학습할 수 있습니다.
+여기서 latexmath:[N(\mathbf{v}) = \mathbf{v}/\|\mathbf{v}\|_2]는 단위 벡터 정규화 연산자입니다. 두 입력 벡터가 **비축퇴(Non-degenerate) 조건**(latexmath:[\mathbf{a}_1 \neq \mathbf{0}]이고 latexmath:[\mathbf{a}_1 \not\parallel \mathbf{a}_2])을 만족하는 한, 식 latexmath:[\eqref{eq:gs_b1}]–latexmath:[\eqref{eq:gs_b3}]에 의해 latexmath:[\mathbf{b}_1 \cdot \mathbf{b}_2 = 0], latexmath:[\|\mathbf{b}_1\|_2 = \|\mathbf{b}_2\|_2 = \|\mathbf{b}_3\|_2 = 1]이므로 latexmath:[R^T R = I_3]와 latexmath:[\det(R) = (\mathbf{b}_1 \times \mathbf{b}_2) \cdot \mathbf{b}_3 = \|\mathbf{b}_3\|_2^2 = +1]이 성립합니다. 반대로 latexmath:[\mathbf{a}_1 = \mathbf{0}]이거나 두 벡터가 평행한 축퇴 입력에서는 분모에 작은 latexmath:[\epsilon]을 더하는 것만으로는 단위 직교 기저가 만들어지지 않으므로, 실제 구현(<<lst-ch10-rot6d-dls-ik>>)에서는 축퇴 감지 시 직교 표준축으로 폴백하거나 SVD/QR 투영을 병용해야 안전합니다. 비축퇴 영역에서 latexmath:[SO(3)]의 첫 두 열 사상과 latexmath:[f_{\text{GS}}]는 모두 매끄럽게 연속·미분 가능하므로, 신경망이 부호 불연속 없이 안정적으로 회전 다양체를 학습할 수 있습니다 (Zhou, 2019).
 
 [[tab-10-1]]
 .3D 회전 표현 방식의 차원, 연속성 및 뉴럴 포징 적합성 비교
@@ -285,12 +285,22 @@ R(\mathbf{q}) = R(-\mathbf{q}) \quad \Longleftrightarrow \quad \mathbf{q} \equiv
 import torch
 
 def rot6d_to_matrix(d6: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
-    """연속 6D 회전 표현 (..., 6) -> (..., 3, 3) SO(3) 회전 행렬."""
+    """연속 6D 회전 표현 (..., 6) -> (..., 3, 3) SO(3) 회전 행렬 (축퇴 폴백 포함)."""
     a1 = d6[..., :3]
     a2 = d6[..., 3:6]
-    b1 = a1 / a1.norm(dim=-1, keepdim=True).clamp(min=eps)
+    n1 = a1.norm(dim=-1, keepdim=True)
+    e1 = torch.zeros_like(a1); e1[..., 0] = 1.0
+    b1 = torch.where(n1 > eps, a1 / n1.clamp(min=eps), e1)
     u2 = a2 - (b1 * a2).sum(dim=-1, keepdim=True) * b1
-    b2 = u2 / u2.norm(dim=-1, keepdim=True).clamp(min=eps)
+    n2 = u2.norm(dim=-1, keepdim=True)
+    # a2가 a1과 평행하거나 0인 축퇴 입력 시 b1과 직교하는 표준 보조축으로 폴백
+    alt = torch.zeros_like(b1)
+    use_y = b1[..., 0].abs() > 0.9
+    alt[..., 1] = torch.where(use_y, torch.ones_like(b1[..., 0]), torch.zeros_like(b1[..., 0]))
+    alt[..., 0] = torch.where(use_y, torch.zeros_like(b1[..., 0]), torch.ones_like(b1[..., 0]))
+    alt_u2 = alt - (b1 * alt).sum(dim=-1, keepdim=True) * b1
+    alt_b2 = alt_u2 / alt_u2.norm(dim=-1, keepdim=True).clamp(min=eps)
+    b2 = torch.where(n2 > eps, u2 / n2.clamp(min=eps), alt_b2)
     b3 = torch.linalg.cross(b1, b2, dim=-1)
     return torch.stack([b1, b2, b3], dim=-1)  # 열 벡터 [b1, b2, b3]
 

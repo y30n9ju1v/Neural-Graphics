@@ -10,7 +10,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 * 에일리어싱(계단 현상)의 원인과 균일·랜덤·지터·N-Rooks·Hammersley·저불일치·등방성 블루 노이즈 샘플링 전략의 장단점을 정확히 비교할 수 있습니다.
 * 몬테카를로 적분 추정량 latexmath:[\hat{I}_N]과 분산 latexmath:[\operatorname{Var}(\hat{I}_N)=\sigma^2/N]을 수식으로 유도하고, 광선 수(spp)와 반사 횟수(Bounce)가 노이즈와 연산 비용에 미치는 영향을 정량적으로 설명할 수 있습니다.
 * SVGF의 시공간 지수 이동 평균(EMA) 누적 방정식과 à-trous 웨이블릿 엣지 정지 가중치(latexmath:[w_{p,q}=w_z \cdot w_n \cdot w_l]), 그리고 알베도 역변조/재변조, 서브픽셀 재투영, 깊이 기반 가림 해제 리셋, YCoCg 분산 클램핑, 반응성 마스크, HDR 처리 순서 같은 실전 시공간 디노이징 불변식을 코드와 함께 익힐 수 있습니다.
-* 커널 예측 합성곱 신경망(KPCN)의 소프트맥스 정규화 커널 가중합과 에너지 보존 원리를 이해하고, 체커보드 렌더링에서 DLSS 2 latexmath:[\rightarrow] DLSS 3/3.5 latexmath:[\rightarrow] DLSS 4 latexmath:[\rightarrow] DLSS 5(연구 프론티어)로 이어지는 시공간 뉴럴 초해상도 및 광선 재구성의 진화와 게임 엔진 통합 규약을 파악할 수 있습니다.
+* 커널 예측 합성곱 신경망(KPCN)의 소프트맥스 정규화 커널 가중합과 국소 상수장·값 범위 보존 원리를 이해하고, 체커보드 렌더링에서 DLSS 2 latexmath:[\rightarrow] DLSS 3/3.5 latexmath:[\rightarrow] DLSS 4 latexmath:[\rightarrow] DLSS 5(초기 제품화)로 이어지는 시공간 뉴럴 초해상도 및 광선 재구성의 진화와 게임 엔진 통합 규약을 파악할 수 있습니다.
 ****
 
 === 거친 모래알 노이즈와 4K의 4배 벽
@@ -553,10 +553,11 @@ class KPCNDenoiser(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         b, c, h, w = noisy_illum.shape
         logits = self.net(torch.cat([noisy_illum, normal, depth], dim=1))
-        # Softmax 정규화: K_{p,q} >= 0, sum_q K_{p,q} = 1 (에너지 보존)
+        # Softmax 정규화: K_{p,q} >= 0, sum_q K_{p,q} = 1 (국소 볼록 결합·상수장 보존)
         weights = F.softmax(logits, dim=1)  # (B, k*k, H, W)
-        # 이웃 패치 c_q 추출 후 가중합 \hat{c}_p = sum_q K_{p,q} c_q
-        patches = F.unfold(noisy_illum, kernel_size=self.k, padding=self.pad)
+        # 경계에서 상수장이 깨지지 않도록 replicate 패딩 후 이웃 패치 c_q 추출
+        padded = F.pad(noisy_illum, (self.pad, self.pad, self.pad, self.pad), mode="replicate")
+        patches = F.unfold(padded, kernel_size=self.k, padding=0)
         patches = patches.view(b, c, self.k * self.k, h, w)
         denoised = (patches * weights.unsqueeze(1)).sum(dim=2)
         return denoised, weights

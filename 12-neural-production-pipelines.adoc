@@ -190,7 +190,9 @@ def _apply_softmax_kernel(
     """각 픽셀의 KxK 로짓을 소프트맥스로 정규화해 이웃 픽셀 가중합을 계산."""
     bsz, ch, h, w = img.shape
     weights = torch.softmax(kernel_logits, dim=1)  # [B, K*K, H, W], 합=1
-    patches = F.unfold(img, kernel_size=kernel_size, padding=kernel_size // 2)
+    pad = kernel_size // 2
+    padded = F.pad(img, (pad, pad, pad, pad), mode="replicate")
+    patches = F.unfold(padded, kernel_size=kernel_size, padding=0)
     patches = patches.view(bsz, ch, kernel_size * kernel_size, h, w)
     return (patches * weights.unsqueeze(1)).sum(dim=2)
 
@@ -240,7 +242,8 @@ def build_variance_guided_logits(
     spatial_dist2 = (xx ** 2 + yy ** 2).view(1, kernel_size * kernel_size, 1, 1)
 
     # 이웃 패치의 분산/이상치(파이어플라이) 크기가 클수록 가중치 로짓을 감쇠
-    var_patches = F.unfold(variance_pass, kernel_size=kernel_size, padding=pad)
+    var_padded = F.pad(variance_pass, (pad, pad, pad, pad), mode="replicate")
+    var_patches = F.unfold(var_padded, kernel_size=kernel_size, padding=0)
     var_patches = var_patches.view(bsz, kernel_size * kernel_size, h, w)
     logits = -0.25 * spatial_dist2 - 4.0 * var_patches
     return logits
@@ -443,7 +446,7 @@ w_1(\omega)\frac{f(\omega)}{p_1(\omega)}
 \end{equation}
 ++++
 
-위 식의 의미는 실로 강력합니다. 물리 BSDF 제안 분포가 올바른 지지집합(latexmath:[f(\omega) > 0 \implies p_{\text{bsdf}}(\omega) > 0])과 유한한 2차 모멘트를 만족하고, 각 반복의 제안 분포 latexmath:[p_{\text{guided}}]가 추정 표본과 독립적으로 고정되어 있는 한, 신경망 latexmath:[p_{\text{guided}}]가 학습 초기에 부정확한 분포를 출력하더라도 **MIS 분산은 BSDF 단독 2차 모멘트의 latexmath:[\frac{2}{n}]배 이내로 유한하게 제어되어 발산하지 않으며**, 반대로 신경망이 수렴해 latexmath:[p_{\text{guided}} \gg p_{\text{bsdf}}]가 되는 빛의 통로에서는 분모의 latexmath:[\max(p_{\text{guided}}, p_{\text{bsdf}})]가 커지면서 분산이 극적으로 줄어듭니다.
+위 식의 의미는 실로 강력합니다. 단, MIS 결합만으로 유한 분산이 무조건 자동 보장되는 것은 아닙니다. 물리 BSDF 기준 제안 분포가 피적분 함수의 지지집합(latexmath:[f(\omega) > 0 \implies p_{\text{bsdf}}(\omega) > 0])을 덮고 유한한 2차 모멘트를 만족하며, 각 반복의 제안 분포 latexmath:[p_{\text{guided}}]가 추정 표본과 독립적으로 고정되어 있다는 전제 아래에서(참고로 Veach (1997)의 고전 MIS 분석은 주로 밸런스 휴리스틱의 최선 전략 대비 분산 상계를 다룹니다), 위 2-전략 파워 휴리스틱 상계는 신경망 latexmath:[p_{\text{guided}}]가 학습 초기에 부정확한 분포를 출력하더라도 **MIS 분산이 BSDF 단독 2차 모멘트의 latexmath:[\frac{2}{n}]배 이내로 유한하게 제어됨**을 보여 줍니다. 반대로 신경망이 수렴해 latexmath:[p_{\text{guided}} \gg p_{\text{bsdf}}]가 되는 빛의 통로에서는 분모의 latexmath:[\max(p_{\text{guided}}, p_{\text{bsdf}})]가 커지면서 분산이 크게 줄어듭니다.
 
 ===== 3. 학습 가능 경로 분기(Path Splitting)와 종료(Russian Roulette)
 
@@ -681,7 +684,7 @@ PSNR이 놓치는 국소 대비와 텍스처 구조 붕괴를 잡기 위해, 국
 
 .스튜디오 자동화 QC 게이트(Pass/Fail) 운영 아키텍처
 ****
-렌더 팜에서 64~128 spp 프레임과 뉴럴 디노이징 결과가 생성되면, 자동화 QC 워커는 사전 지정된 영웅 프레임(Hero Frames)의 4,000 spp 참조본과 비교해 **(1) 톤매핑 PSNR latexmath:[\ge 35\text{ dB}]**, **(2) SSIM latexmath:[\ge 0.96]**, **(3) HDR-FLIP latexmath:[\le 0.05]**, **(4) 시간적 플리커 latexmath:[\mathcal{E}_{\text{flicker}} \le 0.008]**, **(5) AOV 선형 에너지 편차 latexmath:[\le 1.5\%]** 기준을 검사합니다. 임계치를 넘긴 샷만 자동으로 샘플 수를 2배 상향(Adaptive Re-render)하거나 라이팅 TD에게 알림을 보내므로, 대규모 제작에서도 품질과 비용의 균형을 일관되게 유지할 수 있습니다.
+렌더 팜에서 64~128 spp 프레임과 뉴럴 디노이징 결과가 생성되면, 자동화 QC 워커는 사전 지정된 영웅 프레임(Hero Frames)의 4,000 spp 참조본과 비교해 **이 책의 예시 QC 정책**(예: **(1) 톤매핑 PSNR latexmath:[\ge 35\text{ dB}]**, **(2) SSIM latexmath:[\ge 0.96]**, **(3) HDR-FLIP latexmath:[\le 0.05]**, **(4) 시간적 플리커 latexmath:[\mathcal{E}_{\text{flicker}} \le 0.008]**, **(5) AOV 선형 에너지 편차 latexmath:[\le 1.5\%]**)을 검사합니다(실제 스튜디오 임계값은 샷의 조명·노출·색관리 파이프라인·타깃 디스플레이에 따라 프로젝트별로 조정합니다). 임계치를 넘긴 샷만 자동으로 샘플 수를 2배 상향(Adaptive Re-render)하거나 라이팅 TD에게 알림을 보내므로, 대규모 제작에서도 품질과 비용의 균형을 일관되게 유지할 수 있습니다.
 ****
 
 ==== 구현과 검증: 프로덕션 QC 게이트 검증기
@@ -779,11 +782,11 @@ if __name__ == "__main__":
 
 === 요약 및 연습문제
 
-\setstretch{1.02}**핵심 요약**
+**핵심 요약**
 
-* 오프라인 경로 추적은 latexmath:[\mathcal{O}(N^{-1/2})] 수렴 법칙 때문에 2,000~4,000+ spp(24+ CPU 시간)가 들지만, 64~128 spp와 프로덕션 뉴럴 디노이징을 결합해 5~10배 가속을 달성합니다. 이때 시간적 안정성, 알파·AOV 일관성, HDR 에너지 보존, 아티스트 제어성이 필수입니다.
-* KPCN 프로덕션 디노이저는 확산·반사 알베도 변조 분리(latexmath:[C = A_d \odot I_d + A_s \odot I_s]), 분산 패스 입력, 소프트맥스 정규화 커널 가중합(상수장·볼록 껍질 보존), 잔차 보정, 그리고 모션 벡터 기반 크로스-프레임(latexmath:[K_t=5]) 시공간 정렬로 극장 품질을 구현합니다.
-* 온라인 NIS는 latexmath:[\nabla_\theta D_{\text{KL}}(p^* \| q_\theta) = -\mathbb{E}_{x \sim p^*}[\nabla_\theta \log q_\theta(x)\]]를 중요도 가중 기울기로 최적화하며, 파워 휴리스틱(latexmath:[\beta = 2]) MIS와 결합할 때 분산 상계가 latexmath:[\max(p_{\text{guided}}, p_{\text{bsdf}})]로 지배되어 신경망 오판에 의한 분산 폭발을 원천 차단합니다.
+* 오프라인 경로 추적은 latexmath:[\mathcal{O}(N^{-1/2})] 수렴 법칙 때문에 2,000~4,000+ spp(24+ CPU 시간)가 들지만, 64~128 spp와 프로덕션 뉴럴 디노이징을 결합해 5~10배 가속을 달성합니다. 이때 시간적 안정성, 알파·AOV 일관성, 선형 EXR 색조·에너지 일관성, 아티스트 제어성이 필수입니다.
+* KPCN 프로덕션 디노이저는 확산·반사 알베도 변조 분리(latexmath:[C = A_d \odot I_d + A_s \odot I_s]), 분산 패스 입력, 소프트맥스 정규화 커널 가중합(적절한 경계 패딩 하에 국소 상수장·볼록 껍질 보존), 잔차 보정, 그리고 모션 벡터 기반 크로스-프레임(latexmath:[K_t=5]) 시공간 정렬로 극장 품질을 구현합니다.
+* 온라인 NIS는 latexmath:[\nabla_\theta D_{\text{KL}}(p^* \| q_\theta) = -\mathbb{E}_{x \sim p^*}[\nabla_\theta \log q_\theta(x)\]]를 중요도 가중 기울기로 최적화하며, 지지집합·유한 2차 모멘트 및 표본 독립성(학습·추정 패스 분리) 조건하에 파워 휴리스틱(latexmath:[\beta = 2]) MIS와 결합함으로써 신경망 오판에 의한 분산 폭발을 효과적으로 억제합니다.
 * 뉴럴 머티리얼·뉴럴 LOD·볼류메트릭 스타일 트랜스퍼와 5대 파이프라인 효율화(로토스코핑, 프리뷰 업스케일링, 뉴럴 프록시, MoCap 클린업, 시맨틱 에셋 검색)는 자동화 QC 지표(톤매핑 PSNR, SSIM, FLIP, 워핑 기반 시간적 플리커)로 검증되어 스튜디오 제작 전반에 통합됩니다.
 
 **확인 연습문제**
