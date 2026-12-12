@@ -1,13 +1,11 @@
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
+/* 오프라인 재현 가능한 로컬 시스템/정적 글꼴 스택 (외부 웹폰트 의존 제거) */
 body {
-  font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: "Nanum Gothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
   word-break: keep-all;
 }
 code, pre {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: "D2Coding", "Menlo", ui-monospace, SFMono-Regular, Monaco, Consolas, monospace;
 }
 
 /* 전문 기술서 스타일 사이드바 */
@@ -32,19 +30,25 @@ code, pre {
   border-radius: 3px;
 }
 
+/* 수식 블록 여백 및 가독성 */
+.stemblock {
+  margin: 0.9em 0 !important;
+  overflow-x: auto;
+}
+
 @media print {
   @page {
     size: A4;
     margin: 20mm 16mm 20mm 16mm;
     @top-center {
-      content: "입문자를 위한 친절한 뉴럴 그래픽스 (CMU 15-474/674)";
-      font-family: "Noto Sans KR", sans-serif;
+      content: "뉴럴 그래픽스 독학 동반서 (CMU 15-474/674 비공식 가이드)";
+      font-family: "Nanum Gothic", "Apple SD Gothic Neo", sans-serif;
       font-size: 8.5pt;
       color: #666666;
     }
     @bottom-center {
       content: counter(page) " / " counter(pages);
-      font-family: "Noto Sans KR", sans-serif;
+      font-family: "Nanum Gothic", "Apple SD Gothic Neo", sans-serif;
       font-size: 9pt;
       color: #444444;
     }
@@ -55,9 +59,9 @@ code, pre {
   }
 
   body {
-    font-family: "Noto Sans KR", "Apple SD Gothic Neo", sans-serif !important;
-    font-size: 10pt;
-    line-height: 1.62;
+    font-family: "Nanum Gothic", "Apple SD Gothic Neo", sans-serif !important;
+    font-size: 10.5pt;
+    line-height: 1.65;
     word-break: keep-all;
     overflow-wrap: break-word;
   }
@@ -86,8 +90,11 @@ code, pre {
     margin-bottom: 10pt !important;
   }
   #toc.toc2 ul {
-    font-size: 9pt !important;
-    line-height: 1.45 !important;
+    font-size: 9.2pt !important;
+    line-height: 1.5 !important;
+  }
+  #toc.toc2 a::after {
+    content: leader('.') target-counter(attr(href), page);
   }
 
   #footer {
@@ -107,22 +114,22 @@ code, pre {
   pre, code {
     white-space: pre-wrap !important;
     word-break: break-word !important;
-    font-size: 8.5pt !important;
-    line-height: 1.45 !important;
+    font-size: 8.8pt !important;
+    line-height: 1.48 !important;
   }
 
   .imageblock, tr {
     page-break-inside: avoid;
     break-inside: avoid;
   }
-  .admonitionblock {
+  .admonitionblock, .sidebarblock {
     page-break-inside: auto;
     break-inside: auto;
   }
 
   table {
     page-break-inside: auto;
-    font-size: 8.8pt;
+    font-size: 9.2pt;
     table-layout: auto;
     width: 100%;
   }

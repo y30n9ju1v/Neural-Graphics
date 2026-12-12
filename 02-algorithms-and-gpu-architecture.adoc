@@ -56,10 +56,10 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 이 방식은 마치 이진수 비트(``000, 001, ..., 111``)가 자리수마다 다른 주기로 진동하며 각 위치를 고유하게 구분하듯, 낮은 주파수부터 높은 주파수까지 다양한 자를 동시에 대어 MLP가 날카로운 경계선을 또렷하게 복원하게 해 줍니다. 이 위치 인코딩은 곧바로 다음 절의 Transformer와 8장의 NeRF에서도 핵심 역할을 합니다.
 
-이 4박자와 위치 인코딩의 효과를 실제 코드에서 확인해 봅시다. 는 중정 벽돌의 2D 좌표 latexmath:[(u, v)]로 latexmath:[4\times 4] 체커보드를 학습하되, 위치 인코딩 유무와 L1 vs. MSE 손실이 **동일한 평가 격자에서의 PSNR(dB)과 경계선 오차**에 어떤 차이를 만드는지 공정하게 비교하는 예제입니다.
+이 4박자와 위치 인코딩의 효과를 실제 코드에서 확인해 봅시다. <<lst-02-1>>은 중정 벽돌의 2D 좌표 latexmath:[(u, v)]로 latexmath:[4\times 4] 체커보드를 학습하되, 위치 인코딩 유무와 L1 vs. MSE 손실이 **동일한 평가 격자에서의 PSNR(dB)과 경계선 오차**에 어떤 차이를 만드는지 공정하게 비교하는 예제입니다.
 
-**Listing: 위치 인코딩 유무와 L1/MSE 손실의 PSNR 및 경계 선명도 비교 루프**
-
+[[lst-02-1]]
+.위치 인코딩 유무와 L1/MSE 손실의 PSNR 및 경계 선명도 비교 루프
 [source,python]
 ----
 import math
@@ -177,17 +177,16 @@ latexmath:[N]개의 토큰이 서로를 모두 쳐다보는 latexmath:[QK^T] 행
 *** **생성적 적대 신경망(GAN):** 가짜를 만드는 생성자(Generator)와 진짜·가짜를 가려내는 판별자(Discriminator)가 경쟁하며 L2 평균화로 인한 흐릿함 없이 날카로운 텍스처를 생성합니다.
 *** **확산 모델(Diffusion Models):** 순수 가우시안 노이즈에서 시작해 여러 단계에 걸쳐 잡음을 걷어 내며 조건에 맞는 선명한 이미지를 복원합니다. 5장의 대동작 프레임 보간(LDMVFI)과 10장의 캐릭터 모션 인비트위닝에서 결정론적 회귀의 흐릿함을 극복하는 주역입니다.
 
-은 지금까지 살펴본 네 가지 핵심 아키텍처(소형 MLP, CNN, 오토인코더/U-Net, Transformer)의 입력 형태, 핵심 연산(latexmath:[\mathrm{softmax}(QK^T/\sqrt{d_k})V] 포함), 그리고 그래픽스에서의 대표 활용처를 한눈에 비교해 보여 줍니다. 그림의 왼쪽에서 오른쪽으로 시선을 옮기면서, 좌표 질의(MLP)에서 인접 픽셀 문맥(CNN/U-Net), 그리고 전역 시공간 연결(Transformer)로 수용 영역과 표현력이 어떻게 확장되는지 확인해 보시기 바랍니다.
+<<fig-02-1>>은 지금까지 살펴본 네 가지 핵심 아키텍처(소형 MLP, CNN, 오토인코더/U-Net, Transformer)의 입력 형태, 핵심 연산(latexmath:[\mathrm{softmax}(QK^T/\sqrt{d_k})V] 포함), 그리고 그래픽스에서의 대표 활용처를 한눈에 비교해 보여 줍니다. 그림의 왼쪽에서 오른쪽으로 시선을 옮기면서, 좌표 질의(MLP)에서 인접 픽셀 문맥(CNN/U-Net), 그리고 전역 시공간 연결(Transformer)로 수용 영역과 표현력이 어떻게 확장되는지 확인해 보시기 바랍니다.
 
+[[fig-02-1]]
 .뉴럴 그래픽스에서 활용되는 핵심 신경망 아키텍처(소형 MLP, CNN, 오토인코더·U-Net, Transformer)의 구조와 latexmath:[200\times 200] 이미지 가중치 폭발 경고 비교.
 image::fig_neural_architectures_map.jpg["뉴럴 그래픽스 핵심 신경망 아키텍처(MLP·CNN·U-Net·Transformer) 지도", width=90%]
 
-__뉴럴 그래픽스에서 활용되는 핵심 신경망 아키텍처(소형 MLP, CNN, 오토인코더·U-Net, Transformer)의 구조와 latexmath:[200\times 200] 이미지 가중치 폭발 경고 비교.__
+잠재 공간으로 데이터를 압축했다가 복원하는 오토인코더가 실제로 학습되면서 오차를 얼마나 줄이는지 <<lst-02-2>>에서 확인해 봅시다. 중정의 벽돌과 벨벳 재질을 흉내 낸 latexmath:[8\times 8] 4채널 패치(256차원)를 16차원 잠재 벡터로 latexmath:[16\times] 압축한 뒤, 학습 전과 학습 후의 복원 MSE 및 PSNR 변화를 비교합니다.
 
-잠재 공간으로 데이터를 압축했다가 복원하는 오토인코더가 실제로 학습되면서 오차를 얼마나 줄이는지 에서 확인해 봅시다. 중정의 벽돌과 벨벳 재질을 흉내 낸 latexmath:[8\times 8] 4채널 패치(256차원)를 16차원 잠재 벡터로 latexmath:[16\times] 압축한 뒤, 학습 전과 학습 후의 복원 MSE 및 PSNR 변화를 비교합니다.
-
-**Listing: 다채널 재질 패치를 16차원 잠재 벡터로 압축·학습·복원하는 초소형 오토인코더**
-
+[[lst-02-2]]
+.다채널 재질 패치를 16차원 잠재 벡터로 압축·학습·복원하는 초소형 오토인코더
 [source,python]
 ----
 import math
@@ -274,10 +273,10 @@ if __name__ == "__main__":
 CUDA와 컴퓨트 셰이더의 실행 모델은 단순하지만 강력합니다.
 
 *** 전체 작업은 1D, 2D, 또는 3D **그리드(Grid)**로 나뉘며, 그리드는 여러 개의 **스레드 블록(Thread Block)**으로 구성됩니다.
-*** 같은 스레드 블록 안의 스레드들은 동일한 GPU 코어(SM) 위에서 함께 실행되며, 초고속 **공유 메모리(``_shared__**)``를 통해 데이터를 주고받고 ``_syncthreads()`` 장벽으로 호흡을 맞춥니다.
+*** 같은 스레드 블록 안의 스레드들은 동일한 GPU 코어(SM) 위에서 함께 실행되며, 초고속 **공유 메모리(``__shared__``)**를 통해 데이터를 주고받고 ``__syncthreads()`` 장벽으로 호흡을 맞춥니다.
 *** 반면 서로 다른 스레드 블록은 독립적으로 실행되므로 GPU 코어가 많아질수록 작업이 자동으로 확장됩니다.
 
-최근에는 Apple M4 Pro처럼 고성능 CPU 코어(10개), 고효율 코어(4개), 20코어 GPU, 전용 비디오 미디어 엔진, 그리고 16코어 Apple Neural Engine(최대 38 TOPS, TSMC 2세대 3nm 공정)을 하나의 통합 메모리(Unified Memory) 풀 위에 결합한 **통합 GPU(Unified GPU)** 아키텍처 (Inc, 2025)도 노트북과 모바일 뉴럴 그래픽스의 핵심 플랫폼으로 자리 잡았습니다. CPU와 GPU·ML 가속기가 물리 메모리를 공유하므로 PCIe 버스를 통해 데이터를 복사할 필요가 없다는 것이 통합 메모리의 큰 장점입니다.
+최근에는 Apple M4 Pro처럼 고성능 CPU 코어(10개), 고효율 코어(4개), 20코어 GPU, 전용 비디오 미디어 엔진, 그리고 16코어 Apple Neural Engine(최대 38 TOPS, TSMC 2세대 3nm 공정)을 하나의 통합 메모리(Unified Memory) 풀 위에 결합한 **통합 GPU(Unified GPU)** 아키텍처 (Apple, 2025)도 노트북과 모바일 뉴럴 그래픽스의 핵심 플랫폼으로 자리 잡았습니다. CPU와 GPU·ML 가속기가 물리 메모리를 공유하므로 PCIe 버스를 통해 데이터를 복사할 필요가 없다는 것이 통합 메모리의 큰 장점입니다.
 
 ==== 메모리 계층, 레지스터 점유율, 그리고 뱅크 충돌
 
@@ -303,23 +302,18 @@ GPU는 이 수백 사이클의 메모리 대기 시간을 어떻게 견딜까요
 * **공유 메모리 뱅크 충돌(Bank Conflicts):** 공유 메모리(``__shared__``)는 보통 32개의 독립된 메모리 뱅크(Bank)로 나뉘어 32개 스레드의 동시 접근을 처리합니다. 만약 한 워프 안의 여러 스레드가 서로 다른 주소를 읽으면서도 공교롭게 같은 뱅크 번호에 몰리면, 하드웨어가 접근을 차례대로 줄 세워 직렬화(Serialization)하므로 대역폭이 급감합니다. 그래서 6장의 타일 행렬 곱셈에서는 타일 열 크기에 ``TILE + 1`` 패딩을 두어 열 스트라이드와 32개 뱅크가 서로소가 되도록 설계합니다.
 ****
 
-은 왼쪽에 GPU의 그리드–스레드 블록 실행 구조와 메모리 계층 피라미드(레지스터 latexmath:[\rightarrow] 공유 메모리/L1 latexmath:[\rightarrow] L2 latexmath:[\rightarrow] VRAM) 및 워프 지연 은닉 원리를, 오른쪽에 일반 셰이더 코어와 전용 ML 가속기(NVIDIA Tensor Core·Blackwell, Apple Neural Engine, Google TPU)의 역할 분담을 정리한 그림입니다.
+<<fig-02-2>>는 왼쪽에 GPU의 그리드–스레드 블록 실행 구조와 메모리 계층 피라미드(레지스터 latexmath:[\rightarrow] 공유 메모리/L1 latexmath:[\rightarrow] L2 latexmath:[\rightarrow] VRAM) 및 워프 지연 은닉 원리를, 오른쪽에 일반 셰이더 코어와 전용 ML 가속기(NVIDIA Tensor Core·Blackwell, Apple Neural Engine, Google TPU)의 역할 분담을 정리한 그림입니다.
 
+[[fig-02-2]]
 .GPU의 스레드 실행 모델, 레지스터에서 VRAM으로 이어지는 메모리 계층과 워프 지연 은닉, 그리고 전용 ML 가속기의 역할 비교.
 image::fig_gpu_memory_hierarchy_and_ml_accel.jpg["GPU 스레드 실행 모델, 메모리 계층 및 전용 ML 가속기 구조", width=90%]
-
-__GPU의 스레드 실행 모델, 레지스터에서 VRAM으로 이어지는 메모리 계층과 워프 지연 은닉, 그리고 전용 ML 가속기의 역할 비교.__
 
 ==== ML 가속기, 수치 정밀도와 양자화, 그리고 배포 수명 주기
 
 일반 셰이더 코어가 숫자 하나씩 곱하고 더하는 동안, NVIDIA Blackwell의 **Tensor Core**, **Apple Neural Engine**, **Google TPU** 같은 전용 ML 가속기는 작은 행렬 블록 곱셈(latexmath:[O = W \times X + B])을 한 클럭에 통째로 처리합니다. 이때 메모리 대역폭과 가속기 처리량을 동시에 끌어올리는 핵심 기법이 **저정밀도 연산(FP16, BF16, FP8)**과 **양자화(Quantization, 예: INT8)**입니다. 32비트 부동소수점(FP32) 대신 16비트나 8비트 정수로 가중치를 저장하면 메모리 이동량이 즉시 2배~4배 줄어듭니다.
 
-**Table/Figure:** 뉴럴 그래픽스 수치 정밀도 및 학습·배포 생태계 요약
-
-\small
-\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.98}
-l>{\arraybackslash}X>{\arraybackslash}X@{}}
-
+[[tab-02-1]]
+.뉴럴 그래픽스 수치 정밀도 및 학습·배포 생태계 요약
 [cols="3*", options="header"]
 |===
 | **구분** | **핵심 특성** | **뉴럴 그래픽스 활용 지점**
@@ -330,10 +324,10 @@ l>{\arraybackslash}X>{\arraybackslash}X@{}}
 | **학습 latexmath:[\rightarrow] 배포 흐름** | Python/NumPy/PyTorch(자동 미분) latexmath:[\rightarrow] ONNX / CoreML / 셰이더 | 오프라인 학습 후 게임 엔진·모바일 런타임·Slang 셰이더로 내보내기
 |===
 
-실제로 FP32 가중치를 FP16과 대칭 INT8로 양자화했을 때 메모리 크기와 복원 오차가 어떻게 달라지는지 로 확인해 봅시다.
+실제로 FP32 가중치를 FP16과 대칭 INT8로 양자화했을 때 메모리 크기와 복원 오차가 어떻게 달라지는지 <<lst-02-3>>으로 확인해 봅시다.
 
-**Listing: FP32 대비 FP16 및 대칭 INT8 양자화의 메모리 절감과 복원 오차 측정**
-
+[[lst-02-3]]
+.FP32 대비 FP16 및 대칭 INT8 양자화의 메모리 절감과 복원 오차 측정
 [source,python]
 ----
 import torch

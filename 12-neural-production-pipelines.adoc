@@ -17,7 +17,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 지난 10장과 11장에서 우리는 “햇빛이 비치는 중정(Sunlit Courtyard)” 무대 위에 살아 움직이는 캐릭터와 60fps 실시간 루프 안에서 소통하는 게임 AI 동료를 올렸습니다. 이제 4부의 마지막 관문인 12장에서는 시선을 실시간 게임 엔진 바깥으로 넓혀, 이 중정 장면을 대형 극장 스크린에 걸릴 **최종 영화·VFX 품질(Final-Frame Production Quality)**로 완성하는 스튜디오 파이프라인을 깊이 파헤쳐 봅시다.
 
-현대의 영화·애니메이션·AAA 게임 제작 스튜디오에서 뉴럴 그래픽스는 단순히 렌더링 속도만 높이는 도구가 아닙니다. 실제 프로덕션 현장은 크게 세 축---(1) **렌더 타임 가속(Render-Time Acceleration)**, (2) **에셋·재질 인텔리전스(Asset \& Material Intelligence)**, (3) **제작 파이프라인 효율화(Pipeline Efficiency)**---을 중심으로 재편되고 있습니다. 이번 장에서는 픽사의 RenderMan과 디즈니의 Hyperion 같은 상용 경로 추적기가 왜 한 프레임에 하루 종일 걸리는지부터 출발해, 커널 예측 디노이징과 온라인 신경망 중요도 샘플링의 엄밀한 수학, 그리고 아티스트의 일상을 바꾸는 제작·품질 관리(QC) 파이프라인까지 차근차근 정복해 봅시다.
+현대의 영화·애니메이션·AAA 게임 제작 스튜디오에서 뉴럴 그래픽스는 단순히 렌더링 속도만 높이는 도구가 아닙니다. 실제 프로덕션 현장은 크게 세 축---(1) **렌더 타임 가속(Render-Time Acceleration)**, (2) **에셋·재질 인텔리전스(Asset & Material Intelligence)**, (3) **제작 파이프라인 효율화(Pipeline Efficiency)**---을 중심으로 재편되고 있습니다. 이번 장에서는 픽사의 RenderMan과 디즈니의 Hyperion 같은 상용 경로 추적기가 왜 한 프레임에 하루 종일 걸리는지부터 출발해, 커널 예측 디노이징과 온라인 신경망 중요도 샘플링의 엄밀한 수학, 그리고 아티스트의 일상을 바꾸는 제작·품질 관리(QC) 파이프라인까지 차근차근 정복해 봅시다.
 
 === 오프라인 스튜디오 렌더링의 비용 구조와 프로덕션 요구 조건
 
@@ -35,7 +35,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch12_mc_stderr}
 \mathrm{SE}\!\left(\hat{I}_{p,N}\right)
 = \sqrt{\mathrm{Var}\!\left(\hat{I}_{p,N}\right)}
 = \frac{\sigma_p}{\sqrt{N}}
@@ -52,7 +52,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch12_speedup}
 S = \frac{N_{\text{raw}} \cdot t_{\text{spp}}}{N_{\text{low}} \cdot t_{\text{spp}} + T_{\text{denoise}}}
 \end{equation}
 ++++
@@ -62,12 +62,8 @@ S = \frac{N_{\text{raw}} \cdot t_{\text{spp}}}{N_{\text{low}} \cdot t_{\text{spp
 
 4장에서 배운 실시간 게임 디노이저(SVGF (Schied, 2017), 순환 오토인코더 (Chaitanya, 2017), DLSS Ray Reconstruction)와 오프라인 스튜디오 디노이저(KPCN (Bako, 2017), RenderMan (Dahlberg, 2019), Hyperion (Vogels, 2018))는 같은 “몬테카를로 노이즈 제거” 문제를 풀지만, 요구 조건은 전혀 다릅니다. 에 두 세계의 핵심 차이를 정리했습니다.
 
-**Table/Figure:** 실시간 게임 디노이징과 오프라인 영화·VFX 프로덕션 디노이징의 요구 조건 비교
-
-\small
-\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.98}
-l>{\arraybackslash}X>{\arraybackslash}X@{}}
-
+[[tab-12-1]]
+.실시간 게임 디노이징과 오프라인 영화·VFX 프로덕션 디노이징의 요구 조건 비교
 * **비교 항목** — **실시간 게임 디노이징 (SVGF / DLSS-RR)** — **오프라인 프로덕션 디노이징 (RenderMan / Hyperion)**
 
 * **입력 샘플 및 예산** — 1~4 spp, 프레임당 1~3 ms (60fps 전체 16.67 ms 예산 내) — 64~128 spp, 프레임당 수 초~수십 초 (극장 품질 최우선)
@@ -116,7 +112,7 @@ C = A_d \odot I_d + A_s \odot I_s
 [stem]
 ++++
 \begin{align}
-
+\label{eq:ch12_demod}
 I_d &= C_d \oslash \left(A_d + \epsilon_d\right), \\
 I_s &= C_s \oslash \left(A_s + \epsilon_s\right), \qquad \tilde{I}_s = \log\!\left(1 + \max(I_s, 0)\right)
 \end{align}
@@ -160,7 +156,7 @@ w_{p,q} &= \frac{\exp(z_{p,q})}{\sum_{r \in \mathcal{N}_K(p)} \exp(z_{p,r})}, \q
 [stem]
 ++++
 \begin{align}
-
+\label{eq:ch12_remod}
 \hat{I}_{d,p}^{\text{corr}} &= \sum_{q \in \mathcal{N}_K(p)} w_{p,q}^{(d)}\, I_{d,q} + \Delta I_{d,p}, \qquad
 \hat{\tilde{I}}_{s,p}^{\text{corr}} = \sum_{q \in \mathcal{N}_K(p)} w_{p,q}^{(s)}\, \tilde{I}_{s,q} + \Delta \tilde{I}_{s,p}, \\
 \hat{C}_p &= \left(A_{d,p} + \epsilon_d\right) \odot \hat{I}_{d,p}^{\text{corr}}
@@ -174,15 +170,15 @@ w_{p,q} &= \frac{\exp(z_{p,q})}{\sum_{r \in \mathcal{N}_K(p)} \exp(z_{p,r})}, \q
 [WARNING]
 .주의: 0에 가까운 알베도 나눗셈과 로그 공간 에너지 편향
 ====
-어두운 벨벳 커튼이나 검은 현무암처럼 latexmath:[A_d \approx 0]인 픽셀에서 안정화 상수 latexmath:[\epsilon_d] 없이 latexmath:[C_d / A_d]를 계산하면 아주 작은 몬테카를로 노이즈가 수천 배로 증폭되어 화면에 거대한 색 반점을 만듭니다. 반드시 처럼 latexmath:[\epsilon_d]를 더해 역변조하고, 처럼 동일한 latexmath:[(A_d + \epsilon_d)]를 다시 곱해 재변조해야 항등성이 유지됩니다. 또한 반사 패스를 로그 공간에서 평균 낸 뒤 latexmath:[\exp(\cdot) - 1]로 되돌릴 때는 latexmath:[\exp(\mathbb{E}[X\]) \le \mathbb{E}[\exp(X)\]]이므로 강한 파이어플라이 주변에서 에너지가 약간 낮아질 수 있어, 학습 시 선형·로그 혼합 손실과 잔차 보정으로 에너지 총량을 맞춰 주어야 합니다.
+어두운 벨벳 커튼이나 검은 현무암처럼 latexmath:[A_d \approx 0]인 픽셀에서 안정화 상수 latexmath:[\epsilon_d] 없이 latexmath:[C_d / A_d]를 계산하면 아주 작은 몬테카를로 노이즈가 수천 배로 증폭되어 화면에 거대한 색 반점을 만듭니다. 반드시 식 latexmath:[\eqref{eq:ch12_demod}]처럼 latexmath:[\epsilon_d]를 더해 역변조하고, 식 latexmath:[\eqref{eq:ch12_remod}]처럼 동일한 latexmath:[(A_d + \epsilon_d)]를 다시 곱해 재변조해야 항등성이 유지됩니다. 또한 반사 패스를 로그 공간에서 평균 낸 뒤 latexmath:[\exp(\cdot) - 1]로 되돌릴 때는 latexmath:[\exp(\mathbb{E}[X\]) \le \mathbb{E}[\exp(X)\]]이므로 강한 파이어플라이 주변에서 에너지가 약간 낮아질 수 있어, 학습 시 선형·로그 혼합 손실과 잔차 보정으로 에너지 총량을 맞춰 주어야 합니다.
 ====
 
 ==== 구현과 검증: 알베도 변조 분리 KPCN
 
-은 확산·반사 알베도 변조 분리, 소프트맥스 정규화 커널 가중합, 로그 공간 반사 처리, 그리고 잔차 보정을 모두 결합한 ``kpcn_style_reconstruct`` 함수와 수치 검증 예제입니다. “햇빛이 비치는 중정”의 고주파 대리석 체크 바닥에 64 spp 수준의 노이즈와 파이어플라이를 주입한 뒤, 알베도 분리 없는 단순 RGB 커널 필터링과 KPCN 재구성의 PSNR 및 에너지 보존 오차를 직접 비교합니다.
+<<lst-ch12-kpcn-reconstruct>>은 확산·반사 알베도 변조 분리, 소프트맥스 정규화 커널 가중합, 로그 공간 반사 처리, 그리고 잔차 보정을 모두 결합한 ``kpcn_style_reconstruct`` 함수와 수치 검증 예제입니다. “햇빛이 비치는 중정”의 고주파 대리석 체크 바닥에 64 spp 수준의 노이즈와 파이어플라이를 주입한 뒤, 알베도 분리 없는 단순 RGB 커널 필터링과 KPCN 재구성의 PSNR 및 에너지 보존 오차를 직접 비교합니다.
 
-**Listing: 확산·반사 알베도 변조 분리, 소프트맥스 커널 가중합 및 잔차 보정을 결합한 프로덕션 KPCN 재구성(\texttt{kpcn_style_reconstruct**
-
+[[lst-ch12-kpcn-reconstruct]]
+.확산·반사 알베도 변조 분리, 소프트맥스 커널 가중합 및 잔차 보정을 결합한 프로덕션 KPCN 재구성(``kpcn_style_reconstruct``)
 [source,python]
 ----
 import torch
@@ -340,15 +336,15 @@ p^*(\omega) = \frac{f(\omega)}{Z}, \qquad Z = \int_{\Omega} f(\omega)\, d\omega
 \begin{align}
 
 D_{\text{KL}}\!\left(p^* \,\|\, q_\theta\right)
-&= \int_{\Omega} p^__(\omega) \log \frac{p^__(\omega)}{q_\theta(\omega)}\, d\omega
-= \int_{\Omega} p^__(\omega) \log p^__(\omega)\, d\omega - \int_{\Omega} p^*(\omega) \log q_\theta(\omega)\, d\omega
+&= \int_{\Omega} p^*(\omega) \log \frac{p^*(\omega)}{q_\theta(\omega)}\, d\omega
+= \int_{\Omega} p^*(\omega) \log p^*(\omega)\, d\omega - \int_{\Omega} p^*(\omega) \log q_\theta(\omega)\, d\omega
 \end{align}
 ++++
 첫 번째 항 latexmath:[\int p^* \log p^*\, d\omega]는 신경망 파라미터 latexmath:[\theta]에 의존하지 않으므로, latexmath:[\theta]에 대해 미분하면 다음과 같이 깔끔하게 정리됩니다.
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch12_kl_grad}
 \nabla_\theta D_{\text{KL}}\!\left(p^* \,\|\, q_\theta\right)
 = -\int_{\Omega} p^*(\omega)\, \nabla_\theta \log q_\theta(\omega)\, d\omega
 = -\mathbb{E}_{\omega \sim p^*}\!\left[\nabla_\theta \log q_\theta(\omega)\right]
@@ -360,14 +356,13 @@ D_{\text{KL}}\!\left(p^* \,\|\, q_\theta\right)
 *** latexmath:[q_\theta(\omega)]: 가중치 latexmath:[\theta]를 가진 신경망(예: 정규화 흐름, 구간별 이차 스플라인, 소프트맥스 방향 격자)이 출력하는 샘플링 가능 확률 밀도.
 *** latexmath:[\nabla_\theta \log q_\theta(\omega)]: 방향 latexmath:[\omega]의 로그 우도에 대한 파라미터 기울기(스코어 함수).
 
-그런데 렌더링 중에는 미지의 이상적 분포 latexmath:[p^*]에서 직접 샘플링할 수 없습니다. 대신 현재 패스 트레이서가 실제로 광선을 쏘는 제안 분포 latexmath:[q_{\text{prop}}(\omega)] (예: 현재 latexmath:[q_\theta]와 물리 BSDF의 혼합)에서 추출한 latexmath:[M]개 샘플 latexmath:[\omega_1, \dots, \omega_M \sim q_{\text{prop}}]에 중요도 가중치를 곱하면 의 비편향 확률적 기울기를 온라인으로 즉시 계산할 수 있습니다.
+그런데 렌더링 중에는 미지의 이상적 분포 latexmath:[p^*]에서 직접 샘플링할 수 없습니다. 대신 현재 패스 트레이서가 실제로 광선을 쏘는 제안 분포 latexmath:[q_{\text{prop}}(\omega)] (예: 현재 latexmath:[q_\theta]와 물리 BSDF의 혼합)에서 추출한 latexmath:[M]개 샘플 latexmath:[\omega_1, \dots, \omega_M \sim q_{\text{prop}}]에 중요도 가중치를 곱하면 식 latexmath:[\eqref{eq:ch12_kl_grad}]의 비편향 확률적 기울기를 온라인으로 즉시 계산할 수 있습니다.
 [stem]
 ++++
 \begin{align}
-
 \nabla_\theta D_{\text{KL}}\!\left(p^* \,\|\, q_\theta\right)
 &= -\mathbb{E}_{\omega \sim q_{\text{prop}}}\!\left[\frac{p^*(\omega)}{q_{\text{prop}}(\omega)}\, \nabla_\theta \log q_\theta(\omega)\right] \nonumber \\
-&\propto -\frac{1}{M} \sum_{j=1}^{M} \frac{f(\omega_j)}{q_{\text{prop}}(\omega_j)}\, \nabla_\theta \log q_\theta(\omega_j)
+&\propto -\frac{1}{M} \sum_{j=1}^{M} \frac{f(\omega_j)}{q_{\text{prop}}(\omega_j)}\, \nabla_\theta \log q_\theta(\omega_j) \label{eq:ch12_nis_is_grad}
 \end{align}
 ++++
 미지의 정규화 상수 latexmath:[1/Z]는 모든 샘플에 동일하게 곱해지는 양의 상수이므로 SGD나 Adam 옵티마이저의 학습률에 자연스럽게 흡수됩니다. 덕분에 경로 추적기가 광선을 쏘는 매 반복(Iteration)마다 별도 사전 학습 없이도 신경망 latexmath:[q_\theta]가 중정 아치 문틈의 강한 빛 방향을 스스로 찾아 수렴합니다.
@@ -380,7 +375,7 @@ D_{\text{KL}}\!\left(p^* \,\|\, q_\theta\right)
 [stem]
 ++++
 \begin{align}
-
+\label{eq:ch12_mis_power}
 w_i(x) &= \frac{\left(n_i\, p_i(x)\right)^\beta}{\sum_{k=1}^{M} \left(n_k\, p_k(x)\right)^\beta}, \qquad (\beta = 2), \\
 
 \hat{F}_{\text{MIS}} &= \sum_{i=1}^{M} \frac{1}{n_i} \sum_{j=1}^{n_i} w_i\!\left(X_{i,j}\right) \frac{f\!\left(X_{i,j}\right)}{p_i\!\left(X_{i,j}\right)}
@@ -395,11 +390,11 @@ w_{\text{guided}}(\omega) = \frac{p_{\text{guided}}(\omega)^2}{p_{\text{guided}}
 w_{\text{bsdf}}(\omega) = \frac{p_{\text{bsdf}}(\omega)^2}{p_{\text{guided}}(\omega)^2 + p_{\text{bsdf}}(\omega)^2}
 \end{equation}
 ++++
-모든 latexmath:[\omega]에서 latexmath:[w_{\text{guided}}(\omega) + w_{\text{bsdf}}(\omega) = 1]이므로 latexmath:[\mathbb{E}[\hat{F}_{\text{MIS}}\] = \int_\Omega f(\omega)\,d\omega]가 되어 **완벽한 비편향성**이 유지됩니다.
+모든 latexmath:[\omega]에서 latexmath:[w_{\text{guided}}(\omega) + w_{\text{bsdf}}(\omega) = 1]이므로, 제안 분포 latexmath:[p_{\text{guided}}]가 현재 추정 표본과 통계적으로 독립으로 고정되어 있을 때(즉, 온라인 학습 시 **이전 반복(Iteration)의 표본으로만** latexmath:[q_\theta]를 갱신하고, 갱신된 분포를 다음 반복의 독립 표본 추정에 사용하는 경우) latexmath:[\mathbb{E}[\hat{F}_{\text{MIS}}\] = \int_\Omega f(\omega)\,d\omega]가 되어 **비편향성**이 유지됩니다. (반대로 같은 표본을 분포 학습과 적분 추정에 동시에 재사용하면 적응형 편향(Adaptive Bias)이 유입될 수 있으므로, 프로덕션 구현에서는 반드시 학습 패스와 추정 패스의 표본을 분리합니다.)
 
 이제 핵심 질문인 **“적어도 하나의 기준 제안 분포가 지지집합과 유한 2차 모멘트를 보장할 때, MIS 파워 휴리스틱이 잘못 학습된 뉴럴 제안 분포의 특이점과 분산 폭발을 어떻게 억제하는가?”**를 엄밀히 증명해 봅시다.
 
-*** **단독 NIS의 특이점 소거:** 신경망이 어떤 영역에서 latexmath:[f(\omega) > 0]인데 latexmath:[p_1(\omega) \to 0^{plus}]로 치명적 과소평가를 했다고 가정합시다. 단독 추정량 latexmath:[f(\omega)/p_1(\omega)]는 latexmath:[+\infty]로 발산합니다. 하지만 MIS(latexmath:[\beta=2])에서 첫 번째 전략의 단일 샘플 기여도는 다음과 같이 변환됩니다.
+*** **단독 NIS의 특이점 소거:** 신경망이 어떤 영역에서 latexmath:[f(\omega) > 0]인데 latexmath:[p_1(\omega) \to 0^{+}]로 치명적 과소평가를 했다고 가정합시다. 단독 추정량 latexmath:[f(\omega)/p_1(\omega)]는 latexmath:[\infty]로 발산합니다. 하지만 MIS(latexmath:[\beta=2])에서 첫 번째 전략의 단일 샘플 기여도는 다음과 같이 변환됩니다.
 [stem]
 ++++
 \begin{equation}
@@ -407,7 +402,7 @@ w_{\text{bsdf}}(\omega) = \frac{p_{\text{bsdf}}(\omega)^2}{p_{\text{guided}}(\om
 w_1(\omega)\frac{f(\omega)}{p_1(\omega)}
 = \frac{p_1(\omega)^2}{p_1(\omega)^2 + p_2(\omega)^2} \cdot \frac{f(\omega)}{p_1(\omega)}
 = \frac{p_1(\omega)}{p_1(\omega)^2 + p_2(\omega)^2}\, f(\omega)
-\xrightarrow{\;p_1(\omega) \to 0^{plus}\;} 0
+\xrightarrow{\;p_1(\omega) \to 0^+\;} 0
 \end{equation}
 ++++
 물리 BSDF 밀도 latexmath:[p_2(\omega) > 0]가 버티고 있는 한, 분모의 latexmath:[p_1(\omega)]가 분자의 latexmath:[p_1(\omega)^2]와 약분되며 특이점이 완전히 사라집니다.
@@ -415,7 +410,7 @@ w_1(\omega)\frac{f(\omega)}{p_1(\omega)}
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch12_mis_var_step1}
 \mathrm{Var}\!\left(\hat{F}_{\text{MIS}}\right)
 \le \frac{2}{n} \int_{\Omega} \left(\frac{w_1(\omega)^2}{p_1(\omega)} + \frac{w_2(\omega)^2}{p_2(\omega)}\right) f(\omega)^2\, d\omega
 \end{equation}
@@ -437,18 +432,18 @@ w_1(\omega)\frac{f(\omega)}{p_1(\omega)}
     = t^2\left[\left(t - \frac{1}{2}\right)^2 + \frac{7}{4}\right] > 0
 ++++
 
-이 항상 성립하므로 latexmath:[\frac{1 + t^3}{(1 + t^2)^2} \le 1], 즉 latexmath:[\frac{a^3 + b^3}{(a^2 + b^2)^2} \le \frac{1}{\max(a, b)}]가 모든 latexmath:[\omega \in \Omega]에서 항등적으로 성립합니다. 이를 에 대입하면 최종 상계를 얻습니다.
+이 항상 성립하므로 latexmath:[\frac{1 + t^3}{(1 + t^2)^2} \le 1], 즉 latexmath:[\frac{a^3 + b^3}{(a^2 + b^2)^2} \le \frac{1}{\max(a, b)}]가 모든 latexmath:[\omega \in \Omega]에서 항등적으로 성립합니다. 이를 식 latexmath:[\eqref{eq:ch12_mis_var_step1}]에 대입하면 최종 상계를 얻습니다.
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch12_mis_var_bound}
 \mathrm{Var}\!\left(\hat{F}_{\text{MIS}}\right)
 \le \frac{2}{n} \int_{\Omega} \frac{f(\omega)^2}{\max\!\left(p_{\text{guided}}(\omega),\, p_{\text{bsdf}}(\omega)\right)}\, d\omega
 \le \frac{2}{n} \int_{\Omega} \frac{f(\omega)^2}{p_{\text{bsdf}}(\omega)}\, d\omega
 \end{equation}
 ++++
 
-위 식의 의미는 실로 강력합니다. 물리 BSDF 제안 분포가 올바른 지지집합(latexmath:[f(\omega) > 0 \implies p_{\text{bsdf}}(\omega) > 0])과 유한한 2차 모멘트를 만족하는 한, 신경망 latexmath:[p_{\text{guided}}]가 학습 초기에 부정확한 분포를 출력하더라도 **MIS 분산은 BSDF 단독 2차 모멘트의 latexmath:[\frac{2**{n}]배 이내로 유한하게 제어되어 발산하지 않으며}, 반대로 신경망이 수렴해 latexmath:[p_{\text{guided}} \gg p_{\text{bsdf}}]가 되는 빛의 통로에서는 분모의 latexmath:[\max(p_{\text{guided}}, p_{\text{bsdf}})]가 커지면서 분산이 극적으로 줄어듭니다.
+위 식의 의미는 실로 강력합니다. 물리 BSDF 제안 분포가 올바른 지지집합(latexmath:[f(\omega) > 0 \implies p_{\text{bsdf}}(\omega) > 0])과 유한한 2차 모멘트를 만족하고, 각 반복의 제안 분포 latexmath:[p_{\text{guided}}]가 추정 표본과 독립적으로 고정되어 있는 한, 신경망 latexmath:[p_{\text{guided}}]가 학습 초기에 부정확한 분포를 출력하더라도 **MIS 분산은 BSDF 단독 2차 모멘트의 latexmath:[\frac{2}{n}]배 이내로 유한하게 제어되어 발산하지 않으며**, 반대로 신경망이 수렴해 latexmath:[p_{\text{guided}} \gg p_{\text{bsdf}}]가 되는 빛의 통로에서는 분모의 latexmath:[\max(p_{\text{guided}}, p_{\text{bsdf}})]가 커지면서 분산이 극적으로 줄어듭니다.
 
 ===== 3. 학습 가능 경로 분기(Path Splitting)와 종료(Russian Roulette)
 
@@ -461,7 +456,7 @@ w_1(\omega)\frac{f(\omega)}{p_1(\omega)}
 
 .실무 팁: 온라인 NIS의 워밍업과 혼합 비율 스케줄링
 ****
-실제 경로 추적기에 온라인 NIS를 붙일 때는 렌더링 첫 몇 spp 동안 신경망 가중치가 아직 무작위 상태이므로, 초기에는 BSDF 샘플 비율을 높게(예: 80\% BSDF + 20\% NIS) 두고 수렴이 진행됨에 따라 50\%:50\%로 점진적 전환하는 워밍업 스케줄이 효과적입니다. 또한 학습 손실 역전파 시 극단적 파이어플라이가 기울기를 망치지 않도록 중요도 가중치 latexmath:[f(\omega_j)/q_{\text{prop}}(\omega_j)]에 소프트 클리핑이나 로그 안정화를 함께 적용하는 것이 안전합니다.
+실제 경로 추적기에 온라인 NIS를 붙일 때는 렌더링 첫 몇 spp 동안 신경망 가중치가 아직 무작위 상태이므로, 초기에는 BSDF 샘플 비율을 높게(예: 80% BSDF + 20% NIS) 두고 수렴이 진행됨에 따라 50%:50%로 점진적 전환하는 워밍업 스케줄이 효과적입니다. 또한 학습 손실 역전파 시 극단적 파이어플라이가 기울기를 망치지 않도록 중요도 가중치 latexmath:[f(\omega_j)/q_{\text{prop}}(\omega_j)]에 소프트 클리핑이나 로그 안정화를 함께 적용하는 것이 안전합니다.
 ****
 
 .구조 도식 요약
@@ -471,17 +466,16 @@ w_1(\omega)\frac{f(\omega)}{p_1(\omega)}
 
 __영화·VFX 스튜디오의 온라인 신경망 중요도 샘플링(NIS), MIS 분산 안전장치, 알베도 역변조 및 프로덕션 KPCN·QC 게이트 통합 파이프라인.__
 
+[[fig-12-1]]
 .좁은 문틈 광원 장면에서 비유도 균일 몬테카를로(주황)와 온라인 NIS + MIS 파워 휴리스틱 결합(초록)의 표본 수 latexmath:[N]별 적분 RMSE 비교. MIS 안전 결합을 통해 모든 표본 수에서 분산이 일관되게 크게 감소합니다.
 image::fig_ng_ch12_nis_mis_compare.png["비유도 몬테카를로와 온라인 NIS + MIS 파워 휴리스틱의 표본 수별 RMSE 비교", width=90%]
 
-__좁은 문틈 광원 장면에서 비유도 균일 몬테카를로(주황)와 온라인 NIS + MIS 파워 휴리스틱 결합(초록)의 표본 수 latexmath:[N]별 적분 RMSE 비교. MIS 안전 결합을 통해 모든 표본 수에서 분산이 일관되게 크게 감소합니다.__
-
 ==== 구현과 검증: MIS 파워 휴리스틱과 온라인 NIS 결합
 
-은 ``mis_power_heuristic``과 온라인 KL 발산 최소화로 학습되는 경량 방향 밀도 모델(``OnlineNIS1D``)을 결합한 시뮬레이션입니다. 중정 아치 문틈으로 들어오는 좁고 강한 간접광 피크를 적분할 때, (1) BSDF 단독, (2) 꼬리 과소평가가 발생한 NIS 단독(분산 폭발 재현), (3) 온라인 학습 NIS + MIS 파워 휴리스틱(latexmath:[\beta = 2])의 추정치와 분산을 400회 독립 몬테카를로 시행으로 비교합니다.
+<<lst-ch12-nis-mis>>은 ``mis_power_heuristic``과 온라인 KL 발산 최소화로 학습되는 경량 방향 밀도 모델(``OnlineNIS1D``)을 결합한 시뮬레이션입니다. 중정 아치 문틈으로 들어오는 좁고 강한 간접광 피크를 적분할 때, (1) BSDF 단독, (2) 꼬리 과소평가가 발생한 NIS 단독(분산 폭발 재현), (3) 온라인 학습 NIS + MIS 파워 휴리스틱(latexmath:[\beta = 2])의 추정치와 분산을 400회 독립 몬테카를로 시행으로 비교합니다.
 
-**Listing: MIS 파워 휴리스틱(\texttt{mis_power_heuristic**
-
+[[lst-ch12-nis-mis]]
+.MIS 파워 휴리스틱(``mis_power_heuristic``)과 온라인 학습 NIS 결합 시뮬레이션
 [source,python]
 ----
 import math
@@ -602,7 +596,7 @@ if __name__ == "__main__":
         print(f"  {k:8s} | 평균={m:.4f} | 분산={v:.4f}")
 ----
 
-실행 결과의 핵심 통찰은 두 단계로 나타납니다. 첫째, **학습 전 오판 상태**에서는 아치 문틈(latexmath:[u=0.78])의 밀도가 극도로 작아 ``NIS_only``의 분산이 BSDF 단독보다 수십~수백 배 이상 폭발하지만, ``NIS+MIS``는 의 증명대로 분산 폭발 없이 안정적으로 묶입니다. 둘째, **온라인 KL 학습 후**에는 신경망이 두 피크(latexmath:[u=0.78, 0.22])에 확률 질량을 집중시켜 ``NIS+MIS``의 분산이 BSDF 단독 대비 획기적으로 감소하며, 평균 추정치 역시 참 적분값에 비편향 수렴합니다.
+실행 결과의 핵심 통찰은 두 단계로 나타납니다. 첫째, **학습 전 오판 상태**에서는 아치 문틈(latexmath:[u=0.78])의 밀도가 극도로 작아 ``NIS_only``의 분산이 BSDF 단독보다 수십~수백 배 이상 폭발하지만, ``NIS+MIS``는 식 latexmath:[\eqref{eq:ch12_mis_var_bound}]의 증명대로 분산 폭발 없이 안정적으로 묶입니다. 둘째, **온라인 KL 학습 후**에는 신경망이 두 피크(latexmath:[u=0.78, 0.22])에 확률 질량을 집중시켜 ``NIS+MIS``의 분산이 BSDF 단독 대비 획기적으로 감소하며, 평균 추정치 역시 참 적분값에 비편향 수렴합니다.
 
 === 에셋·재질 인텔리전스, 제작 파이프라인 효율화, 그리고 QC 지표
 
@@ -610,9 +604,9 @@ if __name__ == "__main__":
 
 ==== 직관적 설명 및 기초 전제: 에셋 인텔리전스와 파이프라인 효율화
 
-===== 1. 에셋·재질 인텔리전스(Asset \& Material Intelligence)
+===== 1. 에셋·재질 인텔리전스(Asset & Material Intelligence)
 
-*** **뉴럴 머티리얼과 실시간 피드백(Neural Materials \& Real-Time Feedback):** 9장에서 다룬 NeuMIP (Kuznetsov, 2021), Neural BRDF (Sztrajman, 2021), 실시간 뉴럴 외형 모델 (Zeltner, 2024; Oliveira, 2026)은 수십 개의 절차적 셰이더 노드로 얽힌 중정 벨벳 커튼과 풍화된 대리석을 경량 잠재 텍스처와 초소형 MLP로 압축합니다. 덕분에 아티스트가 24시간 오프라인 렌더를 기다리지 않고 뷰포트에서 최종 극장 룩(Look)을 즉시 확인하며 조명을 조정할 수 있습니다.
+*** **뉴럴 머티리얼과 실시간 피드백(Neural Materials & Real-Time Feedback):** 9장에서 다룬 NeuMIP (Kuznetsov, 2021), Neural BRDF (Sztrajman, 2021), 실시간 뉴럴 외형 모델 (Zeltner, 2024; Oliveira, 2026)은 수십 개의 절차적 셰이더 노드로 얽힌 중정 벨벳 커튼과 풍화된 대리석을 경량 잠재 텍스처와 초소형 MLP로 압축합니다. 덕분에 아티스트가 24시간 오프라인 렌더를 기다리지 않고 뷰포트에서 최종 극장 룩(Look)을 즉시 확인하며 조명을 조정할 수 있습니다.
 *** **자동 뉴럴 LOD(Neural Level of Detail):** 카메라가 중정에서 멀어질 때 전통적인 메쉬 데시메이션과 텍스처 밉맵은 경계가 갑자기 바뀌는 팝인(Pop-in)이나 금속 하이라이트가 번쩍이는 앨리어싱을 유발합니다. 뉴럴 LOD는 픽셀 풋프린트 크기를 신경망 입력으로 받아 거리별 외형 필터링을 연속적으로 수행하므로 (Kuznetsov, 2021; Vaidyanathan, 2023), 수동 LOD 제작 공수를 대폭 줄입니다.
 *** **자동 재질 매칭과 볼류메트릭 뉴럴 스타일 트랜스퍼:** 현장 촬영 레퍼런스 사진에서 역렌더링으로 재질 파라미터를 자동 추정하고, 구름·안개·연기 같은 3D 볼륨 데이터에 회화적 붓터치나 애니메이션 특유의 화풍을 시점 일관성(View Consistency) 있게 입히는 볼류메트릭 스타일 트랜스퍼로 예술적 표현 폭을 넓힙니다.
 
@@ -620,12 +614,8 @@ if __name__ == "__main__":
 
 에셋 제작과 후처리 공정 전반에서도 뉴럴 도구가 반복 노동을 자동화합니다. 에 프로덕션 현장의 5대 핵심 효율화 워크플로를 정리했습니다.
 
-**Table/Figure:** 스튜디오 제작 파이프라인의 5대 뉴럴 효율화 워크플로
-
-\small
-\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.98}
-l>{\arraybackslash}X>{\arraybackslash}X@{}}
-
+[[tab-12-2]]
+.스튜디오 제작 파이프라인의 5대 뉴럴 효율화 워크플로
 * **공정 단계** — **뉴럴 기법 및 핵심 동작** — **프로덕션 효과**
 
 * **로토스코핑 (Rotoscoping)** — 시공간 세그멘테이션·알파 매팅 신경망으로 실사 촬영본에서 인물·머리카락 마스크 자동 분리 — 프레임당 수 시간 걸리던 수동 마스킹을 초 단위로 단축
@@ -645,7 +635,7 @@ l>{\arraybackslash}X>{\arraybackslash}X@{}}
 ++++
 \begin{equation}
 
-\mathrm{MSE}(\hat{I}, I^__) = \frac{1}{3HW}\sum_{p, c} \left(\mathcal{T}(\hat{I}_{p,c}) - \mathcal{T}(I^___{p,c})\right)^2, \qquad
+\mathrm{MSE}(\hat{I}, I^*) = \frac{1}{3HW}\sum_{p, c} \left(\mathcal{T}(\hat{I}_{p,c}) - \mathcal{T}(I^*_{p,c})\right)^2, \qquad
 \mathrm{PSNR} = 10 \log_{10}\!\left(\frac{L_{\max}^2}{\mathrm{MSE}(\hat{I}, I^*)}\right)
 \end{equation}
 ++++
@@ -684,22 +674,22 @@ PSNR이 놓치는 국소 대비와 텍스처 구조 붕괴를 잡기 위해, 국
 
 \mathcal{E}_{\text{flicker}}(t) = \frac{1}{|\mathcal{M}_t|} \sum_{p \in \mathcal{M}_t}
 \Bigl\| &\bigl(\mathcal{T}(\hat{I}_{t,p}) - \mathcal{W}_{t-1 \to t}(\mathcal{T}(\hat{I}_{t-1}))_p\bigr) \nonumber \\
-&- \bigl(\mathcal{T}(I^___{t,p}) - \mathcal{W}_{t-1 \to t}(\mathcal{T}(I^___{t-1}))_p\bigr) \Bigr\|_1
+&- \bigl(\mathcal{T}(I^*_{t,p}) - \mathcal{W}_{t-1 \to t}(\mathcal{T}(I^*_{t-1}))_p\bigr) \Bigr\|_1
 \end{align}
 ++++
-이 수식은 단순히 프레임 간 차이(latexmath:[\hat{I}_t - \mathcal{W}(\hat{I}_{t-1})])만 재지 않고 **기준 렌더의 정상적인 조명 변화(latexmath:[I^*_t - \mathcal{W**(I^*_{t-1})])}를 빼 주므로, 중정에 구름이 지나가며 실제로 밝기가 변하는 정상 장면은 벌점 없이 통과시키고 디노이저가 만들어 낸 인위적 플리커만 정확히 검출합니다.
+이 수식은 단순히 프레임 간 차이(latexmath:[\hat{I}_t - \mathcal{W}(\hat{I}_{t-1})])만 재지 않고 **기준 렌더의 정상적인 조명 변화(latexmath:[I^*_t - \mathcal{W}(I^*_{t-1})])**를 빼 주므로, 중정에 구름이 지나가며 실제로 밝기가 변하는 정상 장면은 벌점 없이 통과시키고 디노이저가 만들어 낸 인위적 플리커만 정확히 검출합니다.
 
 .스튜디오 자동화 QC 게이트(Pass/Fail) 운영 아키텍처
 ****
-렌더 팜에서 64~128 spp 프레임과 뉴럴 디노이징 결과가 생성되면, 자동화 QC 워커는 사전 지정된 영웅 프레임(Hero Frames)의 4,000 spp 참조본과 비교해 **(1) 톤매핑 PSNR latexmath:[\ge 35\text{ dB**]}, **(2) SSIM latexmath:[\ge 0.96]**, **(3) HDR-FLIP latexmath:[\le 0.05]**, **(4) 시간적 플리커 latexmath:[\mathcal{E**_{\text{flicker}} \le 0.008]}, **(5) AOV 선형 에너지 편차 latexmath:[\le 1.5\%]** 기준을 검사합니다. 임계치를 넘긴 샷만 자동으로 샘플 수를 2배 상향(Adaptive Re-render)하거나 라이팅 TD에게 알림을 보내므로, 대규모 제작에서도 품질과 비용의 균형을 일관되게 유지할 수 있습니다.
+렌더 팜에서 64~128 spp 프레임과 뉴럴 디노이징 결과가 생성되면, 자동화 QC 워커는 사전 지정된 영웅 프레임(Hero Frames)의 4,000 spp 참조본과 비교해 **(1) 톤매핑 PSNR latexmath:[\ge 35\text{ dB}]**, **(2) SSIM latexmath:[\ge 0.96]**, **(3) HDR-FLIP latexmath:[\le 0.05]**, **(4) 시간적 플리커 latexmath:[\mathcal{E}_{\text{flicker}} \le 0.008]**, **(5) AOV 선형 에너지 편차 latexmath:[\le 1.5\%]** 기준을 검사합니다. 임계치를 넘긴 샷만 자동으로 샘플 수를 2배 상향(Adaptive Re-render)하거나 라이팅 TD에게 알림을 보내므로, 대규모 제작에서도 품질과 비용의 균형을 일관되게 유지할 수 있습니다.
 ****
 
 ==== 구현과 검증: 프로덕션 QC 게이트 검증기
 
-은 톤매핑 PSNR, 국소 SSIM, HDR 에너지 편차, 그리고 모션 워핑 기반 시간적 플리커 latexmath:[\mathcal{E}_{\text{flicker}}]를 한 번에 계산하여 프로덕션 QC 통과 여부를 판정하는 실행 가능한 검증 코드입니다.
+<<lst-12-1>>은 톤매핑 PSNR, 국소 SSIM, HDR 에너지 편차, 그리고 모션 워핑 기반 시간적 플리커 latexmath:[\mathcal{E}_{\text{flicker}}]를 한 번에 계산하여 프로덕션 QC 통과 여부를 판정하는 실행 가능한 검증 코드입니다.
 
-**Listing: 톤매핑 PSNR, SSIM, 에너지 편차 및 워핑 기반 시간적 플리커를 평가하는 프로덕션 QC 검증기**
-
+[[lst-12-1]]
+.톤매핑 PSNR, SSIM, 에너지 편차 및 워핑 기반 시간적 플리커를 평가하는 프로덕션 QC 검증기
 [source,python]
 ----
 import torch
@@ -798,11 +788,11 @@ if __name__ == "__main__":
 
 **확인 연습문제**
 
-* **(수렴 비용 및 가속비 계산)** 어떤 중정 샷이 4,096 spp로 렌더링할 때 렌더 팜에서 32 CPU 시간을 소모한다고 합시다. 노이즈 표준편차를 2배가 아니라 4배 줄이려면 샘플 수가 몇 배 필요한지 로 설명하고, 128 spp 렌더링 후 GPU 디노이징에 45초가 걸릴 때의 프레임당 가속비 latexmath:[S]를 으로 계산하십시오.
+* **(수렴 비용 및 가속비 계산)** 어떤 중정 샷이 4,096 spp로 렌더링할 때 렌더 팜에서 32 CPU 시간을 소모한다고 합시다. 노이즈 표준편차를 2배가 아니라 4배 줄이려면 샘플 수가 몇 배 필요한지 식 latexmath:[\eqref{eq:ch12_mc_stderr}]로 설명하고, 128 spp 렌더링 후 GPU 디노이징에 45초가 걸릴 때의 프레임당 가속비 latexmath:[S]를 식 latexmath:[\eqref{eq:ch12_speedup}]으로 계산하십시오.
 * **(알베도 변조 분리와 소프트맥스 커널)** 검은 벨벳 커튼 영역(latexmath:[A_d = 0.002])에서 안정화 상수 latexmath:[\epsilon_d] 없이 역변조를 수행할 때 발생하는 수치 문제를 설명하고, 소프트맥스 커널 가중합 latexmath:[\hat{I}_p = \sum_q w_{p,q} I_q]가 왜 직접 색상 예측과 달리 상수장 보존과 음수 에너지 차단을 보장하는지 수식으로 보이십시오.
-* **(MIS 파워 휴리스틱과 분산 상계 증명)** 에서 파워 지수가 latexmath:[\beta = 1] (Balance Heuristic)일 때와 latexmath:[\beta = 2] (Power Heuristic)일 때의 2차 모멘트 밀도 계수 latexmath:[\frac{w_1^2}{p_1} + \frac{w_2^2}{p_2}]를 비교하고, 두 경우 모두 latexmath:[p_1(x) \to 0^{plus}]일 때 특이점이 제거됨을 증명하십시오. 또한 에서 ``beta=1.0``과 ``beta=2.0``의 분산을 직접 비교해 보십시오.
-* **(온라인 NIS 기울기 편향 분석)** 에서 제안 분포 latexmath:[q_{\text{prop}}]로 샘플링한 뒤 중요도 가중치 latexmath:[f(\omega_j) / q_{\text{prop}}(\omega_j)]를 곱하지 않고 단순히 latexmath:[-\frac{1}{M}\sum_j f(\omega_j) \nabla_\theta \log q_\theta(\omega_j)]로 업데이트하면 어떤 분포로 수렴하게 되는지 수식으로 밝히십시오.
-* **(프로덕션 QC 파이프라인 설계)** 의 ``compute_production_qc_metrics``에 5프레임 슬라이딩 윈도우(latexmath:[t-2 \dots t+2])의 최대 플리커를 추적하고, ``PSNR >= 35 dB``, ``SSIM >= 0.96``, ``Flicker <= 0.008``, ``EnergyErr_pct <= 1.5\%``를 모두 만족할 때만 ``"PASS"``를 반환하는 자동 QC 게이트 함수를 확장 구현해 보십시오.
+* **(MIS 파워 휴리스틱과 분산 상계 증명)** 식 latexmath:[\eqref{eq:ch12_mis_power}]에서 파워 지수가 latexmath:[\beta = 1] (Balance Heuristic)일 때와 latexmath:[\beta = 2] (Power Heuristic)일 때의 2차 모멘트 밀도 계수 latexmath:[\frac{w_1^2}{p_1} + \frac{w_2^2}{p_2}]를 비교하고, 두 경우 모두 latexmath:[p_1(x) \to 0^+]일 때 특이점이 제거됨을 증명하십시오. 또한 <<lst-ch12-nis-mis>>에서 ``beta=1.0``과 ``beta=2.0``의 분산을 직접 비교해 보십시오.
+* **(온라인 NIS 기울기 편향 분석)** 식 latexmath:[\eqref{eq:ch12_nis_is_grad}]에서 제안 분포 latexmath:[q_{\text{prop}}]로 샘플링한 뒤 중요도 가중치 latexmath:[f(\omega_j) / q_{\text{prop}}(\omega_j)]를 곱하지 않고 단순히 latexmath:[-\frac{1}{M}\sum_j f(\omega_j) \nabla_\theta \log q_\theta(\omega_j)]로 업데이트하면 어떤 분포로 수렴하게 되는지 수식으로 밝히십시오.
+* **(프로덕션 QC 파이프라인 설계)** <<lst-12-1>>의 ``compute_production_qc_metrics``에 5프레임 슬라이딩 윈도우(latexmath:[t-2 \dots t+2])의 최대 플리커를 추적하고, ``PSNR >= 35 dB``, ``SSIM >= 0.96``, ``Flicker <= 0.008``, ``EnergyErr_pct <= 1.5%``를 모두 만족할 때만 ``"PASS"``를 반환하는 자동 QC 게이트 함수를 확장 구현해 보십시오.
 
 === 자가 점검 및 실습 연결
 

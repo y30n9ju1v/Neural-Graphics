@@ -74,8 +74,8 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 \end{equation}
 ++++
 
-*** **직접 조명(latexmath:[\mathcal{T** L_e]):} 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 가림 비율을 평균 내면 구석진 곳의 __부드러운 그림자(앰비언트 오클루전, AO)__를 얻으며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다. 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
-*** **간접 조명(latexmath:[\sum_{k \ge 2** \mathcal{T}^k L_e]):} 빛이 벽돌에 부딪혀 바닥으로, 다시 커튼으로 여러 번 튕기며(Multi-bounce) 만들어 내는 전역 조명(Global Illumination)입니다. 압도적인 사실감을 주지만 반사 횟수 latexmath:[k]가 늘어날수록 적분 차원이 latexmath:[2k]로 폭발하므로, 몬테카를로 경로 추적(Monte Carlo Path Tracing)으로 근사합니다.
+*** **직접 조명(latexmath:[\mathcal{T} L_e]):** 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 가림 비율을 평균 내면 구석진 곳의 __부드러운 그림자(앰비언트 오클루전, AO)__를 얻으며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다. 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
+*** **간접 조명(latexmath:[\sum_{k \ge 2} \mathcal{T}^k L_e]):** 빛이 벽돌에 부딪혀 바닥으로, 다시 커튼으로 여러 번 튕기며(Multi-bounce) 만들어 내는 전역 조명(Global Illumination)입니다. 압도적인 사실감을 주지만 반사 횟수 latexmath:[k]가 늘어날수록 적분 차원이 latexmath:[2k]로 폭발하므로, 몬테카를로 경로 추적(Monte Carlo Path Tracing)으로 근사합니다.
 
 === 역렌더링과 미분 가능한 렌더링 파이프라인
 
@@ -130,7 +130,7 @@ PyTorch 같은 표준 자동미분 엔진은 샘플링된 광선 latexmath:[x_k]
 ++++
 \begin{equation}
 \frac{\partial}{\partial \theta} \int_{\Omega(\theta)} f(x, \theta)\, dx = \underbrace{\int_{\Omega(\theta)} \frac{\partial f(x, \theta)}{\partial \theta}\, dx}_{\text{내부 항 (Interior Term)}} + \underbrace{\int_{\partial \Omega(\theta)} f(x, \theta)\, \bigl(\mathbf{v}(x, \theta) \cdot \mathbf{n}_{\partial}(x)\bigr)\, ds(x)}_{\text{경계 항 (Boundary Term)}}
-
+\label{eq:ch7_reynolds}
 \end{equation}
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
@@ -140,30 +140,29 @@ PyTorch 같은 표준 자동미분 엔진은 샘플링된 광선 latexmath:[x_k]
 *** latexmath:[\mathbf{n}_{\partial}(x)]: 경계점 latexmath:[x \in \partial \Omega(\theta)]에서 영역 바깥쪽을 향하는 단위 법선 벡터입니다.
 *** latexmath:[\mathbf{v}(x, \theta) = \frac{\partial x(\theta)}{\partial \theta}]: 파라미터 latexmath:[\theta]가 미소 변화할 때 경계점 latexmath:[x]가 움직이는 **경계 속도 벡터(Boundary Velocity)**입니다.
 
-는 일반 자동미분이 왜 실패하는지를 수학적으로 완벽하게 밝혀 줍니다. 일반 자동미분은 첫 번째 **내부 항**만 계산하고, 경계선 위의 디랙 델타(Dirac Delta) 분포에 해당하는 두 번째 **경계 항**을 누락합니다. 미분 가능 광선 추적기(예: Redner의 에지 샘플링 (Li, 2018), Mitsuba 3의 경로 공간 미분 및 재매개변수화)는 이 경계 항을 명시적으로 샘플링하거나 적분 변수를 경계와 함께 움직이도록 치환(Warped-Area Reparameterization)함으로써 기하와 그림자에 대한 불편향(Unbiased) 기울기를 복원합니다.
+식 latexmath:[\eqref{eq:ch7_reynolds}]은 일반 자동미분이 왜 실패하는지를 수학적으로 완벽하게 밝혀 줍니다. 일반 자동미분은 첫 번째 **내부 항**만 계산하고, 경계선 위의 디랙 델타(Dirac Delta) 분포에 해당하는 두 번째 **경계 항**을 누락합니다. 미분 가능 광선 추적기(예: Redner의 에지 샘플링 (Li, 2018), Mitsuba 3의 경로 공간 미분 및 재매개변수화)는 이 경계 항을 명시적으로 샘플링하거나 적분 변수를 경계와 함께 움직이도록 치환(Warped-Area Reparameterization)함으로써 기하와 그림자에 대한 불편향(Unbiased) 기울기를 복원합니다.
 
 [WARNING]
 .주의: 역렌더링이 악명 높게 어려운 두 가지 이유
 ====
 * **불량 설정(Ill-posed) 모호성:** 사진 한 장에서 회색 벽돌이 보인다면, “어두운 햇빛 아래의 밝은 벽돌”인지 “강한 햇빛 아래의 어두운 벽돌”인지 구별할 수 없습니다. 기하·재질·조명이 곱셈으로 얽혀 있어 초기 추정값이 나쁘면 엉뚱한 국소 해에 빠집니다.
-* **가시성 경계의 불연속 미분:** 삼각형 모서리나 그림자 경계에서는 가시성 latexmath:[V]가 0에서 1로 뚝 끊기므로 평범한 자동미분은 의 경계 항을 놓쳐 기울기가 0이 되어 버립니다. 이를 풀기 위해 경계선 위를 특별히 샘플링하는 에지 샘플링(Edge Sampling) (Li, 2018) 같은 미분 가능 광선 추적 기법이 필요합니다.
+* **가시성 경계의 불연속 미분:** 삼각형 모서리나 그림자 경계에서는 가시성 latexmath:[V]가 0에서 1로 뚝 끊기므로 평범한 자동미분은 식 latexmath:[\eqref{eq:ch7_reynolds}]의 경계 항을 놓쳐 기울기가 0이 되어 버립니다. 이를 풀기 위해 경계선 위를 특별히 샘플링하는 에지 샘플링(Edge Sampling) (Li, 2018) 같은 미분 가능 광선 추적 기법이 필요합니다.
 
 이 모호성을 깨는 가장 확실한 처방은 여러 각도에서 찍은 사진을 동시에 맞추는 **다중 시점 역렌더링(Multi-View Inverse Rendering)**입니다. 시점이 바뀌어도 알베도와 기하는 변하지 않는 반면 하이라이트는 이동하므로, 다중 시점 일관성이 재질과 조명을 자연스럽게 분리해 줍니다.
 ====
 
-은 위쪽의 순방향 렌더링(3D 장면 latexmath:[\rightarrow] 렌더링 방정식 latexmath:[\rightarrow] 2D 이미지)과 아래쪽의 역렌더링 최적화 루프(예측 이미지와 실제 다중 시점 사진 사이의 손실 latexmath:[\rightarrow] 미분 가능 렌더러 역전파 latexmath:[\rightarrow] 3D 파라미터 갱신)의 대칭 구조를 한눈에 보여 줍니다. 또한 오른쪽에는 순방향 렌더러(B)가 다중 반사 간접광을 가속하기 위해 조회하는 신경망 방사 휘도 캐싱(NRC) 블록이 연결되어 있습니다.
+<<fig-07-1>>은 위쪽의 순방향 렌더링(3D 장면 latexmath:[\rightarrow] 렌더링 방정식 latexmath:[\rightarrow] 2D 이미지)과 아래쪽의 역렌더링 최적화 루프(예측 이미지와 실제 다중 시점 사진 사이의 손실 latexmath:[\rightarrow] 미분 가능 렌더러 역전파 latexmath:[\rightarrow] 3D 파라미터 갱신)의 대칭 구조를 한눈에 보여 줍니다. 또한 오른쪽에는 순방향 렌더러(B)가 다중 반사 간접광을 가속하기 위해 조회하는 신경망 방사 휘도 캐싱(NRC) 블록이 연결되어 있습니다.
 
+[[fig-07-1]]
 .순방향 렌더링과 다중 시점 역렌더링 최적화 루프의 대칭 구조, 그리고 순방향 렌더러의 간접광 가속을 위한 다중 해상도 해시 그리드 기반 NRC 연동 구조.
 image::fig_forward_vs_inverse_rendering.jpg["순방향 렌더링, 다중 시점 역렌더링, 그리고 해시 그리드 NRC 연동 구조", width=90%]
 
-__순방향 렌더링과 다중 시점 역렌더링 최적화 루프의 대칭 구조, 그리고 순방향 렌더러의 간접광 가속을 위한 다중 해상도 해시 그리드 기반 NRC 연동 구조.__
-
 ==== PyTorch 구현과 수치 검증
 
-먼저 의 레이놀즈 수송 정리가 실제 수치 계산에서 어떤 차이를 만드는지 1차원 그림자 경계 예제로 확인해 봅시다. 구간 latexmath:[ [0, 1\]] 위에서 위치 latexmath:[\theta \in (0, 1)] 오른쪽에만 빛이 드는 불연속 적분 latexmath:[I(\theta) = \int_{\theta}^{1} f(x)\,dx]의 정확한 미분은 latexmath:[\frac{dI}{d\theta} = -f(\theta)]입니다. 일반 자동미분은 기울기 latexmath:[0]을 돌려주지만, 레이놀즈 경계 항을 포함한 추정기는 정확한 기울기를 복원합니다.
+먼저 식 latexmath:[\eqref{eq:ch7_reynolds}]의 레이놀즈 수송 정리가 실제 수치 계산에서 어떤 차이를 만드는지 <<lst-07-1>>의 1차원 그림자 경계 예제로 확인해 봅시다. 구간 latexmath:[ [0, 1\]] 위에서 위치 latexmath:[\theta \in (0, 1)] 오른쪽에만 빛이 드는 불연속 적분 latexmath:[I(\theta) = \int_{\theta}^{1} f(x)\,dx]의 정확한 미분은 latexmath:[\frac{dI}{d\theta} = -f(\theta)]입니다. 일반 자동미분은 기울기 latexmath:[0]을 돌려주지만, 레이놀즈 경계 항을 포함한 추정기는 정확한 기울기를 복원합니다.
 
-**Listing: 1D 가시성 경계에서 일반 자동미분과 레이놀즈 수송 정리 경계 항의 기울기 비교**
-
+[[lst-07-1]]
+.1D 가시성 경계에서 일반 자동미분과 레이놀즈 수송 정리 경계 항의 기울기 비교
 [source,python]
 ----
 import torch
@@ -203,10 +202,10 @@ if __name__ == "__main__":
     )
 ----
 
-이제 역렌더링 최적화가 실제로 어떻게 미지의 재질 색(알베도)과 광원 방향을 찾아내는지 의 PyTorch 예제로 직접 돌려 봅시다. 물리 기반 램버시안 BRDF는 반구 에너지 정규화 인자 latexmath:[\frac{1}{\pi}]를 포함하므로, 입사 조명 세기 latexmath:[L_i]가 주어질 때 표면 방사 휘도는 latexmath:[L_o = \frac{\rho}{\pi} L_i \max(\mathbf{n}\cdot\mathbf{l}, 0)]이 됩니다. 앞서 살펴본 **광원 세기와 알베도의 척도 모호성(Intensity--Albedo Scale Degeneracy)** 때문에, 단일 재질의 역추정에서는 광원 세기를 보정(예: latexmath:[L_i = \pi])해 고정하거나 다중 물체·반사 하이라이트 같은 추가 단서를 함께 써야 합니다.
+이제 역렌더링 최적화가 실제로 어떻게 미지의 재질 색(알베도)과 광원 방향을 찾아내는지 <<lst-07-2>>의 PyTorch 예제로 직접 돌려 봅시다. 물리 기반 램버시안 BRDF는 반구 에너지 정규화 인자 latexmath:[\frac{1}{\pi}]를 포함하므로, 입사 조명 세기 latexmath:[L_i]가 주어질 때 표면 방사 휘도는 latexmath:[L_o = \frac{\rho}{\pi} L_i \max(\mathbf{n}\cdot\mathbf{l}, 0)]이 됩니다. 앞서 살펴본 **광원 세기와 알베도의 척도 모호성(Intensity--Albedo Scale Degeneracy)** 때문에, 단일 재질의 역추정에서는 광원 세기를 보정(예: latexmath:[L_i = \pi])해 고정하거나 다중 물체·반사 하이라이트 같은 추가 단서를 함께 써야 합니다.
 
-**Listing: 물리 1/pi 정규화 램버시안 모델로 알베도와 광원 방향을 역추정하는 PyTorch 예제**
-
+[[lst-07-2]]
+.물리 1/pi 정규화 램버시안 모델로 알베도와 광원 방향을 역추정하는 PyTorch 예제
 [source,python]
 ----
 import math
@@ -261,7 +260,7 @@ if __name__ == "__main__":
 
 미분 가능한 신경망 공간 표현은 역렌더링뿐 아니라 **실시간 순방향 경로 추적의 간접광 가속**에도 혁명을 일으켰습니다. 세 가지 핵심 기술이 서로 맞물려 돌아갑니다.
 
-*** **신경망 중요도 샘플링(Neural Importance Sampling, NIS):** 광선을 사방으로 무작정 쏘면 대부분 어두운 벽에 부딪혀 낭비됩니다. NIS (Müller, 2019)는 광선 추적 도중 밝은 빛이 많이 들어오는 방향 분포를 가벼운 신경망으로 학습해, 그 방향으로 광선을 집중 발사함으로써 몬테카를로 분산(노이즈)을 극적으로 줄입니다. (주의할 점은 의 1D 이산 분포처럼 직관적 원리만 보여 주는 모델과 달리, 프로덕션 2D 구면 경로 가이드에서는 12장에서 다룰 MIS 결합과 정규화 흐름 기반 연속 분포 (Müller, 2019)가 쓰입니다.)
+*** **신경망 중요도 샘플링(Neural Importance Sampling, NIS):** 광선을 사방으로 무작정 쏘면 대부분 어두운 벽에 부딪혀 낭비됩니다. NIS (Müller, 2019)는 광선 추적 도중 밝은 빛이 많이 들어오는 방향 분포를 가벼운 신경망으로 학습해, 그 방향으로 광선을 집중 발사함으로써 몬테카를로 분산(노이즈)을 극적으로 줄입니다. (주의할 점은 <<lst-07-3>>의 1D 이산 분포처럼 직관적 원리만 보여 주는 모델과 달리, 프로덕션 2D 구면 경로 가이드에서는 12장에서 다룰 MIS 결합과 정규화 흐름 기반 연속 분포 (Müller, 2019)가 쓰입니다.)
 *** **신경망 방사 휘도 캐싱(Neural Radiance Caching, NRC):** 간접광을 정확히 구하려면 광선을 5~8번씩 튕겨야 하지만 실시간에는 너무 느립니다. NRC (Müller, 2021)는 광선을 1~2번만 튕긴 뒤 나머지 경로의 간접광 방사 휘도를 **매 프레임 온라인으로 스스로 학습하는 초소형 MLP 캐시**(예: 5층 latexmath:[\times] 64뉴런)에게 물어보고 경로를 조기 종료합니다.
 *** **다중 해상도 해시 그리드(Multi-Resolution Hash Grids):** 거대한 MLP 하나에 3D 공간 전체를 외우게 하면 학습도 추론도 느립니다. Instant-NGP (Müller, 2022)가 대중화한 다중 해상도 해시 그리드는 거친 격자부터 아주 촘촘한 격자까지 12~16개 해상도의 3D 격자 꼭짓점을 고정 크기 해시 테이블에 매핑해 특징 벡터를 저장합니다. 어떤 3D 좌표를 조회할 때는 각 해상도의 주변 꼭짓점 특징을 보간해 이어 붙인 뒤 **아주 작은 2~3층 MLP**에만 통과시킵니다.
 
@@ -273,7 +272,7 @@ if __name__ == "__main__":
 ++++
 \begin{equation}
 \nabla_\phi \mathrm{Var}[\hat{I}] = -\int_{\Omega} \frac{g(\omega)^2}{q_\phi(\omega)^2}\, \nabla_\phi q_\phi(\omega)\, d\omega = \mathbb{E}_{\omega \sim q_\phi}\!\left[-\frac{g(\omega)^2}{q_\phi(\omega)^2}\, \nabla_\phi \log q_\phi(\omega)\right]
-
+\label{eq:ch7_nis_var_grad}
 \end{equation}
 ++++
 
@@ -283,7 +282,7 @@ NRC는 표면 상태 latexmath:[\mathbf{s}_k = (\mathbf{x}_k, \omega_o, \mathbf{
 ++++
 \begin{equation}
 L_{\text{target}}(\mathbf{x}_k, \omega_o) = L_{\text{dir}}(\mathbf{x}_k, \omega_o) + \frac{f_r(\mathbf{x}_k, \omega_i, \omega_o)\,(\omega_i \cdot \mathbf{n}_k)}{p(\omega_i)}\, \Bigl(L_e(\mathbf{x}_{k+1}, -\omega_i) + \hat{L}_{\bar{\phi}}(\mathbf{s}_{k+1})\Bigr)
-
+\label{eq:ch7_nrc_target}
 \end{equation}
 ++++
 여기서 latexmath:[\bar{\phi}^{(t)} = \beta \bar{\phi}^{(t-1)} + (1-\beta)\phi^{(t)}] (예: latexmath:[\beta = 0.99])는 천천히 따라오는 EMA 가중치입니다. 고동적 범위(HDR) 방사 휘도는 밝기가 수십~수만 배까지 차이 나므로, 일반 MSE 대신 밝은 영역에 기울기가 쏠리는 것을 막는 **상대 latexmath:[L_2] 손실(Relative latexmath:[L_2] Loss)**로 온라인 파라미터 latexmath:[\phi]를 갱신합니다.
@@ -311,8 +310,8 @@ h(\mathbf{v}) = \left( \bigoplus_{d=1}^{3} v_d \pi_d \right) \bmod T
 ****
 NRC는 자기 자신의 예측값을 다음 프레임 학습의 목표로 삼는 자가 학습(Self-training) 구조이므로, 순진하게 구현하면 색이 진동하거나 거울 반사가 뭉개질 수 있습니다. 실제 실시간 NRC (Müller, 2021)는 세 가지 안전장치로 이를 해결합니다.
 
-* **지수 이동 평균(EMA) 타깃 가중치(latexmath:[\bar{\phi**]):} 학습 중 업데이트되는 가중치 latexmath:[\phi]와 별도로 천천히 따라오는 EMA 사본 가중치로 의 캐시 타깃을 평가해 자가 학습 루프의 발산을 막습니다.
-* **경로 종료 확산 기준(Path Termination Spread)과 1--5\% 긴 훈련 광선:** 단순히 “무조건 2번째 반사에서 끊는다”고 하면 경계 이음새가 보입니다. 광선이 튕기며 넓어진 반경(Footprint Spread)이 장면 임계치를 넘을 만큼 거칠어졌을 때만 캐시로 넘기고, 전체 광선의 1~5\%는 더 깊이 추적해 캐시 학습용 정답으로 씁니다.
+* **지수 이동 평균(EMA) 타깃 가중치(latexmath:[\bar{\phi}]):** 학습 중 업데이트되는 가중치 latexmath:[\phi]와 별도로 천천히 따라오는 EMA 사본 가중치로 식 latexmath:[\eqref{eq:ch7_nrc_target}]의 캐시 타깃을 평가해 자가 학습 루프의 발산을 막습니다.
+* **경로 종료 확산 기준(Path Termination Spread)과 1--5% 긴 훈련 광선:** 단순히 “무조건 2번째 반사에서 끊는다”고 하면 경계 이음새가 보입니다. 광선이 튕기며 넓어진 반경(Footprint Spread)이 장면 임계치를 넘을 만큼 거칠어졌을 때만 캐시로 넘기고, 전체 광선의 1~5%는 더 깊이 추적해 캐시 학습용 정답으로 씁니다.
 * **1차 충돌점(Primary Hit)과 날카로운 정반사 제외:** 카메라에서 직접 보이는 1차 충돌점이나 거울 같은 1차 정반사는 절대 NRC 캐시에 묻지 않고 정확한 텍스처·광선 추적으로 계산해야 벽돌 무늬와 날카로운 반사가 흐려지지 않습니다.
 
 **실전 팁: 해시 충돌을 신경망이 알아서 정리합니다**
@@ -321,10 +320,10 @@ NRC는 자기 자신의 예측값을 다음 프레임 학습의 목표로 삼는
 
 ==== PyTorch 구현과 수치 검증
 
-먼저 NIS가 좁은 천장 틈새로 들어오는 햇빛을 찾아내어 어떻게 분산을 획기적으로 낮추는지 로 확인해 봅시다. 균등 샘플링과 의 분산 최소화 원리로 학습된 신경망 중요도 분포 latexmath:[q_\phi(\varphi)]의 추정 분산을 직접 비교합니다. 이어서 에서는 2D 다중 해상도 해시 그리드와 소형 MLP, 그리고 EMA 타깃 및 상대 latexmath:[L_2] 손실을 결합한 온라인 방사 휘도 캐시(``HashGridNRC``)를 실제로 학습시켜 간접광 예측 오차가 줄어드는 과정을 확인합니다.
+먼저 NIS가 좁은 천장 틈새로 들어오는 햇빛을 찾아내어 어떻게 분산을 획기적으로 낮추는지 <<lst-07-3>>으로 확인해 봅시다. 균등 샘플링과 식 latexmath:[\eqref{eq:ch7_nis_var_grad}]의 분산 최소화 원리로 학습된 신경망 중요도 분포 latexmath:[q_\phi(\varphi)]의 추정 분산을 직접 비교합니다. 이어서 <<lst-07-4>>에서는 2D 다중 해상도 해시 그리드와 소형 MLP, 그리고 EMA 타깃 및 상대 latexmath:[L_2] 손실을 결합한 온라인 방사 휘도 캐시(``HashGridNRC``)를 실제로 학습시켜 간접광 예측 오차가 줄어드는 과정을 확인합니다.
 
-**Listing: 좁은 중정 천장 광원을 학습해 분산을 줄이는 1D 신경망 중요도 샘플링(NIS) 검증**
-
+[[lst-07-3]]
+.좁은 중정 천장 광원을 학습해 분산을 줄이는 1D 신경망 중요도 샘플링(NIS) 검증
 [source,python]
 ----
 import torch
@@ -374,8 +373,8 @@ if __name__ == "__main__":
     )
 ----
 
-**Listing: PyTorch 다중 해상도 해시 그리드와 EMA 타깃, 상대 L2 손실을 결합한 온라인 NRC 캐시 학습**
-
+[[lst-07-4]]
+.PyTorch 다중 해상도 해시 그리드와 EMA 타깃, 상대 L2 손실을 결합한 온라인 NRC 캐시 학습
 [source,python]
 ----
 import copy
@@ -467,10 +466,9 @@ if __name__ == "__main__":
 **연습문제**
 
 * **(모호성 사고 실험)** 한 장의 사진에서 회색 구가 보일 때, 이를 만들어 낼 수 있는 서로 다른 “알베도 + 조명 세기” 조합을 두 가지 적어 보고, 여러 각도에서 찍은 다중 시점 사진과 그림자 관측이 이 모호성을 어떻게 줄여 주는지 설명해 봅시다.
-* **(레이놀즈 수송 정리 적용)** 에서 적분 영역이 latexmath:[ [\theta_1, \theta_2\]]처럼 양쪽 경계가 모두 움직이는 구간으로 바뀌었을 때, 를 이용해 latexmath:[\frac{\partial I}{\partial \theta_1}]과 latexmath:[\frac{\partial I}{\partial \theta_2}]의 해석적 공식을 유도하고 코드로 검증해 보세요.
+* **(레이놀즈 수송 정리 적용)** <<lst-07-1>>에서 적분 영역이 latexmath:[ [\theta_1, \theta_2\]]처럼 양쪽 경계가 모두 움직이는 구간으로 바뀌었을 때, 식 latexmath:[\eqref{eq:ch7_reynolds}]을 이용해 latexmath:[\frac{\partial I}{\partial \theta_1}]과 latexmath:[\frac{\partial I}{\partial \theta_2}]의 해석적 공식을 유도하고 코드로 검증해 보세요.
 * **(NRC 안정화 설계)** 실시간 경로 추적기에서 1차 충돌점(카메라에서 직접 본 표면)까지 NRC 캐시에 맡겨 버리면 화면에 어떤 화질 문제가 생기는지, 그리고 EMA 타깃과 상대 latexmath:[L_2] 손실, 경로 종료 확산 기준이 왜 필요한지 정리해 보세요.
 
-\chapter[NeRF와 3D 가우시안 스플래팅]{뉴럴 래디언스 필드(NeRF)와 3D 가우시안 스플래팅(3DGS)}
 
 === 자가 점검 및 실습 연결
 

@@ -1,14 +1,15 @@
-= 입문자를 위한 친절한 뉴럴 그래픽스: CMU 15-474/674 울트라 러닝 가이드
+= 뉴럴 그래픽스 독학 동반서: CMU 15-474/674 커리큘럼 비공식 학습 가이드
 Yeongjun
 v1.0-beta, 2026-12-12
 :doctype: book
 :encoding: utf-8
 :lang: ko
 :stem: latexmath
+:eqnums: AMS
 :imagesdir: images
 :icons: font
 :toc: left
-:toclevels: 3
+:toclevels: 2
 :toc-title: 목차
 :sectnums:
 :sectnumlevels: 3
@@ -28,7 +29,7 @@ v1.0-beta, 2026-12-12
 :xrefstyle: short
 :source-highlighter: rouge
 :copyright: CC BY-NC-SA 4.0 (본문·도표) / MIT License (예제 코드)
-:description: CMU 15-474/674 Neural Graphics 커리큘럼을 이론과 PyTorch 실습으로 완주하기 위한 한국어 전문 입문서
+:description: CMU 15-474/674 Neural Graphics 커리큘럼을 이론과 PyTorch 실습으로 완주하기 위한 한국어 비공식 독학 동반서
 :keywords: Neural Graphics, CMU 15-474, Neural Texture Compression, DLSS, Neural Shading, Slang, Inverse Rendering, NeRF, 3DGS, Neural Materials, IK, RL, NIS
 
 // ============================================================================

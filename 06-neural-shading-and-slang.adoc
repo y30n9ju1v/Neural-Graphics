@@ -30,27 +30,23 @@ ifndef::xrefstyle[:xrefstyle: short]
 *** **고정 기능 API의 시대:** 초기 OpenGL은 ``glLight``, ``glMaterial``처럼 정해진 10여 개의 파라미터만 바꿀 수 있었기 때문에 새로운 재질 표현이 막혀 있었습니다.
 *** **고수준 Shade Trees latexmath:[\rightarrow] 저수준 셰이딩 언어:** 1984년 로버트 쿡의 **Shade Trees** (Cook, 1984)가 재질 식을 트리로 조합하는 개념을 열었고, 이어 RenderMan(RSL) (Hanrahan, 1990), 스탠퍼드 프로시저럴 셰이딩 (Proudfoot, 2001), Cg (Mark, 2003)를 거쳐 오늘날 플랫폼별 셰이딩 언어 생태계가 정착했습니다.
 
-**Table/Figure:** 주요 그래픽스 API와 대응하는 셰이딩 언어 및 뉴럴 가속 확장 생태계
-
-\small
-\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.98}
-ll>{\arraybackslash}X@{}}
-
+[[tab-06-1]]
+.주요 그래픽스 API와 대응하는 셰이딩 언어 및 뉴럴 가속 확장 생태계
 [cols="3*", options="header"]
 |===
 | **그래픽스 API / 렌더러** | **주요 셰이딩 언어** | **특징 및 뉴럴 셰이딩 확장 (성숙도)**
 
-| **DirectX 12** | HLSL | Windows/Xbox 표준; 기존 SM 6.9 Cooperative Vector는 deprecated, 최신 **SM 6.10 및 D3D12 Linear Algebra(LinAlg)**로 통합 전환 중 (Team, 2025)
+| **DirectX 12** | HLSL | Windows/Xbox 표준; 기존 SM 6.9 Cooperative Vector는 deprecated, 최신 **SM 6.10 및 D3D12 Linear Algebra(LinAlg)**로 통합 전환 중 (Microsoft DirectX Team, 2025)
 | **Vulkan** | SPIR-V (GLSL/HLSL) | 크로스 플랫폼 저수준 API; ``VK_NV_cooperative_vector`` 확장(차세대 확장) (Bolz, 2024)
-| **Apple Metal** | MSL / MPS | Apple Silicon 통합 메모리 친화; Metal 4 인라인 ``cooperative_tensor`` (Inc, 2025)
+| **Apple Metal** | MSL / MPS | Apple Silicon 통합 메모리 친화; Metal 4 인라인 ``cooperative_tensor`` (Apple, 2025)
 | **OpenGL / WebGL** | GLSL | 교육·웹·레거시 환경에서 널리 사용
 | **RenderMan** | RSL / OSL | 영화 VFX 오프라인 프로덕션 셰이딩의 역사적 뿌리
 |===
 
 전통 그래픽스 파이프라인은 정해진 순서대로 상태를 바꾸는 명령형 상태 머신(State Machine)입니다. 반면 **컴퓨트 셰이더(Compute Shader)**는 화면에 삼각형을 그리는 고정 단계를 벗어나, GPU의 “단순 반복 작업을 엄청나게 많이 병렬로 해내는 능력”을 범용 계산에 개방합니다. CPU는 1D, 2D, 또는 3D 형태로 **스레드 그룹(Thread Group)** 격자를 GPU에 디스패치(Dispatch)하고, 각 그룹 안의 개별 스레드들이 자신에게 배정된 인덱스를 계산해 데이터를 병렬 처리합니다. 예를 들어 ``[numthreads(64, 1, 1)]``은 한 스레드 그룹 안에 X축으로 64개의 스레드를 묶어 실행하라는 선언이며, 는 그 기본 골격을 보여 줍니다.
 
-**Listing: 1D 스레드 그룹 디스패치를 이용한 HLSL 스타일 컴퓨트 셰이더 기본 골격**
-
+[[lst-06-1]]
+.1D 스레드 그룹 디스패치를 이용한 HLSL 스타일 컴퓨트 셰이더 기본 골격
 [source,c++]
 ----
 // 입력/출력 버퍼 바인딩
@@ -82,10 +78,10 @@ void CSMain(uint3 dispatchThreadID : SV_DispatchThreadID) {
 
 이를 해결하는 GPU 병렬 프로그래밍의 고전이자 핵심 기법이 **타일 행렬 곱셈(Tiled Matrix Multiplication)**입니다.
 
-은 공유 메모리 타일링을 활용해 작은 행렬 곱셈의 글로벌 메모리 대역폭을 절감하는 컴퓨트 셰이더입니다. 2장에서 약속한 대로 공유 메모리 배열의 열 크기를 ``TILE + 1``(즉, 스트라이드 17)로 패딩하여 32개의 공유 메모리 뱅크와 서로소가 되게 함으로써, 한 워프가 열 방향으로 ``tileB[k][gtid.x]``나 행을 건너뛰어 ``tileA[gtid.y][k]``를 읽을 때 발생하는 **뱅크 충돌 직렬화**를 피합니다. 또한 동기화 장벽이 조건문 바깥에 놓여 있어 경계 밖 스레드 때문에 교착 상태(Deadlock)에 빠지지 않습니다.
+<<lst-06-2>>는 공유 메모리 타일링을 활용해 작은 행렬 곱셈의 글로벌 메모리 대역폭을 절감하는 컴퓨트 셰이더입니다. 2장에서 약속한 대로 공유 메모리 배열의 열 크기를 ``TILE + 1``(즉, 스트라이드 17)로 패딩하여 32개의 공유 메모리 뱅크와 서로소가 되게 함으로써, 한 워프가 열 방향으로 ``tileB[k][gtid.x]``나 행을 건너뛰어 ``tileA[gtid.y][k]``를 읽을 때 발생하는 **뱅크 충돌 직렬화**를 피합니다. 또한 동기화 장벽이 조건문 바깥에 놓여 있어 경계 밖 스레드 때문에 교착 상태(Deadlock)에 빠지지 않습니다.
 
-**Listing: 뱅크 충돌 방지 패딩(TILE+1)과 공유 메모리 타일링을 적용한 행렬 곱셈 컴퓨트 셰이더**
-
+[[lst-06-2]]
+.뱅크 충돌 방지 패딩(TILE+1)과 공유 메모리 타일링을 적용한 행렬 곱셈 컴퓨트 셰이더
 [source,c++]
 ----
 #define TILE 16
@@ -124,16 +120,16 @@ void TiledMatMul(uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID
 }
 ----
 
-여기에 한 걸음 더 나아간 것이 최신 **하드웨어 뉴럴 셰이딩(Hardware Neural Shading)**입니다. 픽셀 셰이더나 광선 추적 셰이더 안에서 픽셀마다 서로 다른 재질을 평가할 때는 거대한 행렬이 아니라 latexmath:[16 \times 32] 같은 초소형 행렬-벡터 곱셈이 필요합니다. DirectX 12의 인라인 행렬 연산(기존 SM 6.9 Cooperative Vector 설계는 deprecated되어 최신 **SM 6.10 및 D3D12 Linear Algebra[LinAlg]**로 통합 전환 중) (Team, 2025), Vulkan의 ``VK_NV_cooperative_vector`` (Bolz, 2024), 그리고 Apple Metal 4의 인라인 ``cooperative_tensor`` (Inc, 2025)는 셰이더 실행 도중 여러 스레드가 협력해 각 스레드의 특징 벡터를 워프 단위로 모아 Tensor Core나 ML 가속기에서 직접 곱하고, 중간 활성값을 VRAM에 왕복시키지 않은 채 레지스터에 유지하게 해 줍니다 (Zeltner, 2024).
+여기에 한 걸음 더 나아간 것이 최신 **하드웨어 뉴럴 셰이딩(Hardware Neural Shading)**입니다. 픽셀 셰이더나 광선 추적 셰이더 안에서 픽셀마다 서로 다른 재질을 평가할 때는 거대한 행렬이 아니라 latexmath:[16 \times 32] 같은 초소형 행렬-벡터 곱셈이 필요합니다. DirectX 12의 인라인 행렬 연산(기존 SM 6.9 Cooperative Vector 설계는 deprecated되어 최신 **SM 6.10 및 D3D12 Linear Algebra[LinAlg]**로 통합 전환 중) (Microsoft DirectX Team, 2025), Vulkan의 ``VK_NV_cooperative_vector`` (Bolz, 2024), 그리고 Apple Metal 4의 인라인 ``cooperative_tensor`` (Apple, 2025)는 셰이더 실행 도중 여러 스레드가 협력해 각 스레드의 특징 벡터를 워프 단위로 모아 Tensor Core나 ML 가속기에서 직접 곱하고, 중간 활성값을 VRAM에 왕복시키지 않은 채 레지스터에 유지하게 해 줍니다 (Zeltner, 2024).
 
-는 Vulkan의 GLSL 확장(``GL_NV_cooperative_-vector``) 및 HLSL SM 6.9 계열 패턴에 맞춘 **2층 인라인 MLP(``8 -> 16 -> 4**)`` 추론 셰이더입니다. 실전 셰이더 통합에서 반드시 지켜야 할 세 가지 규약을 함께 반영했습니다.
+<<lst-06-3>>은 Vulkan의 GLSL 확장(``GL_NV_cooperative_vector``) 및 HLSL SM 6.9/6.10 계열 패턴에 맞춘 **2층 인라인 MLP(``8 -> 16 -> 4``)** 추론 셰이더입니다. 실전 셰이더 통합에서 반드시 지켜야 할 세 가지 규약을 함께 반영했습니다.
 
 *** **불투명 최적 레이아웃과 호스트 변환 오프셋:** ``InferencingOptimalNV`` 레이아웃에서는 가중치 패킹과 정렬이 GPU 드라이버마다 불투명하므로 ``256`` 같은 바이트 오프셋을 임의로 계산해 적으면 안 됩니다. 반드시 초기화 시 호스트가 ``vkConvert-CooperativeVector-MatrixNV``로 가중치를 변환하고 실제 바이트 오프셋(``w0Off, b0Off, w1Off, b1Off``)을 푸시 상수로 전달해야 합니다.
 *** **완전한 출력 투영층 포함:** 16차원 은닉층 활성값에서 앞 3채널만 자르면 나머지 13개 뉴런의 계산을 버리게 되므로, 두 번째 ``coopVecMatMulAddNV``로 ``16 -> 4``(RGB + 정렬 패딩) 출력 투영층을 반드시 통과시킵니다.
-*** **레이 트레이싱 호환 ``textureLod**:`` ``dFdx/dFdy`` 화면 미분은 프래그먼트 셰이더의 latexmath:[2\times 2] 쿼드에서만 유효하며, 아래 경고 상자의 레이 트레이싱(SER) 히트 셰이더에서는 컴파일 오류나 정의되지 않은 동작을 일으킵니다. 따라서 프래그먼트에서는 쿼드 미분으로, 레이 트레이싱에서는 광선 미분(Ray Differential)으로 계산한 명시적 ``lod``를 받아 ``textureLod``를 호출하도록 설계합니다.
+*** **레이 트레이싱 호환 ``textureLod``:** ``dFdx/dFdy`` 화면 미분은 프래그먼트 셰이더의 latexmath:[2\times 2] 쿼드에서만 유효하며, 아래 경고 상자의 레이 트레이싱(SER) 히트 셰이더에서는 컴파일 오류나 정의되지 않은 동작을 일으킵니다. 따라서 프래그먼트에서는 쿼드 미분으로, 레이 트레이싱에서는 광선 미분(Ray Differential)으로 계산한 명시적 ``lod``를 받아 ``textureLod``를 호출하도록 설계합니다.
 
-**Listing: 드라이버 변환 오프셋·2층 출력 투영·textureLod를 갖춘 Cooperative Vector MLP 셰이더**
-
+[[lst-06-3]]
+.드라이버 변환 오프셋·2층 출력 투영·textureLod를 갖춘 Cooperative Vector MLP 셰이더
 [source,c++]
 ----
 #extension GL_NV_cooperative_vector : enable
@@ -189,27 +185,26 @@ Cooperative Vectors는 한 워프(Wavefront/Subgroup, 32개 스레드) 안의 �
 
 이 문제를 정면으로 해결하기 위해 등장한 언어이자 컴파일러가 바로 **Slang(슬랭)**입니다 (He, 2018). Slang은 하드웨어 가속(Cooperative Vectors)·SER 실행 흐름과 단일 소스 크로스 컴파일, 그리고 ``slangpy`` 기반 PyTorch 학습 연결 고리를 하나의 워크플로우로 통합합니다.
 
-.구조 도식 요약
+.구조 도식 요약: Slang 단일 소스 기반 자동 미분 학습(``slangpy`` + ``slangc``)
 ****
-Slang 단일 소스 기반 자동 미분 학습(\texttt{slangpy
+단일 ``.slang`` 소스에서 ``[Differentiable]``·``bwd_diff``·``no_diff``를 통해 Python(``slangpy`` + PyTorch) 학습 루프와 프로덕션 GPU 백엔드(DXIL, SPIR-V, MSL, CUDA)를 동시에 연결하는 워크플로우입니다.
 ****
-
-__Slang 단일 소스 기반 자동 미분 학습(\texttt{slangpy__
 
 *** **언어 차원의 자동 미분(SLANG.D):** Slang 함수 앞에 ``[Differentiable]`` 속성을 붙이기만 하면, 컴파일러가 추상 구문 트리(AST)를 분석해 순방향 및 역방향 자동 미분 코드를 컴파일 타임에 생성해 줍니다 (Bangaru, 2023). PyTorch의 거친 텐서 단위 미분과 달리, 반복문·조건문·광선 추적 로직이 섞인 실제 셰이더 코드 내부까지 정밀하게 미분할 수 있습니다.
-*** **미분 제외 표시(``no_diff**)의 중요성:`` Slang에서 ``float``, ``float3`` 등 부동소수점 타입은 기본적으로 미분 가능으로 취급됩니다. 만약 역방향 함수 ``bwd_diff``에 기울기를 구하지 않을 고정 기하 변수(``normal``, ``lightDir``)를 일반 값으로 넘기려면, 함수 시그니처에 반드시 **``no_diff**`` 한정자를 붙여야 ``slangc`` 컴파일 오류를 피하고 불필요한 레지스터 낭비도 막을 수 있습니다.
-*** **Python 연동(``slangpy**)과 이식성:`` __“Slang은 단순한 언어가 아니라 컴파일러입니다.”__ ``slangpy``를 쓰면 PyTorch 학습 루프 안에서 고성능 Slang GPU 커널을 직접 호출해 역전파할 수 있고, 학습이 끝나면 같은 Slang 코드를 DirectX(DXIL), Vulkan(SPIR-V), Apple Metal(MSL), CUDA 백엔드로 곧바로 컴파일해 배포할 수 있습니다.
+*** **미분 제외 표시(``no_diff``)의 중요성:** Slang에서 ``float``, ``float3`` 등 부동소수점 타입은 기본적으로 미분 가능으로 취급됩니다. 만약 역방향 함수 ``bwd_diff``에 기울기를 구하지 않을 고정 기하 변수(``normal``, ``lightDir``)를 일반 값으로 넘기려면, 함수 시그니처에 반드시 **``no_diff``** 한정자를 붙여야 ``slangc`` 컴파일 오류를 피하고 불필요한 레지스터 낭비도 막을 수 있습니다.
+*** **Python 연동(``slangpy``)과 이식성:** __“Slang은 단순한 언어가 아니라 컴파일러입니다.”__ ``slangpy``를 쓰면 PyTorch 학습 루프 안에서 고성능 Slang GPU 커널을 직접 호출해 역전파할 수 있고, 학습이 끝나면 같은 Slang 코드를 DirectX(DXIL), Vulkan(SPIR-V), Apple Metal(MSL), CUDA 백엔드로 곧바로 컴파일해 배포할 수 있습니다.
 
 .설계 트레이드오프: PyTorch 단일 스택 vs. Slang 통합 파이프라인
 ****
 연구 아이디어를 빠르게 검증할 때는 풍부한 생태계를 갖춘 PyTorch가 유리합니다. 하지만 실제 게임 엔진이나 크로스 플랫폼 실시간 렌더러로 넘어가면, PyTorch 커널 호출 오버헤드와 백엔드별 셰이더 이중 관리 비용이 치명적입니다. Slang을 도입하면 초기 학습 곡선이 약간 생기지만, **“학습에 쓴 미분 가능 셰이더 코드 그대로 프로덕션 DirectX·Vulkan·Metal에 배포한다”**는 강력한 일관성을 얻게 됩니다.
 ****
 
-은 ``no_diff`` 한정자를 정확히 명시해 ``slangc`` 컴파일 규칙을 충족하는 Slang 자동 미분 셰이더 예제입니다. 이어서 는 이 Slang 모듈을 Python의 ``slangpy``와 PyTorch 옵티마이저로 직접 구동해 알베도 파라미터를 학습시키는 최소 연동 골격을 보여 줍니다.
+<<lst-ch6-slang-autodiff>>은 ``no_diff`` 한정자를 정확히 명시해 ``slangc`` 컴파일 규칙을 충족하는 Slang 자동 미분 셰이더 예제입니다. 이어서 <<lst-06-4>>는 이 Slang 모듈을 Python의 ``slangpy``와 PyTorch 옵티마이저로 직접 구동해 알베도 파라미터를 학습시키는 최소 연동 골격을 보여 줍니다.
 
+[[lst-ch6-slang-autodiff]]
+.Slang 단일 소스 기반 자동 미분(``bwd_diff`` 및 ``no_diff``) 셰이더
 [source,c++]
 ----
-}} 및 \texttt{no\_diff}) 셰이더},label={lst:ch6_slang_autodiff}]
 // 파일명 예: diffuse_shade.slang
 [Differentiable]
 float3 evalDiffuseShade(
@@ -246,8 +241,8 @@ void computeAlbedoGradient(
 }
 ----
 
-**Listing: slangpy와 PyTorch 옵티마이저를 결합한 GPU 셰이더 미분 학습 골격**
-
+[[lst-06-4]]
+.slangpy와 PyTorch 옵티마이저를 결합한 GPU 셰이더 미분 학습 골격
 [source,python]
 ----
 # 실행 전제: GPU 드라이버 + slangpy 및 torch 설치 환경
@@ -299,7 +294,7 @@ def run_slangpy_opt_step(slang_path: str = "diffuse_shade.slang") -> None:
 **연습문제**
 
 * **(스레드 그룹 디스패치 계산)** latexmath:[1920 \times 1080] 이미지를 처리하는 컴퓨트 셰이더가 ``[numthreads(16, 16, 1)]``로 선언되어 있을 때, 전체 픽셀을 빠짐없이 덮기 위해 CPU가 디스패치해야 하는 X, Y 방향 스레드 그룹 수를 올림 계산으로 구해 보세요.
-* **(Slang과 SER)** 에서 ``normal``과 ``lightDir``에 ``no_diff``를 빠뜨리면 왜 ``slangc`` 컴파일이 실패하는지 설명하고, 중정 장면에서 벽돌과 벨벳을 동시에 레이 트레이싱할 때 SER이 Cooperative Vectors 성능을 어떻게 지키는지 정리해 봅시다.
+* **(Slang과 SER)** <<lst-ch6-slang-autodiff>>에서 ``normal``과 ``lightDir``에 ``no_diff``를 빠뜨리면 왜 ``slangc`` 컴파일이 실패하는지 설명하고, 중정 장면에서 벽돌과 벨벳을 동시에 레이 트레이싱할 때 SER이 Cooperative Vectors 성능을 어떻게 지키는지 정리해 봅시다.
 
 === 자가 점검 및 실습 연결
 

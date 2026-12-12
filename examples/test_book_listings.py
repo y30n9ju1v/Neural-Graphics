@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""AsciiDoc Python Listing & HTML Lint Verifier for Neural Graphics."""
+"""AsciiDoc Python Listing, Manuscript, HTML, and PDF Publication Linter for Neural Graphics."""
 
 from __future__ import annotations
 import argparse
 import ast
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INDEX_ADOC = ROOT / "index.adoc"
 PYTHON_BLOCK_RE = re.compile(r"\[source,\s*python[^\]]*\]\s*\n----\n(.*?)\n----", re.DOTALL)
+
+RAW_LATEX_PROSE_RE = re.compile(
+    r"\\(texttt|textbf|emph|chapter|markboth|small|setlength|renewcommand|arraybackslash|ref|cite)\b"
+    r"|label=\{|\*\*Table/Figure:\*\*|\*\*Listing:"
+)
+VAGUE_CITE_RE = re.compile(r"\((Team|Inc|Adlr),?\s*\d{4}[a-z]?\)")
+ORPHAN_START_RE = re.compile(r"^(은|는|을|를|의|에서|에서는|에는|에도|처럼|대로|로|으로|와|과)\s")
 
 
 def get_ordered_adoc_files() -> list[Path]:
@@ -33,6 +41,64 @@ def extract_listings() -> list[tuple[str, int, str]]:
     return out
 
 
+def lint_manuscript() -> list[str]:
+    errors: list[str] = []
+    all_labels: set[str] = set()
+    all_eqrefs: list[tuple[str, int, str]] = []
+
+    bib_path = ROOT / "references.bib"
+    if not bib_path.exists():
+        errors.append("Missing bibliography file: references.bib")
+
+    for path in get_ordered_adoc_files():
+        raw = path.read_bytes()
+        if b"\x00" in raw:
+            errors.append(f"{path.name}: contains {raw.count(b'\\x00')} NUL byte(s)")
+        text = raw.decode("utf-8", errors="replace")
+        for m in re.finditer(r"\\label\{([^}]+)\}", text):
+            all_labels.add(m.group(1))
+
+        in_code = False
+        in_stem = False
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if line.strip() == "----":
+                in_code = not in_code
+                continue
+            if line.strip() == "++++":
+                in_stem = not in_stem
+                continue
+            if in_code:
+                continue
+            if in_stem:
+                if "^__" in line or "**" in line:
+                    errors.append(f"{path.name}:{lineno}: corrupted math markup inside [stem] block: {line.strip()[:80]}")
+                continue
+
+            for m in re.finditer(r"\\eqref\{([^}]+)\}", line):
+                all_eqrefs.append((path.name, lineno, m.group(1)))
+            if re.search(r"\beq:[a-zA-Z0-9_]+\b", line) and "\\eqref" not in line:
+                errors.append(f"{path.name}:{lineno}: raw equation ID leaked in prose: {line.strip()[:80]}")
+            if RAW_LATEX_PROSE_RE.search(line):
+                errors.append(f"{path.name}:{lineno}: raw LaTeX/legacy markup in prose: {line.strip()[:80]}")
+            for m in re.finditer(r"latexmath:\[([^\]]*)\]", line):
+                if "**" in m.group(1):
+                    errors.append(f"{path.name}:{lineno}: broken '**' inside latexmath:[...]: {m.group(0)[:80]}")
+            if VAGUE_CITE_RE.search(line):
+                errors.append(f"{path.name}:{lineno}: vague citation found: {VAGUE_CITE_RE.search(line).group(0)}")
+            if "See references.bib" in line:
+                errors.append(f"{path.name}:{lineno}: placeholder 'See references.bib' still present")
+
+            stripped = re.sub(r"^\*+\s+", "", line).strip()
+            if stripped and ORPHAN_START_RE.match(stripped):
+                errors.append(f"{path.name}:{lineno}: orphan reference at start of sentence: {stripped[:80]}")
+
+    for fname, lineno, eq_id in all_eqrefs:
+        if eq_id not in all_labels:
+            errors.append(f"{fname}:{lineno}: unresolved \\eqref{{{eq_id}}} (no matching \\label)")
+
+    return errors
+
+
 def lint_html(html_path: Path) -> list[str]:
     if not html_path.exists():
         return [f"HTML file not found: {html_path}"]
@@ -46,6 +112,8 @@ def lint_html(html_path: Path) -> list[str]:
     prose = re.sub(r"<(pre|code|script|style)[^>]*>.*?</\1>", "", html, flags=re.S)
     if prose.count("`"):
         errors.append(f"Found {prose.count('`')} leaked backtick(s) in HTML prose")
+    if "(???)" in prose:
+        errors.append(f"Found {prose.count('(???)')} unresolved '(???)' reference(s) in HTML")
 
     toc_m = re.search(r'<div id="toc".*?</div>\s*</div>', html, flags=re.S)
     if toc_m:
@@ -61,12 +129,39 @@ def lint_html(html_path: Path) -> list[str]:
     return errors
 
 
+def lint_pdf(pdf_path: Path) -> list[str]:
+    if not pdf_path.exists():
+        return [f"PDF file not found: {pdf_path}"]
+    pdftotext = shutil.which("pdftotext")
+    if not pdftotext:
+        return []
+    proc = subprocess.run([pdftotext, str(pdf_path), "-"], capture_output=True, text=True, check=False)
+    text = proc.stdout
+    errors: list[str] = []
+    if "(???)" in text or "???" in text:
+        errors.append(f"Found unresolved '???' in rendered PDF ({text.count('???')} occurrence(s))")
+    for token in ("\\texttt", "\\chapter", "\\markboth", "\\setlength", "See references.bib"):
+        if token in text:
+            errors.append(f"Found leaked token '{token}' in rendered PDF")
+    if re.search(r"\beq:[a-zA-Z0-9_]+\b", text):
+        errors.append("Found raw 'eq:...' identifier in rendered PDF")
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--timeout", type=int, default=60)
     parser.add_argument("--lint-html", type=Path, default=None)
+    parser.add_argument("--lint-pdf", type=Path, default=None)
     args = parser.parse_args()
+
+    ms_errs = lint_manuscript()
+    if ms_errs:
+        for e in ms_errs:
+            print(f"[MANUSCRIPT LINT ERROR] {e}")
+        return 1
+    print("Manuscript publication lint PASSED (0 NUL, 0 unresolved eqref, 0 raw LaTeX, 0 orphan refs).")
 
     listings = extract_listings()
     print(f"Found {len(listings)} Python code listings across AsciiDoc chapters.")
@@ -89,6 +184,14 @@ def main() -> int:
                 print(f"[HTML LINT ERROR] {e}")
             return 1
         print(f"HTML lint PASSED ({args.lint_html}).")
+
+    if args.lint_pdf is not None:
+        errs = lint_pdf(args.lint_pdf)
+        if errs:
+            for e in errs:
+                print(f"[PDF LINT ERROR] {e}")
+            return 1
+        print(f"PDF lint PASSED ({args.lint_pdf}).")
 
     if args.run:
         passed = skipped = failed = 0
