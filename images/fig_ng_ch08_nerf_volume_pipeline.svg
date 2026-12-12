@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390">
   <defs>
     <style>
-      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
-      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
-      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .title { font: 700 17px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #334155; }
       .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
-      .accent { font: 700 12px "Noto Sans KR", sans-serif; fill: #047857; }
+      .accent { font: 700 12px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #047857; }
     </style>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
   </defs>

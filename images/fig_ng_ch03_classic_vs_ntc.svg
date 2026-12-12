@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360">
   <defs>
     <style>
-      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
-      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
-      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .title { font: 700 17px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #334155; }
       .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
-      .ok { font: 700 12px "Noto Sans KR", sans-serif; fill: #047857; }
+      .ok { font: 700 12px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #047857; }
     </style>
     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
@@ -35,7 +35,7 @@
   <line x1="156" y1="170" x2="218" y2="170" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
 
   <rect x="46" y="236" width="378" height="80" rx="6" fill="#fef2f2" stroke="#fecaca"/>
-  <text x="60" y="260" style="font:700 12px 'Noto Sans KR',sans-serif;fill:#b91c1c">한계: 다채널 PBR 텍스처 세트에서 압축률 정체</text>
+  <text x="60" y="260" style="font:700 12px 'KoPubWorldDotum_Pro','KoPubWorld돋움체_Pro',sans-serif;fill:#b91c1c">한계: 다채널 PBR 텍스처 세트에서 압축률 정체</text>
   <text x="60" y="282" class="lbl">알베도(3) + 법선(3) + 거칠기/금속도/AO(3)가 같은 표면을 공유해도</text>
   <text x="60" y="302" class="lbl">각각 별도 파일로 압축·저장되어 중복 정보가 그대로 남음</text>
 

@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370">
   <defs>
     <style>
-      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
-      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
-      .lbl { font: 500 11.8px "Noto Sans KR", sans-serif; fill: #334155; }
+      .title { font: 700 17px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 11.8px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #334155; }
       .code { font: 600 11.2px "JetBrains Mono", monospace; fill: #1d4ed8; }
-      .warn { font: 700 11.8px "Noto Sans KR", sans-serif; fill: #b91c1c; }
+      .warn { font: 700 11.8px "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif; fill: #b91c1c; }
     </style>
   </defs>
 
