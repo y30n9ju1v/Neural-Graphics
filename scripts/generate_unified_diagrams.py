@@ -18,7 +18,7 @@ TEXT = "#111827"
 SUB = "#334155"
 MUTED = "#64748b"
 WHITE = "#ffffff"
-FONT = "'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif"
+FONT = "'KoPubWorldDotum_Pro', 'KoPubWorld돋움체_Pro', 'Nanum Gothic', 'Apple SD Gothic Neo', sans-serif"
 
 
 def svg_wrap(body: str, w: int = 1200, h: int = 640) -> str:

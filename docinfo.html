@@ -1,11 +1,30 @@
 <style>
-/* 오프라인 재현 가능한 로컬 시스템/정적 글꼴 스택 (외부 웹폰트 의존 제거) */
-body {
-  font-family: "Nanum Gothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", sans-serif;
+/* 오프라인 재현 가능한 KoPubWorld 돋움 Pro 로컬 정적 글꼴 스택 */
+@font-face {
+  font-family: "KoPubWorldDotum_Pro";
+  src: local("KoPubWorldDotum_Pro Light"), local("KoPubWorld돋움체_Pro Light");
+  font-weight: 300;
+  font-style: normal;
+}
+@font-face {
+  font-family: "KoPubWorldDotum_Pro";
+  src: local("KoPubWorldDotum_Pro Medium"), local("KoPubWorld돋움체_Pro Medium");
+  font-weight: 400 500;
+  font-style: normal;
+}
+@font-face {
+  font-family: "KoPubWorldDotum_Pro";
+  src: local("KoPubWorldDotum_Pro Bold"), local("KoPubWorld돋움체_Pro Bold");
+  font-weight: 600 700;
+  font-style: normal;
+}
+
+body, h1, h2, h3, h4, h5, h6, #toctitle, .title, table, th, td, p, li {
+  font-family: "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", "KoPubDotum", "Nanum Gothic", "Apple SD Gothic Neo", sans-serif !important;
   word-break: keep-all;
 }
 code, pre {
-  font-family: "D2Coding", "Menlo", ui-monospace, SFMono-Regular, Monaco, Consolas, monospace;
+  font-family: "D2Coding", "Menlo", ui-monospace, SFMono-Regular, Monaco, Consolas, monospace !important;
 }
 
 /* 전문 기술서 스타일 사이드바 */
@@ -42,13 +61,13 @@ code, pre {
     margin: 20mm 16mm 20mm 16mm;
     @top-center {
       content: "뉴럴 그래픽스 독학 동반서 (CMU 15-474/674 비공식 가이드)";
-      font-family: "Nanum Gothic", "Apple SD Gothic Neo", sans-serif;
+      font-family: "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif;
       font-size: 8.5pt;
       color: #666666;
     }
     @bottom-center {
       content: counter(page) " / " counter(pages);
-      font-family: "Nanum Gothic", "Apple SD Gothic Neo", sans-serif;
+      font-family: "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", sans-serif;
       font-size: 9pt;
       color: #444444;
     }
@@ -59,7 +78,7 @@ code, pre {
   }
 
   body {
-    font-family: "Nanum Gothic", "Apple SD Gothic Neo", sans-serif !important;
+    font-family: "KoPubWorldDotum_Pro", "KoPubWorld돋움체_Pro", "Nanum Gothic", "Apple SD Gothic Neo", sans-serif !important;
     font-size: 10.5pt;
     line-height: 1.65;
     word-break: keep-all;

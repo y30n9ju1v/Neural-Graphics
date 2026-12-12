@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
   <defs>
     <style>
-      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      text { font-family: 'KoPubWorldDotum_Pro', 'KoPubWorld돋움체_Pro', 'Nanum Gothic', 'Apple SD Gothic Neo', sans-serif; }
       .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
       .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
       .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
