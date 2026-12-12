@@ -1,0 +1,91 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[lab-02-inverse-and-brdf]]
+== [실습 2] 미분 가능한 역렌더링, 3DGS 투영, 그리고 뉴럴 BRDF 구현
+
+=== 실습 목표
+
+3부(<<ch-07-inverse-nrc, 7장>>–<<ch-09-materials, 9장>>)의 핵심인 역렌더링, 3D 가우시안 투영, 그리고 물리 제약을 만족하는 뉴럴 BRDF를 직접 구현합니다.
+
+* **과제 2-1 (미분 가능한 역렌더링):** 관측된 2D 셰이딩 이미지로부터 미지의 점광원 방향과 표면 알베도를 경사하강법으로 역추정합니다.
+* **과제 2-2 (물리 제약 뉴럴 BRDF):** 입사 방향 latexmath:[\boldsymbol{\omega}_i]와 출사 방향 latexmath:[\boldsymbol{\omega}_o]를 대칭 입력으로 인코딩해 **헬름홀츠 상반성(latexmath:[f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o) = f_r(\boldsymbol{\omega}_o, \boldsymbol{\omega}_i)])**과 **비음수성(latexmath:[f_r \ge 0])**을 구조적으로 보장하는 소형 뉴럴 BRDF를 구현합니다.
+
+=== 과제 2-1: 미분 가능한 람베르트 역렌더링
+
+[source,python]
+----
+import torch
+import torch.nn.functional as F
+
+def render_lambert_sphere(normals: torch.Tensor, mask: torch.Tensor, albedo: torch.Tensor, light_dir: torch.Tensor) -> torch.Tensor:
+    """
+    normals: [H, W, 3] 단위 법선, mask: [H, W, 1], albedo: [3], light_dir: [3]
+    returns: rendered RGB [H, W, 3]
+    """
+    l_hat = F.normalize(light_dir, dim=-1)
+    ndotl = torch.clamp((normals * l_hat).sum(dim=-1, keepdim=True), min=0.0)
+    return mask * ndotl * albedo.view(1, 1, 3)
+
+def inverse_render_demo(normals: torch.Tensor, mask: torch.Tensor, target_img: torch.Tensor, steps: int = 200):
+    """관측 이미지로부터 알베도와 광원 방향을 역추정합니다."""
+    albedo_param = torch.tensor([0.5, 0.5, 0.5], requires_grad=True)
+    light_param = torch.tensor([0.0, 0.0, 1.0], requires_grad=True)
+    opt = torch.optim.Adam([albedo_param, light_param], lr=0.05)
+
+    for _ in range(steps):
+        opt.zero_grad()
+        pred = render_lambert_sphere(normals, mask, torch.sigmoid(albedo_param), light_param)
+        loss = F.mse_loss(pred, target_img)
+        loss.backward()
+        opt.step()
+    return torch.sigmoid(albedo_param).detach(), F.normalize(light_param.detach(), dim=-1)
+----
+
+=== 과제 2-2: 헬름홀츠 상반성을 구조적으로 보장하는 뉴럴 BRDF
+
+입사 방향 latexmath:[\boldsymbol{\omega}_i]와 출사 방향 latexmath:[\boldsymbol{\omega}_o]의 순서를 바꾸어도 출력을 동일하게 만들려면, 네트워크 입력을 **대칭 특징**(예: 합 latexmath:[\boldsymbol{\omega}_i + \boldsymbol{\omega}_o]와 원소곱 latexmath:[\boldsymbol{\omega}_i \odot \boldsymbol{\omega}_o], 또는 하프 벡터 latexmath:[\mathbf{h}]와 차이각)으로 구성하고 출력에 ``Softplus``를 적용합니다.
+
+[source,python]
+----
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class ReciprocalNeuralBRDF(nn.Module):
+    """구조적으로 헬름홀츠 상반성(f(wi, wo) == f(wo, wi))과 비음수성(f >= 0)을 만족하는 뉴럴 BRDF."""
+    def __init__(self, hidden: int = 32):
+        super().__init__()
+        # 대칭 특징: wi + wo (3) + wi * wo (3) = 6차원
+        self.mlp = nn.Sequential(
+            nn.Linear(6, hidden), nn.ReLU(inplace=True),
+            nn.Linear(hidden, hidden), nn.ReLU(inplace=True),
+            nn.Linear(hidden, 3),
+        )
+
+    def forward(self, wi: torch.Tensor, wo: torch.Tensor) -> torch.Tensor:
+        """wi, wo: [..., 3] 국소 접선 공간 단위 방향 -> RGB BRDF [..., 3] >= 0."""
+        sym_feat = torch.cat([wi + wo, wi * wo], dim=-1)
+        return F.softplus(self.mlp(sym_feat))
+----
+
+=== 검증 드릴 및 오류 진단
+
+==== 실습 드릴 및 자동 검증
+
+``python examples/verify_all_drills.py --lab 2``를 실행해 다음 불변량을 검증하십시오.
+
+. **역렌더링 수렴 검증:** 합성 람베르트 구 이미지에서 미지의 광원 방향과 알베도를 역추정했을 때 MSE가 ``1e-4`` 이하로 수렴하는지 확인합니다.
+. **뉴럴 BRDF 물리 불변량 검증:** 임의의 반구 방향 쌍 ``(wi, wo)``에 대해 ``max(|f(wi, wo) - f(wo, wi)|) < 1e-6``(상반성)과 ``min(f(wi, wo)) >= 0``(비음수성)을 확인합니다.
+
+[WARNING]
+.주요 오류 진단
+====
+* **알베도와 광원 세기가 서로 얽혀(scale ambiguity) 수렴 값이 달라짐:** 단일 이미지에서는 알베도를 2배 키우고 광원 세기를 절반으로 줄여도 픽셀 밝기가 같습니다. 광원 세기를 단위 크기로 고정하거나 다중 조명 관측을 사용해야 분리가 가능합니다.
+* **뉴럴 BRDF 반구 적분이 1을 초과해 경로 추적에서 화면이 하얗게 폭발함:** 출력에 에너지 보존 정규화(반구 몬테카를로 적분 ``∫ f_r (n·wi) dwi <= 1`` 페널티)를 반드시 포함하십시오.
+====
+
+==== 확장 실험
+
+* **하프 벡터 매개변수화 비교:** 대칭 특징 ``[wi + wo, wi * wo]`` 대신 Rusinkiewicz 좌표계(하프 벡터 ``h``와 차이 벡터 ``d``)로 입력을 바꿔 거친 재질과 광택 재질의 근사 오차를 비교하십시오.

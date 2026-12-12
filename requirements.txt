@@ -1,0 +1,4 @@
+# Core dependencies for CPU drills, courtyard_lab, and pure-PyTorch book listings
+numpy>=1.24.0,<2.0.0
+matplotlib>=3.8.0,<4.0.0
+torch>=2.1.0,<2.6.0

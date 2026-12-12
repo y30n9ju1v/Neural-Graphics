@@ -1,0 +1,89 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[lab-03-ik-rl-nis]]
+== [실습 3] 감쇠 최소제곱(DLS) IK, PPO 정책 경사, 그리고 신경망 중요도 샘플링(NIS)
+
+=== 실습 목표
+
+4부(<<ch-10-animation, 10장>>–<<ch-12-production, 12장>>)의 핵심 수치 알고리즘 세 가지를 직접 구현하고 안정성·분산 감소 효과를 정량 검증합니다.
+
+* **과제 3-1 (감쇠 최소제곱 IK 솔버):** 2-링크 평면 로봇 팔의 해석적 야코비안과 감쇠 최소제곱(Damped Least Squares, DLS) 업데이트를 구현하고, 특이점(완전히 뻗은 자세)에서도 발산하지 않음을 검증합니다.
+* **과제 3-2 (PPO 클리핑 대리 목적함수):** 확률 비율 latexmath:[r_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)]와 클리핑 목적함수 latexmath:[L^{\text{CLIP}}]을 구현해 비정상적 대폭 업데이트가 억제됨을 확인합니다.
+* **과제 3-3 (다중 중요도 샘플링 MIS 파워 휴리스틱):** 균일 분포와 학습된 제안 분포를 MIS 파워 휴리스틱(latexmath:[\beta=2])으로 결합해 분산 안전장치를 검증합니다.
+
+=== 과제 3-1: 특이점 안전한 감쇠 최소제곱(DLS) IK 솔버
+
+[source,python]
+----
+import torch
+
+def fk_2link(theta: torch.Tensor, l1: float = 1.0, l2: float = 1.0) -> torch.Tensor:
+    """2-링크 평면 팔의 순기구학: theta [2] -> 끝단 위치 [2]."""
+    t1, t2 = theta[0], theta[1]
+    x = l1 * torch.cos(t1) + l2 * torch.cos(t1 + t2)
+    y = l1 * torch.sin(t1) + l2 * torch.sin(t1 + t2)
+    return torch.stack([x, y])
+
+def solve_ik_dls(target: torch.Tensor, theta_init: torch.Tensor, damping: float = 0.1, steps: int = 80) -> torch.Tensor:
+    """감쇠 최소제곱(DLS): d_theta = J^T (J J^T + lambda^2 I)^{-1} e."""
+    theta = theta_init.clone()
+    I2 = torch.eye(2, dtype=theta.dtype)
+    for _ in range(steps):
+        t1, t2 = theta[0], theta[1]
+        s1, c1 = torch.sin(t1), torch.cos(t1)
+        s12, c12 = torch.sin(t1 + t2), torch.cos(t1 + t2)
+        J = torch.stack([
+            torch.stack([-s1 - s12, -s12]),
+            torch.stack([ c1 + c12,  c12]),
+        ])  # [2, 2]
+        err = target - fk_2link(theta)
+        if err.norm() < 1e-4:
+            break
+        d_theta = J.T @ torch.linalg.solve(J @ J.T + (damping ** 2) * I2, err)
+        theta = theta + 0.5 * d_theta
+    return theta
+----
+
+=== 과제 3-2 & 3-3: PPO 클리핑 목적함수와 MIS 파워 휴리스틱
+
+[source,python]
+----
+import torch
+
+def ppo_clip_loss(logp_new: torch.Tensor, logp_old: torch.Tensor, adv: torch.Tensor, eps: float = 0.2) -> torch.Tensor:
+    """PPO 클리핑 대리 손실 (-L^{CLIP})."""
+    ratio = torch.exp(logp_new - logp_old.detach())
+    surr1 = ratio * adv
+    surr2 = torch.clamp(ratio, 1.0 - eps, 1.0 + eps) * adv
+    return -torch.min(surr1, surr2).mean()
+
+def mis_power_heuristic_weight(p_target: torch.Tensor, p_other: torch.Tensor, beta: float = 2.0) -> torch.Tensor:
+    """두 샘플링 전략의 MIS 파워 휴리스틱 가중치 w_1(x) = p1^beta / (p1^beta + p2^beta)."""
+    p1 = p_target.clamp(min=1e-12) ** beta
+    p2 = p_other.clamp(min=1e-12) ** beta
+    return p1 / (p1 + p2)
+----
+
+=== 검증 드릴 및 오류 진단
+
+==== 실습 드릴 및 자동 검증
+
+``python examples/verify_all_drills.py --lab 3``을 실행해 다음 세 가지 불변량을 검증하십시오.
+
+. **DLS IK 수렴 및 특이점 안정성:** 도달 가능한 목표점 ``(1.2, 0.8)``에서 끝단 오차가 ``1e-3`` 미만으로 수렴하고, 도달 불가능한 목표점 ``(3.0, 0.0)``에서도 ``NaN``이나 각도 폭주 없이 안정적으로 최대 신장 자세에 멈추는지 확인합니다.
+. **PPO 클리핑 검증:** 양의 어드밴티지(``adv > 0``)에서 확률 비율 ``ratio > 1 + eps``일 때 대리 목적함수가 ``(1 + eps) * adv``로 정확히 잘리는지 확인합니다.
+. **MIS 가중치 합 불변량:** 모든 샘플에서 ``w_1(x) + w_2(x) == 1.0``이며, ``p_1 >> p_2`` 영역에서 ``w_1 → 1``로 수렴하는지 확인합니다.
+
+[WARNING]
+.주요 오류 진단
+====
+* **야코비안 IK가 특이점 근처에서 진동하거나 발산함:** 감쇠 계수 ``damping``이 ``0``이면 ``J @ J.T``의 조건수가 무한대로 발산합니다. ``damping ∈ [0.05, 0.2]``를 유지하십시오.
+* **MIS 결합 추정량이 편향(bias)됨:** 두 전략의 확률 밀도 ``p_1(x)``와 ``p_2(x)``가 서로 다른 도메인(예: 반구 입체각 vs. 면적)에 정의되어 있으면 야코비안 변환 없이 합칠 수 없습니다. 반드시 동일한 측도(measure) 위에서 PDF를 평가하십시오.
+====
+
+==== 확장 실험
+
+* **감쇠 계수 민감도:** ``damping ∈ {0.001, 0.05, 0.2, 1.0}``에 따른 수렴 반복 횟수와 특이점 안정성 트레이드오프를 비교하십시오.
+* **MIS 균형(latexmath:[\beta=1]) vs. 파워(latexmath:[\beta=2]) 비교:** 좁은 피크를 가진 1D 적분 함수에서 두 휴리스틱의 몬테카를로 RMSE를 측정해 보십시오.

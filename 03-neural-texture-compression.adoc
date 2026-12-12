@@ -1,0 +1,380 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-03-ntc]]
+== 뉴럴 텍스처 압축(Neural Texture Compression)
+
+.이 장에서 다루는 내용
+****
+* 다층 재질(알베도·법선·환경·AO) 텍스처링, 무게중심 좌표 latexmath:[(u, v)] 보간, latexmath:[2\times 2] 픽셀 쿼드와 L1/L2 캐시 지역성, 밉맵(MipMap), 그리고 법선 맵 밉맵핑의 물리적 함정을 설명할 수 있습니다.
+* 인덱스 컬러, 블록 팔레트, S3TC(BC1), BC7, ASTC 같은 고전 텍스처 압축이 왜 “임의 접근(Random Access)”을 지키는지와, 다채널 PBR 재질에서 겪는 한계를 비교할 수 있습니다.
+* 다중 해상도 잠재 특징 그리드, 모서리 특징 결합, 연속 LOD 좌표 latexmath:[d], 양자화 인식 학습(QAT), 그리고 Cooperative Vectors로 가속되는 뉴럴 텍스처 압축(NTC)의 전체 동작 흐름과 PSNR·비트율 트레이드오프를 검증할 수 있습니다.
+****
+
+=== 중정의 벽돌과 벨벳이 VRAM을 집어삼키다
+
+이제 “햇빛이 비치는 중정(Sponza 영감)” 프로젝트의 첫 번째 병목을 직접 해결할 차례입니다. 중정의 돌바닥, 거친 벽돌 기둥, 나무 난간, 천장 장식에 고해상도 텍스처를 입히자마자 GPU 메모리가 순식간에 차오릅니다. 1장에서 계산해 보았듯 압축하지 않은 latexmath:[2048 \times 2048] RGB 텍스처 한 장만 해도 약 12MB인데, 현대 게임은 표면 하나에 여러 장의 재질 맵을 겹쳐 씁니다.
+
+“그냥 JPEG이나 PNG로 압축해서 올리면 안 되나요?”라는 질문이 자연스럽게 떠오릅니다. 하지만 실시간 3D 그래픽스에는 일반 이미지 파일 압축과 결정적으로 다른 조건이 하나 있습니다. 바로 GPU가 화면의 어느 픽셀을 그리든 **파일을 처음부터 풀지 않고 원하는 latexmath:[(u, v)] 위치의 텍셀만 즉석에서 읽어 낼 수 있어야 한다(Random Access)**는 조건입니다 (Beers, 1996). 이 장에서는 전통 텍스처링과 고전 블록 압축의 원리를 짚고, 신경망이 어떻게 임의 접근을 지키면서 텍스처 메모리의 벽을 뚫어 냈는지 살펴봅시다.
+
+=== 텍스처링, 밉맵, 쿼드 캐시와 메모리 대역폭의 벽
+
+텍스처는 단순히 물체 표면에 스티커처럼 색깔(Albedo)만 붙이는 이미지가 아닙니다. 현대 3D 파이프라인에서 텍스처는 **다층 재질(Layered Materials)**을 담는 만능 데이터 저장소입니다.
+
+*** **법선 매핑(Normal Mapping):** 삼각형을 수백만 개로 쪼개지 않고도, 텍스처에 표면의 미세한 기울기(법선 벡터)를 담아 빛이 울퉁불퉁한 벽돌 표면에 부딪히는 듯한 고해상도 입체감을 냅니다.
+*** **환경 매핑(Environment Mapping):** 주변 하늘과 중정 풍경을 구형·큐브 텍스처에 담아 금속이나 물 표면의 반사를 빠르게 흉내 냅니다.
+*** **앰비언트 오클루전(Ambient Occlusion, AO):** 기둥 틈새나 구석처럼 주변 빛이 잘 닿지 않아 어두워지는 정도를 미리 구워(Bake) 텍스처로 저장합니다.
+
+삼각형의 세 꼭짓점에는 2D 텍스처 공간의 좌표 latexmath:[(u, v)]가 지정되어 있습니다. 래스터화 단계에서 삼각형 내부의 임의의 픽셀에 해당하는 latexmath:[(u, v)] 좌표는 세 꼭짓점의 **무게중심 좌표(Barycentric Coordinates)**로 선형 보간해 구합니다.
+
+그런데 물체가 카메라에서 멀어지면 큰 문제가 생깁니다. 화면 픽셀 한 칸이 텍스처 속 수십 개의 벽돌 텍셀을 한꺼번에 덮어 버리기 때문입니다. 이때 중심점 하나만 콕 찍어 읽으면 카메라가 조금만 움직여도 화면이 심하게 반짝거리며 깨지는 **텍스처 에일리어싱(Aliasing)**이 발생합니다. 1983년 랜스 윌리엄스(L. Williams)가 제안한 **밉맵(MipMap)** (Williams, 1983)은 이 문제를 우아하게 해결합니다. 원본 텍스처를 박스 필터로 가로·세로 절반씩 미리 축소해 여러 깊이(레벨 latexmath:[d])의 이미지 피라미드를 만들어 두는 것입니다.
+
+렌더링할 때는 GPU가 프래그먼트를 항상 **latexmath:[2 \times 2] 픽셀 쿼드(Pixel Quad)** 단위로 묶어 실행합니다. 이웃한 픽셀의 latexmath:[(u, v)] 차이를 하드웨어 미분(``dFdx(uv)``, ``dFdy(uv)``)으로 즉석 계산해 화면 1픽셀당 텍셀 이동 비율(깊이 좌표 latexmath:[d])을 정하기 위해서입니다. 비율이 작으면 확대(Magnification), 크면 축소(Minification)입니다. 또한 같은 latexmath:[2\times 2] 쿼드 안의 픽셀들은 텍스처 공간에서도 인접하므로, GPU의 L1/L2 텍스처 캐시에 올라온 동일한 latexmath:[4\times 4] 압축 블록을 함께 재사용하는 높은 캐시 적중률(Cache Locality)을 얻습니다. 그리고 부드러운 전환을 위해 깊이 latexmath:[d] 위아래 두 밉맵 레벨에서 각각 인접한 latexmath:[2 \times 2] 텍셀을 선형 보간한 뒤, 두 레벨 사이를 한 번 더 보간하는 **삼선형 필터링(Trilinear Filtering)**을 수행합니다.
+
+.기술 참고: 밉맵의 33.33% 마법과 8텍셀 대역폭 비용
+****
+밉맵 피라미드는 한 단계 올라갈 때마다 가로·세로가 절반이 되므로 면적이 latexmath:[\frac{1}{4}]씩 줄어듭니다. 등비급수의 합을 구해 보면 추가 메모리는
+\[
+\frac{1}{4} + \frac{1}{16} + \frac{1}{64} + \cdots = \frac{1/4}{1 - 1/4} = \frac{1}{3} \approx 33.33\%
+\]
+에 불과합니다. 아주 효율적이지만, 삼선형 필터링 한 번에 무려 **8개의 텍셀**을 읽어야 하므로 초당 수십억 개의 프래그먼트를 처리하는 GPU에서는 메모리 대역폭이 곧바로 병목이 됩니다.
+
+**주의할 함정: 법선 맵 평균화 및 sRGB 감마 밉맵 함정**
+
+* **법선 맵(Normal Map)을 일반 밉맵으로 줄이면 거울이 됩니다:** 색상(Albedo) 맵은 박스 필터로 평균을 내어도 멀리서 본 색과 비슷합니다. 하지만 울퉁불퉁한 벽돌의 **법선 맵**에서 왼쪽 45도를 향한 법선과 오른쪽 45도를 향한 법선을 더하면 하늘을 똑바로 보는 평평한 법선(latexmath:[\|\bar{\mathbf{n}}\| < 1])이 되고, 이를 정규화해 버리면 거칠던 벽돌이 멀리서 갑자기 매끈한 거울처럼 반짝이게 됩니다. 실무에서는 밉맵 축소 시 법선 분산 정보를 거칠기(Roughness) 맵에 함께 반영하거나(9장 참고), 아예 뉴럴 머티리얼로 거리별 비선형 필터링을 통째로 학습합니다.
+* **sRGB 알베도를 감마 그대로 평균 내지 마세요:** 색상(Albedo) 텍스처는 사람 눈의 명암 감각에 맞춰 보통 sRGB 감마(latexmath:[\gamma \approx 2.2]) 인코딩으로 저장됩니다. 만약 감마 인코딩된 숫자를 선형 빛 에너지로 변환(latexmath:[c_{\text{lin}} = c_{\text{srgb}}^{2.2}])하지 않고 곧장 latexmath:[2\times 2] 박스 평균을 내면, 멀리 있는 중정 벽돌과 커튼이 실제 물리적 밝기보다 어둡게 변색됩니다. 반대로 법선·거칠기·금속성·AO 맵은 이미 선형 데이터이므로 감마 변환을 거치면 안 됩니다.
+****
+
+실제 엔진에서는 UI, 데칼, 비디오 프레임처럼 너비나 높이가 2의 거듭제곱(Power-of-Two)이 아니거나 홀수인 텍스처도 자주 들어옵니다. 는 홀수나 비정방형(Non-Power-of-Two) 해상도에서도 안전하게 경계 패딩을 적용하고, ``is_srgb=True``일 때는 선형 공간으로 풀었다가 다운샘플링 후 다시 인코딩하여 물리적 밝기를 지키는 박스 필터 밉맵 피라미드 생성기입니다.
+
+**Listing: 홀수·비정방 해상도 및 sRGB 감마 보정을 처리하는 박스 필터 밉맵 피라미드 생성기**
+
+[source,python]
+----
+import numpy as np
+
+def _srgb_to_linear(x: np.ndarray) -> np.ndarray:
+    return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+
+def _linear_to_srgb(x: np.ndarray) -> np.ndarray:
+    x = np.clip(x, 0.0, 1.0)
+    return np.where(x <= 0.0031308, x * 12.92, 1.055 * (x ** (1.0 / 2.4)) - 0.055)
+
+def build_mipmap_pyramid(
+    tex: np.ndarray, is_srgb: bool = False
+) -> list[np.ndarray]:
+    """H x W x C 텍스처(NPOT/홀수 포함)의 물리-정확 밉맵 체인 생성."""
+    levels = [tex]
+    cur = _srgb_to_linear(tex) if is_srgb else tex.copy()
+    while cur.shape[0] > 1 or cur.shape[1] > 1:
+        h, w, c = cur.shape
+        # 홀수 차원은 마지막 텍셀을 복제(edge pad)해 2x2 다운샘플링 충돌 방지
+        pad_h = 1 if (h > 1 and h % 2 == 1) else 0
+        pad_w = 1 if (w > 1 and w % 2 == 1) else 0
+        if pad_h or pad_w:
+            cur_p = np.pad(cur, ((0, pad_h), (0, pad_w), (0, 0)), mode="edge")
+        else:
+            cur_p = cur
+        nh = max(1, cur_p.shape[0] // 2)
+        nw = max(1, cur_p.shape[1] // 2)
+        sh = 2 if cur_p.shape[0] > 1 else 1
+        sw = 2 if cur_p.shape[1] > 1 else 1
+        cur = cur_p.reshape(nh, sh, nw, sw, c).mean(axis=(1, 3))
+        levels.append(_linear_to_srgb(cur) if is_srgb else cur)
+    return levels
+
+if __name__ == "__main__":
+    for shape in [(256, 256, 3), (300, 201, 3)]:
+        base = np.random.rand(*shape).astype(np.float32)
+        pyramid = build_mipmap_pyramid(base, is_srgb=True)
+        base_texels = base.shape[0] * base.shape[1]
+        total_texels = sum(lvl.shape[0] * lvl.shape[1] for lvl in pyramid)
+        overhead_pct = (total_texels - base_texels) / base_texels * 100.0
+        print(
+            f"입력 {shape[:2]} -> 레벨 {len(pyramid)}개 "
+            f"| 추가 메모리: {overhead_pct:.2f}%"
+        )
+----
+
+=== 고전 텍스처 압축: 인덱스 컬러에서 S3TC, BC7, ASTC까지
+
+텍스처 메모리와 대역폭 부담을 줄이기 위한 **텍스처 압축**은 다음과 같은 독특한 조건을 갖습니다.
+
+*** 텍스처는 렌더링 중 바뀌지 않는 **읽기 전용(Read-only)** 데이터입니다.
+*** 따라서 압축(인코딩)은 출시 전에 오프라인에서 느리게 수행해도 괜찮지만, GPU에서의 **압축 해제(디코딩)는 초고속이고 임의 접근(Random Access)**이 가능해야 합니다 (Beers, 1996).
+*** 원본을 100\% 복원하는 무손실(Lossless) 압축은 압축률이 낮고 가변 길이라 임의 접근이 어렵기 때문에, 실시간 그래픽스는 고정 블록 크기의 **손실(Lossy) 압축**을 택합니다.
+
+가장 단순한 아이디어는 **인덱스 컬러(Indexed Colors)**입니다. 텍스처 전체에 등장하는 대표 색상 8개를 24비트 RGB 팔레트 사전에 넣어 두고(latexmath:[8 \times 24 = 192\text{ bits}]), 각 텍셀은 3비트 인덱스만 저장하는 방식입니다. 텍셀이 latexmath:[n]개라면 총 latexmath:[3n + 192]비트만 필요하므로, 원래의 latexmath:[24n]비트 대비 거의 latexmath:[8:1]에 가까운 압축률을 얻습니다.
+
+하지만 실제 중정 벽돌 텍스처에는 8가지 색보다 훨씬 많은 색이 섞여 있습니다. 대신 이미지를 latexmath:[4 \times 4] 같은 작은 블록으로 쪼개어 들여다보면, 한 블록 안에는 대개 서너 가지 비슷한 색만 모여 있습니다. 이것이 **블록 기반 팔레트 압축(Per-Block Palette)**입니다 (Delp, 1979; Campbell, 1986). 예를 들어 latexmath:[4 \times 4] 블록(원본 latexmath:[16 \times 3 = 48]바이트)마다 4색 팔레트(latexmath:[4 \times 3 = 12]바이트)와 텍셀당 2비트 인덱스(latexmath:[16 \times 2\text{ bits} = 4]바이트)를 저장하면 총 16바이트로 latexmath:[3:1] 압축이 되며, 주소 계산만으로 임의의 블록을 즉시 찾을 수 있습니다.
+
+여기서 한 걸음 더 나아간 산업 표준이 **S3TC(DXT1/BC1)**입니다 (Brown, 2000). S3TC는 4색을 모두 저장하지 않고 **양 끝의 대표색 latexmath:[C_0, C_1] 두 개만 16비트(RGB565)씩 저장**하고, 나머지 두 중간색은 latexmath:[\frac{2}{3}C_0 + \frac{1}{3}C_1]과 latexmath:[\frac{1}{3}C_0 + \frac{2}{3}C_1]로 즉석에서 선형 보간합니다. 덕분에 latexmath:[4 \times 4] 블록 하나를 단 8바이트(팔레트 4바이트 + 인덱스 4바이트, 즉 4 bpp)로 줄여 latexmath:[6:1] 압축을 달성합니다. 이후 데스크톱 GPU는 블록 내부를 여러 영역으로 분할하고 정밀도를 높여 고화질 RGBA를 8 bpp로 담는 **BC7**로 발전했고, 모바일과 통합 GPU 진영은 블록 크기를 latexmath:[4\times 4]부터 latexmath:[12\times 12]까지 유연하게 조절해 0.89~8 bpp를 오가는 **ASTC(Adaptive Scalable Texture Compression)**를 표준으로 채택했습니다.
+
+[WARNING]
+.주의: 고전 블록 압축이 깨지는 순간
+====
+S3TC(BC1)는 한 latexmath:[4 \times 4] 블록 안의 모든 색상이 latexmath:[C_0]와 latexmath:[C_1]을 잇는 **단 하나의 직선 위**에 놓인다고 가정합니다. 만약 한 블록 안에 빨간 벽돌, 초록 이끼, 파란 타일이 동시에 걸치면, 두 대표색을 아무리 잘 골라도 나머지 색이 뭉개지는 블록 아티팩트가 생깁니다. BC7이나 ASTC가 파티션 분할로 화질을 크게 개선했지만, 여전히 **알베도, 법선, 거칠기, AO 맵을 따로따로 압축**하므로 채널 사이의 깊은 상관관계는 활용하지 못한다는 구조적 한계가 남습니다.
+====
+
+은 latexmath:[4 \times 4] 블록에 대해 대표색 latexmath:[C_0, C_1]과 4단계 보간 팔레트, 2비트 인덱스를 구해 복원하는 미니 S3TC 시뮬레이션입니다.
+
+**Listing: 4x4 RGB 블록의 S3TC 스타일 2대표색·2비트 인덱스 압축 및 복원 시뮬레이션**
+
+[source,python]
+----
+import numpy as np
+
+def compress_decompress_block(block: np.ndarray) -> tuple[np.ndarray, float]:
+    """block: (4, 4, 3) float32 in [0, 1]. 양 끝 대표색 C0, C1으로 4색 근사."""
+    flat = block.reshape(-1, 3)
+    # 간단히 밝기(휘도) 최소/최대 픽셀을 대표색 C0, C1으로 선택
+    luma = flat @ np.array([0.299, 0.587, 0.114])
+    c0, c1 = flat[np.argmin(luma)], flat[np.argmax(luma)]
+    palette = np.stack([
+        c0,
+        (2.0 * c0 + 1.0 * c1) / 3.0,
+        (1.0 * c0 + 2.0 * c1) / 3.0,
+        c1,
+    ], axis=0)  # (4, 3)
+
+    dists = ((flat[:, None, :] - palette[None, :, :]) ** 2).sum(axis=-1)
+    indices = np.argmin(dists, axis=1)  # 텍셀당 2비트 인덱스
+    recon = palette[indices].reshape(4, 4, 3)
+    mse = float(np.mean((block - recon) ** 2))
+    return recon, mse
+
+if __name__ == "__main__":
+    brick = np.linspace(0.4, 0.7, 16)[:, None] * np.array([0.9, 0.4, 0.3])
+    mixed = np.zeros((16, 3), dtype=np.float32)
+    mixed[:5] = [1.0, 0.0, 0.0]
+    mixed[5:10] = [0.0, 1.0, 0.0]
+    mixed[10:] = [0.0, 0.0, 1.0]
+    _, mse_brick = compress_decompress_block(brick.reshape(4, 4, 3))
+    _, mse_mixed = compress_decompress_block(mixed.reshape(4, 4, 3))
+    print(f"벽돌 블록 MSE: {mse_brick:.6f} | 혼합 원색 블록 MSE: {mse_mixed:.6f}")
+----
+
+**Table/Figure:** 실시간 GPU 텍스처 압축 포맷과 뉴럴 텍스처 압축(NTC) 비교
+
+\small
+\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.98}
+l>{\arraybackslash}X>{\arraybackslash}X>{\arraybackslash}X@{}}
+
+[cols="4*", options="header"]
+|===
+| **방식** | **텍셀당 유효 비트율(bpp)** | **다채널 상관관계·하드웨어** | **특징 및 한계**
+
+| **비압축 (RGBA8)** | 32 bpp (RGB 24 bpp) | 없음; TMU 직접 읽기 | 무손실 화질이지만 대역폭·VRAM 점유 극대화
+| **S3TC / BC1** | 4 bpp (RGB) | 채널 독립; 모든 GPU TMU 지원 | latexmath:[4\times 4] 직선 팔레트로 6:1 압축; 다색 블록 뭉개짐
+| **BC7** | 8 bpp (RGBA) | 채널 독립(일부 분할); DX11+ TMU | 고화질 블록 파티션 지원; 다채널 PBR 결합 불가
+| **ASTC** | 0.89--8 bpp (가변 블록) | 채널 독립; 모바일 GPU 표준 | 14가지 블록 크기 선택 유연; 데스크톱 지원 제한적
+| **NTC (뉴럴 압축)** | 통상 0.2--2 bpp (PBR 묶음 기준) | **전 PBR 채널 통합 압축**; Cooperative Vectors/TMU 가속 | 동일 VRAM서 최대 16배 텍셀; 오프라인 학습 및 셰이더 추론 필요
+|===
+
+=== 뉴럴 텍스처 압축(NTC)과 하드웨어 가속 디코딩
+
+이제 이 장의 주인공인 **뉴럴 텍스처 압축(Neural Texture Compression, NTC)** (Vaidyanathan, 2023)을 만나 볼 차례입니다. NTC의 직관은 놀라울 만큼 명쾌합니다. __“알베도, 법선, 거칠기, AO 같은 다채널 PBR 텍스처는 모두 같은 물체(예: 벽돌 기둥)의 표면을 설명하므로 채널끼리 서로 강하게 연결되어 있습니다. 그렇다면 이 모든 채널과 밉맵을 따로 압축하지 말고, 하나의 저해상도 다중 해상도 잠재 특징(Latent Feature) 그리드 피라미드에 압축해 담은 뒤, 픽셀을 칠할 때 아주 작은 MLP 디코더로 필요한 좌표 latexmath:[(u, v, d)]만 즉석에서 복원하면 어떨까요?”__
+
+은 위쪽의 고전 S3TC 블록 압축과 아래쪽의 랜덤 액세스 뉴럴 텍스처 압축(NTC)을 나란히 대비해 보여 줍니다. 위쪽 경로가 고정된 latexmath:[4 \times 4] 블록 안에서 두 대표색의 선형 보간에만 의존하는 반면, 아래쪽 NTC 경로는 양자화된 잠재 특징 그리드에서 원하는 latexmath:[(u, v, d)] 위치의 특징 벡터를 보간으로 읽고 초소형 MLP 디코더에 통과시켜 다채널 PBR 값을 한 번에 꺼내는 구조를 확인할 수 있습니다.
+
+.고전 latexmath:[4\times 4] 블록 압축(S3TC)과 양자화된 잠재 특징 그리드·소형 MLP 디코더 기반의 랜덤 액세스 뉴럴 텍스처 압축(NTC) 구조 비교.
+image::fig_classic_vs_neural_texture_compression.jpg["고전 블록 텍스처 압축(S3TC)과 뉴럴 텍스처 압축(NTC) 구조 비교", width=90%]
+
+__고전 latexmath:[4\times 4] 블록 압축(S3TC)과 양자화된 잠재 특징 그리드·소형 MLP 디코더 기반의 랜덤 액세스 뉴럴 텍스처 압축(NTC) 구조 비교.__
+
+NTC가 실제로 높은 화질과 실시간 속도를 동시에 달성하는 데에는 네 가지 핵심 엔지니어링 비결이 숨어 있습니다.
+
+*** **다중 해상도 그리드와 모서리 특징 결합:** 실제 NTC는 해상도가 다른 두 개 이상의 잠재 특징 그리드(예: 거친 그리드 + 미세 그리드)를 쌓고, 인접한 4개 격자 모서리의 특징을 보간하거나 나란히 이어 붙여(Concatenation) 연속적인 세부 수준(LOD 좌표 latexmath:[d])까지 표현합니다. 게다가 MLP가 연속 함수로 보간하기 때문에, 기본 특징 그리드를 latexmath:[1/4] 해상도로 시작해도 원본 4K나 최대 2단계 위(8K/16K) 고주파 디테일까지 복원해 내는 추가 LOD 이득을 얻습니다 (Vaidyanathan, 2023).
+*** **텍스처 데이터로의 역전파(Backpropagating Texture Data):** 오프라인 학습 단계에서는 디코더 MLP의 가중치만 학습하는 것이 아니라, **잠재 특징 그리드의 값 자체도 미분 가능한 파라미터로 함께 학습**합니다.
+*** **양자화 인식 학습(QAT)과 잠재 그리드 BC1 압축:** 잠재 특징 그리드를 FP32로 저장하면 메모리가 큽니다. QAT는 학습 도중에 정밀도 제한(4~8비트 반올림·클리핑)을 미리 시뮬레이션해 디코더가 저비트 환경에 스스로 적응하도록 만듭니다. 더 나아가 최근에는 잠재 특징 그리드 자체를 기존 GPU 텍스처 유닛(TMU)이 하드웨어로 즉시 풀 수 있는 BC1 블록으로 압축해 학습하는 방식 (Vaidyanathan, 2023)으로 최대 18배에 달하는 압축률과 하드웨어 비등방성 필터링 호환성까지 챙기고 있습니다.
+*** **실행 패러다임 선택(On-Load vs. On-Sample vs. On-Feedback):** NVIDIA RTX NTC SDK와 최신 그래픽스 API는 하드웨어 세대에 따라 세 가지 실행 모드를 제공합니다. 구형 GPU용으로 로딩 시점에 한 번만 컴퓨트 셰이더로 디코딩해 일반 BC7 텍스처로 변환해 두는 __Inference on Load__, 최신 GPU에서 프레임마다 필요한 텍셀만 Cooperative Vectors로 즉석 디코딩하는 __Inference on Sample__, 그리고 카메라가 실제로 크게 보는 영역만 피드백을 받아 고해상도 LOD를 선택적으로 푸는 __Inference on Feedback__입니다.
+
+.설계 트레이드오프: 양자화 인식 학습(QAT)과 메모리-연산 교환
+****
+NTC는 고전 블록 압축(S3TC/BC7/ASTC)과 분명한 트레이드오프를 주고받습니다.
+
+* **얻는 것:** 다채널 PBR 텍스처 전체의 채널 간 중복을 제거해 동일 VRAM 대비 최대 16배의 텍셀 해상도를 확보하고, 메모리 대역폭 병목을 크게 줄입니다.
+* **지불하는 비용:** 오프라인에서 재질별로 잠재 그리드와 디코더를 학습하는 빌드 시간이 필요하며, 런타임(Inference on Sample)에는 텍셀 읽기 대신 소형 MLP 추론(Tensor Core) 연산이 추가됩니다. 또한 QAT 없이 사후 양자화만 적용하면 미세한 법선·거칠기 디테일이 크게 손상되므로 학습 파이프라인 설계가 중요합니다.
+****
+
+이 구조가 실제로 화질을 얼마나 잘 지켜 내는지 에서 확인해 봅시다. latexmath:[256 \times 256] 4채널 PBR 벽돌 텍스처에 대해 거친 그리드(latexmath:[16\times 16])와 미세 그리드(latexmath:[64\times 64])의 **4개 모서리 잠재 특징과 격자 내부 상대 오프셋 latexmath:[(f_x, f_y)]을 함께 결합**하고, **무작위 연속 LOD latexmath:[\in [0, 1\]]** 전체 구간에서 박스 필터 밉맵 피라미드를 정답으로 삼아 QAT 학습을 수행합니다. 이어서 latexmath:[256 \times 256] 기준 유효 비트율(latexmath:[2.62\text{ bpp}])과 latexmath:[2048 \times 2048] (2K) 해상도로 확장했을 때 디코더 상각(Amortization)이 비트율에 미치는 영향을 고전 latexmath:[4\times 4] 블록 압축 기준선(4ch = 8.00 bpp)과 직접 비교합니다.
+
+**Listing: 4모서리·상대 오프셋(fx, fy)·연속 LOD·QAT 학습 및 2K 디코더 상각 NTC 검증**
+
+[source,python]
+----
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class MultiResNeuralTexture(nn.Module):
+    """거친/미세 잠재 그리드 + 4모서리·(fx,fy) 결합 + 연속 LOD 랜덤 액세스 NTC."""
+    def __init__(self, c_grid: int = 16, f_grid: int = 64, ch: int = 4) -> None:
+        super().__init__()
+        self.coarse = nn.Parameter(torch.randn(1, ch, c_grid, c_grid) * 0.1)
+        self.fine = nn.Parameter(torch.randn(1, ch, f_grid, f_grid) * 0.1)
+        # 미세 4모서리(4*ch) + 거친 보간(ch) + sub-cell (fx,fy)(2) + uv(2) + lod(1)
+        in_dim = 5 * ch + 5
+        self.decoder = nn.Sequential(
+            nn.Linear(in_dim, 32), nn.ReLU(),
+            nn.Linear(32, 32), nn.ReLU(),
+            nn.Linear(32, 4), nn.Sigmoid(),
+        )
+
+    def _qat(self, x: torch.Tensor, bits: int = 8) -> torch.Tensor:
+        qmax = (1 << (bits - 1)) - 1
+        scale = x.detach().abs().max().clamp(min=1e-6) / qmax
+        q = torch.round(x / scale).clamp(-qmax, qmax) * scale
+        return x + (q - x).detach()  # Straight-Through Estimator(STE)
+
+    def _sample_corners(
+        self, grid: torch.Tensor, uv01: torch.Tensor
+    ) -> torch.Tensor:
+        """4개 격자 모서리 특징과 셀 내부 오프셋 (fx, fy)을 함께 결합."""
+        _, _, gh, gw = grid.shape
+        gx = uv01[:, 0].clamp(0.0, 1.0 - 1e-6) * (gw - 1)
+        gy = uv01[:, 1].clamp(0.0, 1.0 - 1e-6) * (gh - 1)
+        x0 = gx.floor().long().clamp(0, gw - 2)
+        y0 = gy.floor().long().clamp(0, gh - 2)
+        fx = (gx - x0.float()).unsqueeze(-1)
+        fy = (gy - y0.float()).unsqueeze(-1)
+        f00 = grid[0, :, y0, x0].t()
+        f10 = grid[0, :, y0, x0 + 1].t()
+        f01 = grid[0, :, y0 + 1, x0].t()
+        f11 = grid[0, :, y0 + 1, x0 + 1].t()
+        return torch.cat([f00, f10, f01, f11, fx, fy], dim=-1)
+
+    def forward(self, uv01: torch.Tensor, lod: torch.Tensor) -> torch.Tensor:
+        qc = self._qat(self.coarse, bits=8)
+        qf = self._qat(self.fine, bits=8)
+        uv_m11 = (uv01 * 2.0 - 1.0).view(1, -1, 1, 2)
+        c_feat = F.grid_sample(qc, uv_m11, mode="bilinear", align_corners=True)
+        c_feat = c_feat.squeeze(0).squeeze(-1).t()
+        f_pack = self._sample_corners(qf, uv01)
+        f_pack[:, :-2] = f_pack[:, :-2] * (1.0 - 0.7 * lod)
+        return self.decoder(torch.cat([c_feat, f_pack, uv01, lod], dim=-1))
+
+def make_brick_pbr(res: int = 256) -> torch.Tensor:
+    """4채널(Albedo RGB + Roughness) 합성 중정 벽돌 텍스처 (1, 4, H, W)."""
+    g = torch.linspace(0.0, 1.0, res)
+    yy, xx = torch.meshgrid(g, g, indexing="ij")
+    stagger = (xx * 4.0 + 0.5 * (yy * 8.0).floor()) % 1.0
+    m = ((yy * 8.0) % 1.0 < 0.12) | (stagger < 0.08)
+    r = torch.where(m, torch.full_like(xx, 0.72), 0.65 + 0.12 * torch.sin(xx * 24))
+    gr = torch.where(m, torch.full_like(xx, 0.70), 0.25 + 0.05 * torch.cos(yy * 20))
+    b = torch.where(m, torch.full_like(xx, 0.66), torch.full_like(xx, 0.20))
+    rg = torch.where(m, torch.full_like(xx, 0.90), 0.55 + 0.08 * torch.sin(xx * 30))
+    return torch.stack([r, gr, b, rg], dim=0).unsqueeze(0)
+
+def sample_mip_target(
+    mip_pyr: list[torch.Tensor], uv01: torch.Tensor, lod: torch.Tensor
+) -> torch.Tensor:
+    """연속 lod in [0, 1]을 피라미드 레벨 [0, L-1]에 매핑해 삼선형 정답 샘플링."""
+    coords = (uv01 * 2.0 - 1.0).view(1, -1, 1, 2)
+    max_lvl = len(mip_pyr) - 1
+    lvl_f = lod.squeeze(-1) * max_lvl
+    l0 = lvl_f.floor().long().clamp(0, max_lvl - 1)
+    w = (lvl_f - l0.float()).unsqueeze(-1)
+    sampled = [
+        F.grid_sample(m, coords, mode="bilinear", align_corners=True)
+        .squeeze(0).squeeze(-1).t()
+        for m in mip_pyr
+    ]
+    stacked = torch.stack(sampled, dim=0)  # (L, N, 4)
+    idx = torch.arange(uv01.shape[0], device=uv01.device)
+    v0 = stacked[l0, idx]
+    v1 = stacked[(l0 + 1).clamp(max=max_lvl), idx]
+    return (1.0 - w) * v0 + w * v1
+
+def block_bc_psnr_4ch(tex_hwc: torch.Tensor) -> float:
+    """4x4 블록 기반 BC1(RGB 4bpp) + BC4(Roughness 4bpp) = 8bpp 근사 PSNR."""
+    h, w, _ = tex_hwc.shape
+    blocks = tex_hwc.reshape(h // 4, 4, w // 4, 4, 4).permute(0, 2, 1, 3, 4)
+    flat = blocks.reshape(-1, 16, 4)
+    rgb, rough = flat[..., :3], flat[..., 3]
+    luma = (rgb * torch.tensor([0.299, 0.587, 0.114])).sum(dim=-1)
+    idx_lo = luma.argmin(dim=1, keepdim=True)[..., None].expand(-1, 1, 3)
+    idx_hi = luma.argmax(dim=1, keepdim=True)[..., None].expand(-1, 1, 3)
+    c0, c1 = rgb.gather(1, idx_lo), rgb.gather(1, idx_hi)
+    t = torch.linspace(0.0, 1.0, 4).view(1, 4, 1)
+    pal = (1.0 - t) * c0 + t * c1
+    q_rgb = ((rgb.unsqueeze(2) - pal.unsqueeze(1)) ** 2).sum(-1).argmin(dim=2)
+    rec_rgb = torch.gather(pal, 1, q_rgb.unsqueeze(-1).expand(-1, -1, 3))
+    r0 = rough.min(dim=1, keepdim=True).values
+    r1 = rough.max(dim=1, keepdim=True).values
+    step = torch.clamp(r1 - r0, min=1e-6) / 7.0
+    rec_r = r0 + torch.round((rough - r0) / step) * step
+    rec = torch.cat([rec_rgb, rec_r.unsqueeze(-1)], dim=-1)
+    mse = float(F.mse_loss(rec, flat).item())
+    return -10.0 * math.log10(max(mse, 1e-8))
+
+if __name__ == "__main__":
+    torch.manual_seed(7)
+    tex_bchw = make_brick_pbr(256)
+    mip_pyr = [tex_bchw]
+    for _ in range(3):
+        mip_pyr.append(F.avg_pool2d(mip_pyr[-1], kernel_size=2, stride=2))
+
+    ntc = MultiResNeuralTexture(c_grid=16, f_grid=64, ch=4)
+    opt = torch.optim.Adam(ntc.parameters(), lr=1.5e-2)
+    for _ in range(400):
+        uv = torch.rand(4096, 2)
+        lod = torch.rand(4096, 1)  # 근거리(0) ~ 원거리(1) 전 구간 동시 학습
+        tgt = sample_mip_target(mip_pyr, uv, lod)
+        opt.zero_grad()
+        loss = F.mse_loss(ntc(uv, lod), tgt)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        g = torch.linspace(0.0, 1.0, 256)
+        yy, xx = torch.meshgrid(g, g, indexing="ij")
+        uv_all = torch.stack([xx.reshape(-1), yy.reshape(-1)], dim=-1)
+        for test_lod in (0.0, 0.5):
+            lod_t = torch.full((uv_all.shape[0], 1), test_lod)
+            rec = ntc(uv_all, lod_t)
+            tgt = sample_mip_target(mip_pyr, uv_all, lod_t)
+            psnr = -10.0 * math.log10(max(float(F.mse_loss(rec, tgt)), 1e-8))
+            print(f"NTC 복원 (lod={test_lod:.1f}) -> PSNR: {psnr:.2f} dB")
+
+        grid_bits = (ntc.coarse.numel() + ntc.fine.numel()) * 8
+        mlp_bits = sum(p.numel() for p in ntc.decoder.parameters()) * 16
+        bpp_256 = (grid_bits + mlp_bits) / (256 * 256)
+        # 동일 그리드 비율(1/4 미세, 1/16 거친) + 4KB 디코더를 2K(2048x2048)에 적용
+        bpp_2k = (grid_bits / (256 * 256)) + mlp_bits / (2048 * 2048)
+        psnr_bc = block_bc_psnr_4ch(tex_bchw.squeeze(0).permute(1, 2, 0))
+    print(f"4x4 블록(BC1/BC4급)  -> 8.00 bpp | PSNR: {psnr_bc:.2f} dB")
+    print(f"NTC 256x256 유효 비트율 -> {bpp_256:.2f} bpp (그리드 2.13 + MLP 0.49)")
+    print(f"NTC 2K(2048x2048) 상각 -> {bpp_2k:.2f} bpp (MLP 비중 < 0.01 bpp)")
+----
+
+위 식에서 두 가지 중요한 설계 원리를 확인할 수 있습니다. 첫째, ``sample_corners``가 네 격자 모서리의 잠재 특징뿐 아니라 격자 칸 내부의 정확한 위치 오프셋 latexmath:[(f_x, f_y)]까지 함께 건네고, 학습 시 ``lod``를 latexmath:[ [0, 1\]] 전 구간에서 무작위로 샘플링하여 원거리 축소 수준까지 연속 보간합니다. 둘째, **디코더 가중치 상각(Decoder Amortization)** 원리입니다. FP16 디코더 파라미터 2,020개(32,320비트 latexmath:[\approx 4\text{ KB}])를 고작 latexmath:[64\times 64] 썸네일 텍스처 한 장에만 쓰면 디코더 비용만으로 latexmath:[7.89\text{ bpp}]가 넘어 고전 블록 압축(8 bpp)보다 손해를 보지만, latexmath:[256\times 256]에서는 latexmath:[2.62\text{ bpp}](latexmath:[0.49\text{ bpp}] 디코더)로 역전되고, 실전 2K(latexmath:[2048\times 2048]) PBR 텍스처나 여러 재질이 하나의 디코더를 공유할 때는 디코더 비용이 latexmath:[0.01\text{ bpp}] 미만으로 사실상 사라집니다 (Vaidyanathan, 2023). 이제 우리 중정 장면의 벽돌과 석재 텍스처는 훨씬 가벼운 메모리 발자국으로 GPU에 올라갈 준비를 마쳤습니다.
+
+=== 요약 및 연습문제
+
+**핵심 요약**
+
+* 밉맵 피라미드는 약 latexmath:[33.33\%]의 추가 메모리로 텍스처 에일리어싱을 막아 주며 GPU는 latexmath:[2\times 2] 쿼드 단위로 LOD latexmath:[d]를 계산하고 L1 캐시를 공유하지만, 법선 맵을 단순 평균 내면 표면이 거울처럼 변하는 함정이 생깁니다.
+* S3TC(BC1), BC7, ASTC 같은 고전 블록 압축은 빠른 하드웨어 임의 접근을 제공하지만 채널을 따로 압축하기 때문에 다채널 PBR 재질의 상관관계를 놓칩니다.
+* 뉴럴 텍스처 압축(NTC)은 QAT로 학습된 다중 해상도 잠재 특징 그리드(4모서리 결합 + LOD)와 초소형 MLP 디코더(Cooperative Vectors 가속)를 결합해 임의 접근과 높은 압축률을 동시에 달성합니다.
+
+**연습문제**
+
+* **(압축률 계산)** 압축하지 않은 latexmath:[4\times 4] RGB 블록(48바이트)에 4색 팔레트(12바이트)와 2비트 인덱스(4바이트)를 쓰는 블록 팔레트 압축, 8바이트 S3TC(BC1), 그리고 16바이트 BC7의 압축률과 bpp를 각각 계산해 보세요.
+* **(멀티 해상도와 NPOT)** 에서 홀수 크기 텍스처(latexmath:[300\times 201])의 마지막 행·열을 버리지 않고 경계 패딩을 적용하는 이유와, 의 ``sample_corners``가 4모서리 잠재 특징에 더해 격자 내부 상대 오프셋 latexmath:[(f_x, f_y)]까지 함께 MLP에 전달하는 이유를 고주파 복원력 관점에서 설명해 봅시다.
+
+\chapter[뉴럴 디노이징과 초해상도]{뉴럴 디노이징과 초해상도(Neural Denoising)}
+
+=== 자가 점검 및 실습 연결
+
+==== 핵심 개념 점검
+
+. 고전 블록 압축(BC7/ASTC)이 임의 접근(Random Access)을 지키는 이유와, NTC가 다중 해상도 잠재 그리드 + 소형 MLP로 다채널 PBR 텍스처를 동시 압축하는 원리를 비교하십시오.
+. 이 장에서 다룬 핵심 수식이나 알고리즘이 전통 그래픽스 파이프라인의 어떤 병목(메모리·분산·프레임 예산·표현력)을 해결하는지 백지에 한 단락으로 요약해 보십시오.
+
+==== 실습 드릴 및 자동 검증
+
+* 연결 실습: <<lab-01-realtime-ntc-denoising, 실습 1 (NTC & KPCN)>>
+* 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.

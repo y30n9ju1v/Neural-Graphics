@@ -1,0 +1,122 @@
+= 입문자를 위한 친절한 뉴럴 그래픽스: CMU 15-474/674 울트라 러닝 가이드
+Yeongjun
+v1.0-beta, 2026-12-12
+:doctype: book
+:encoding: utf-8
+:lang: ko
+:stem: latexmath
+:imagesdir: images
+:icons: font
+:toc: left
+:toclevels: 3
+:toc-title: 목차
+:sectnums:
+:sectnumlevels: 3
+:sectanchors:
+:sectlinks:
+:chapter-signifier!:
+:appendix-caption: 부록
+:figure-caption: 그림
+:table-caption: 표
+:listing-caption: 코드
+:example-caption: 예제
+:note-caption: 참고
+:tip-caption: 팁
+:important-caption: 중요
+:warning-caption: 주의
+:caution-caption: 경고
+:xrefstyle: short
+:source-highlighter: rouge
+:copyright: CC BY-NC-SA 4.0 (본문·도표) / MIT License (예제 코드)
+:description: CMU 15-474/674 Neural Graphics 커리큘럼을 이론과 PyTorch 실습으로 완주하기 위한 한국어 전문 입문서
+:keywords: Neural Graphics, CMU 15-474, Neural Texture Compression, DLSS, Neural Shading, Slang, Inverse Rendering, NeRF, 3DGS, Neural Materials, IK, RL, NIS
+
+// ============================================================================
+// 앞부분 (Front Matter — 장 번호 제외)
+// ============================================================================
+
+include::00-preface.adoc[]
+
+:sectnums!:
+
+include::00b-setup-and-graphics-warmup.adoc[]
+
+:sectnums:
+
+// ============================================================================
+// 1부: 뉴럴 그래픽스의 기초와 생태계 지형 (Lectures 01–03)
+// ============================================================================
+
+[[part-foundations]]
+= 1부: 뉴럴 그래픽스의 기초와 생태계 지형
+
+include::01-introduction-to-neural-graphics.adoc[]
+
+include::02-algorithms-and-gpu-architecture.adoc[]
+
+// ============================================================================
+// 2부: 실시간 렌더링 파이프라인의 신경망 가속 (Lectures 04–07 + 실습 1)
+// ============================================================================
+
+[[part-realtime-acceleration]]
+= 2부: 실시간 렌더링 파이프라인의 신경망 가속
+
+include::03-neural-texture-compression.adoc[]
+
+include::04-neural-denoising-and-supersampling.adoc[]
+
+include::05-neural-frame-interpolation.adoc[]
+
+include::06-neural-shading-and-slang.adoc[]
+
+:sectnums!:
+
+include::L1-lab-realtime-ntc-and-denoising.adoc[]
+
+:sectnums:
+
+// ============================================================================
+// 3부: 3D 장면 표현, 역렌더링, 그리고 재질 (Lectures 08–11 + 실습 2)
+// ============================================================================
+
+[[part-3d-and-materials]]
+= 3부: 3D 장면 표현, 역렌더링, 그리고 재질
+
+include::07-inverse-rendering-and-nrc.adoc[]
+
+include::08-nerf-and-3dgs.adoc[]
+
+include::09-neural-materials.adoc[]
+
+:sectnums!:
+
+include::L2-lab-inverse-rendering-and-neural-brdf.adoc[]
+
+:sectnums:
+
+// ============================================================================
+// 4부: 움직이는 세계와 실전 프로덕션 (Lectures 12–14 + 실습 3)
+// ============================================================================
+
+[[part-animation-and-production]]
+= 4부: 움직이는 세계와 실전 프로덕션
+
+include::10-neural-character-animation.adoc[]
+
+include::11-game-ai-and-rl-agents.adoc[]
+
+include::12-neural-production-pipelines.adoc[]
+
+:sectnums!:
+
+include::L3-lab-ik-rl-nis.adoc[]
+
+:sectnums:
+
+// ============================================================================
+// 부록 (Appendixes)
+// ============================================================================
+
+include::A0-lecture-mapping-and-courtyard-lab.adoc[]
+
+include::A1-ultralearning-playbook.adoc[]

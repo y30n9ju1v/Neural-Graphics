@@ -1,0 +1,105 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[lab-01-realtime-ntc-denoising]]
+== [실습 1] 뉴럴 텍스처 압축(NTC)과 커널 예측 디노이징(KPCN) 구현
+
+=== 실습 목표
+
+2부(<<ch-03-ntc, 3장>>–<<ch-06-shading, 6장>>)에서 다룬 실시간 렌더링 가속의 두 핵심 기법을 PyTorch로 직접 구현하고 수치 불변량을 검증합니다.
+
+* **과제 1-1 (뉴럴 텍스처 압축, NTC):** 다중 해상도 잠재 특징 그리드 + 직선 통과 추정기(STE) 양자화 + 초소형 MLP 디코더로 다채널 PBR 텍스처(알베도 + 법선)를 압축·복원하고 임의 접근(Random Access) 조회를 검증합니다.
+* **과제 1-2 (커널 예측 디노이징, KPCN):** 소프트맥스 정규화 공간 커널을 예측해 노이즈가 섞인 1 spp 이미지를 엣지 보존 방식으로 디노이징하고, **커널 가중치 합 = 1(에너지 보존)**과 **상수 영역 불변성**을 검증합니다.
+
+=== 과제 1-1: 임의 접근 뉴럴 텍스처 압축기 (Mini-NTC)
+
+[source,python]
+----
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+def ste_quantize_int8(x: torch.Tensor, scale: float = 0.05) -> torch.Tensor:
+    """직선 통과 추정기(STE): 순전파는 8비트 균일 양자화, 역전파는 항등 기울기 전달."""
+    q = torch.clamp(torch.round(x / scale), -127.0, 127.0) * scale
+    return x + (q - x).detach()
+
+class MiniNeuralTexture(nn.Module):
+    """2단계 잠재 그리드 + 초소형 MLP 기반 랜덤 액세스 뉴럴 텍스처 압축기."""
+    def __init__(self, grid_res: int = 16, latent_ch: int = 8, out_ch: int = 6):
+        super().__init__()
+        self.grid_fine = nn.Parameter(torch.randn(1, latent_ch, grid_res, grid_res) * 0.1)
+        self.grid_coarse = nn.Parameter(torch.randn(1, latent_ch, grid_res // 2, grid_res // 2) * 0.1)
+        self.decoder = nn.Sequential(
+            nn.Linear(latent_ch * 2, 32),
+            nn.ReLU(inplace=True),
+            nn.Linear(32, out_ch),
+        )
+
+    def forward(self, uv: torch.Tensor, quantize: bool = True) -> torch.Tensor:
+        """uv: [1, H, W, 2] in [-1, 1] -> decoded PBR channels [1, out_ch, H, W]."""
+        gf = ste_quantize_int8(self.grid_fine) if quantize else self.grid_fine
+        gc = ste_quantize_int8(self.grid_coarse) if quantize else self.grid_coarse
+        f_fine = F.grid_sample(gf, uv, mode="bilinear", align_corners=True)
+        f_coarse = F.grid_sample(gc, uv, mode="bilinear", align_corners=True)
+        feat = torch.cat([f_fine, f_coarse], dim=1).permute(0, 2, 3, 1)  # [1, H, W, 2C]
+        out = self.decoder(feat).permute(0, 3, 1, 2)                    # [1, out_ch, H, W]
+        return out
+----
+
+=== 과제 1-2: 에너지 보존 커널 예측 디노이저 (Mini-KPCN)
+
+KPCN은 픽셀 색상을 직접 회귀하는 대신 각 픽셀 주변 latexmath:[K \times K] 이웃에 곱할 **정규화 가중치 커널**을 예측합니다. 소프트맥스로 가중치 합을 latexmath:[1]로 고정하면 출력 색상이 항상 이웃 픽셀의 볼록 결합(convex combination) 안에 머물러 색상 튐(firefly)과 에너지 발산을 구조적으로 방지합니다.
+
+[source,python]
+----
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class MiniKPCN(nn.Module):
+    """노이즈 RGB + G-버퍼(법선·깊이)에서 KxK 정규화 공간 커널을 예측해 디노이징합니다."""
+    def __init__(self, in_ch: int = 7, kernel_size: int = 5):
+        super().__init__()
+        self.k = kernel_size
+        self.net = nn.Sequential(
+            nn.Conv2d(in_ch, 32, 3, padding=1), nn.ReLU(inplace=True),
+            nn.Conv2d(32, 32, 3, padding=1), nn.ReLU(inplace=True),
+            nn.Conv2d(32, kernel_size * kernel_size, 1),
+        )
+
+    def forward(self, noisy_rgb: torch.Tensor, gbuffer: torch.Tensor):
+        """
+        noisy_rgb: [B, 3, H, W], gbuffer: [B, 4, H, W] (normal 3 + depth 1)
+        returns: denoised [B, 3, H, W], weights [B, K*K, H, W]
+        """
+        B, C, H, W = noisy_rgb.shape
+        logits = self.net(torch.cat([noisy_rgb, gbuffer], dim=1))       # [B, K*K, H, W]
+        weights = F.softmax(logits, dim=1)                              # sum_k w_k == 1
+        patches = F.unfold(noisy_rgb, kernel_size=self.k, padding=self.k // 2)
+        patches = patches.view(B, C, self.k * self.k, H, W)             # [B, 3, K*K, H, W]
+        denoised = (patches * weights.unsqueeze(1)).sum(dim=2)          # [B, 3, H, W]
+        return denoised, weights
+----
+
+=== 검증 드릴 및 오류 진단
+
+==== 실습 드릴 및 자동 검증
+
+``python examples/verify_all_drills.py --lab 1``을 실행해 다음 불변량을 검증하십시오.
+
+. **STE 양자화 기울기 전달:** ``ste_quantize_int8``을 통과시킨 잠재 그리드의 ``.grad``가 0이 아닌 유한한 값으로 정상 역전파되는지 확인합니다.
+. **KPCN 에너지 보존 및 상수장 불변성:** 모든 픽셀에서 ``weights.sum(dim=1) == 1.0``이고, 균일한 상수 이미지 ``c``를 넣었을 때 디노이징 출력이 정확히 ``c``를 보존하는지 검증합니다.
+
+[WARNING]
+.주요 오류 진단
+====
+* **NTC 복원 이미지에 격자 무늬가 남음:** 잠재 그리드 보간 모드가 ``nearest``로 설정되었거나, coarse 그리드 없이 단일 해상도만 사용해 저주파 일관성이 깨졌을 수 있습니다.
+* **KPCN이 텍스처 경계를 뭉개 버림:** 알베도 변조 분리(``C = A_d * I_d``) 없이 텍스처가 섞인 최종 RGB에 직접 큰 커널을 적용하면 알베도 경계까지 흐려집니다. 12장의 알베도 역변조 패턴을 적용하십시오.
+====
+
+==== 확장 실험
+
+* **압축률–화질(R-D) 곡선:** ``grid_res ∈ {8, 16, 32}``와 ``latent_ch ∈ {4, 8, 16}`` 조합별로 파라미터 바이트 수 대비 PSNR을 측정해 보십시오.
+* **알베도 변조 분리 효과:** 체크무늬 알베도 위에 1 spp 조명 노이즈를 얹고, 직접 KPCN 적용 결과와 알베도 분리 후 KPCN 적용 결과의 PSNR 차이를 비교하십시오.

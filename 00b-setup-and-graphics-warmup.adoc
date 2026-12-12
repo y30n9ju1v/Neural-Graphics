@@ -1,0 +1,110 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-00b-setup-warmup]]
+== 실습 환경 구축과 그래픽스·PyTorch 워밍업
+
+.이 장에서 다루는 내용
+****
+* Linux(CUDA GPU), macOS(Apple Silicon), Google Colab 환경에서 뉴럴 그래픽스 실습용 Python·PyTorch 환경을 구성합니다.
+* 그래픽스와 머신러닝이 만나는 핵심 공용어(렌더링 방정식, 몬테카를로 적분, 미분 가능한 샘플링, GPU 메모리 대역폭)를 15분 안에 정리합니다.
+* 본서 전체에서 사용하는 PyTorch 텐서 규약(이미지 ``[B, C, H, W]``, 텍스처 그리드, 광선·벡터 배치 ``[B, N, 3]``)을 짧은 검증 코드로 확인합니다.
+****
+
+=== 실습 환경 구축
+
+본서의 이론 코드, ``examples/verify_all_drills.py``, 그리고 ``examples/courtyard_lab/run_courtyard_smoke.py``는 **순수 PyTorch와 NumPy만으로 CPU 환경에서도 실행**되도록 설계했습니다. GPU(NVIDIA CUDA 또는 Apple Silicon MPS)가 있으면 6장(Slang 셰이더), 8장(NeRF/3DGS), 12장(NIS/KPCN)의 대규모 학습 실험을 더 빠르게 수행할 수 있습니다.
+
+[source,bash]
+----
+# 1) 가상환경 생성 (Python 3.10 또는 3.11 권장)
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2) 핵심 패키지 설치
+pip install -r requirements.txt
+
+# 3) (선택) 6장·9장의 Slang 셰이더 자동 미분 실습용 패키지
+pip install slangpy
+----
+
+=== 그래픽스와 딥러닝의 핵심 공용어 4가지
+
+. **렌더링 방정식과 에너지 보존:** 표면의 출사 광휘는 반구 위 입사광, BRDF latexmath:[f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o)], 코사인 항 latexmath:[\max(0, \mathbf{n} \cdot \boldsymbol{\omega}_i)]의 적분입니다. 뉴럴 BRDF나 KPCN 디노이저를 설계할 때는 출력이 음수가 되거나 에너지를 임의로 증폭시키지 않도록 물리 제약을 반드시 지켜야 합니다.
+. **몬테카를로 분산(latexmath:[O(1/N)]):** 샘플 수(spp)를 4배 늘려야 노이즈 표준편차가 절반으로 줄어듭니다. 뉴럴 디노이징(4장·12장)과 신경망 중요도 샘플링(7장·12장)은 이 제곱근 수렴 장벽을 돌파하는 핵심 도구입니다.
+. **실시간 프레임 예산(16.67 ms @ 60 FPS):** 실시간 렌더링에서는 모델 정확도만큼 **메모리 대역폭과 L1/L2 캐시 지역성**이 중요합니다. 그래서 뉴럴 텍스처 압축(3장)과 뉴럴 셰이딩(6장)은 거대한 CNN 대신 초소형 MLP와 양자화된 잠재 그리드를 선호합니다.
+. **미분 가능한 파이프라인:** 래스터화·광선 추적·워핑·스키닝 연산을 ``torch.autograd`` 또는 Slang 자동 미분으로 연결하면 2D 관측 오차에서 3D 기하·재질·조명 파라미터로 직접 기울기를 역전파할 수 있습니다.
+
+=== PyTorch 텐서 규약 워밍업
+
+[source,python]
+----
+import torch
+import torch.nn.functional as F
+
+# 1) 이미지/G-버퍼 규약: [B, C, H, W], 텍스처 grid_sample 좌표: [-1, 1] 범위 [B, H_out, W_out, 2]
+latent_grid = torch.randn(1, 8, 16, 16)  # 8채널 잠재 텍스처 그리드
+uv = torch.rand(1, 32, 32, 2) * 2.0 - 1.0
+sampled = F.grid_sample(latent_grid, uv, mode="bilinear", align_corners=True)
+assert sampled.shape == (1, 8, 32, 32)
+
+# 2) 방향 벡터 정규화 및 코사인 항 max(0, n · l)
+n = F.normalize(torch.tensor([[0.0, 0.0, 1.0]]), dim=-1)
+l = F.normalize(torch.tensor([[1.0, 0.0, 1.0]]), dim=-1)
+ndotl = torch.clamp((n * l).sum(dim=-1), min=0.0)
+assert abs(ndotl.item() - 0.70710678) < 1e-5
+print("뉴럴 그래픽스 텐서 워밍업 통과!", sampled.shape, round(ndotl.item(), 4))
+----
+
+=== 본서에서 사용하는 주요 기호와 약어
+
+.뉴럴 그래픽스 핵심 수학 기호 및 약어 일람
+[cols="1,2,3", options="header"]
+|===
+| 기호 / 약어 | 명칭 | 의미 및 주요 등장 장
+
+| latexmath:[L_o, L_i]
+| 출사·입사 광휘(Radiance)
+| 표면 한 점에서 특정 방향으로 나가거나 들어오는 빛의 에너지 (7장·9장·12장)
+
+| latexmath:[f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o)]
+| BRDF (양방향 반사 분포 함수)
+| 입사 방향 latexmath:[\boldsymbol{\omega}_i]의 빛이 출사 방향 latexmath:[\boldsymbol{\omega}_o]로 반사되는 비율 (7장·9장)
+
+| ``spp``
+| Samples Per Pixel
+| 픽셀당 발사하는 몬테카를로 광선 수; 분산은 latexmath:[O(1/\text{spp})] (4장·12장)
+
+| ``NTC``
+| Neural Texture Compression
+| 다중 해상도 잠재 그리드 + 소형 MLP 기반 랜덤 액세스 텍스처 압축 (3장·실습 1)
+
+| ``SVGF / KPCN``
+| 시공간·커널 예측 디노이징
+| G-버퍼 기반 시공간 누적(SVGF) 및 정규화 공간 커널 예측(KPCN) (4장·12장·실습 1)
+
+| ``VFI``
+| Video Frame Interpolation
+| 옵티컬 플로우·역방향 워핑·가림 마스크 기반 중간 프레임 생성 (5장)
+
+| ``NRC``
+| Neural Radiance Caching
+| 경로 추적 꼬리에서 온라인 자기지도 학습으로 간접광을 캐싱하는 소형 신경망 (7장)
+
+| ``NeRF / 3DGS``
+| 볼륨·프리미티브 3D 장면 표현
+| 5D 연속 래디언스 필드(NeRF) 및 3D 이방성 가우시안 타원체 래스터화(3DGS) (8장)
+
+| ``FK / IK / DLS``
+| 순기구학·역기구학·감쇠 최소제곱
+| 관절각→말단 위치(FK), 목표 위치→관절각(IK), 특이점 안전 DLS 솔버 (10장·실습 3)
+
+| ``MDP / GAE / PPO``
+| 강화학습 핵심 알고리즘
+| 마르코프 결정 과정, 일반화 어드밴티지 추정, 클리핑 정책 경사 (11장·실습 3)
+
+| ``NIS / MIS``
+| 신경망·다중 중요도 샘플링
+| 온라인 학습 제안 분포(NIS)와 분산 안전 결합 휴리스틱(MIS) (12장·실습 3)
+|===

@@ -1,0 +1,13 @@
+# License & Rights Notice
+
+## 1. Book Manuscript & Original Diagrams (본문 및 자체 제작 그림)
+Copyright (c) 2026 Yeongjun
+
+The Korean manuscript (`*.adoc`), guides (`README.md`, `CONVENTIONS.md`), and original figures in `images/` are licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)**.
+Full license text: https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+## 2. Example Code & Verification Scripts (예제 코드 및 검증 스크립트)
+All Python code listings in the manuscript and scripts under `examples/` are licensed under the **MIT License**.
+
+## 3. Third-Party Materials & Non-Affiliation Notice
+This book is an independent Korean study guide inspired by the curriculum of **CMU 15-474 / 15-674: Neural Graphics** (Carnegie Mellon University). It is **not** an official publication of, nor affiliated with, Carnegie Mellon University. Copyright of all referenced course slides and cited academic papers remains with their respective authors and publishers.

@@ -1,0 +1,710 @@
+ifndef::imagesdir[:imagesdir: images]
+ifndef::stem[:stem: latexmath]
+ifndef::xrefstyle[:xrefstyle: short]
+
+[[ch-04-denoising]]
+== 뉴럴 디노이징과 초해상도(DLSS)
+
+.이 장에서 다루는 내용
+****
+* 에일리어싱(계단 현상)의 원인과 균일·랜덤·지터·N-Rooks·Hammersley·저불일치·등방성 블루 노이즈 샘플링 전략의 장단점을 정확히 비교할 수 있습니다.
+* 몬테카를로 적분 추정량 latexmath:[\hat{I}_N]과 분산 latexmath:[\operatorname{Var}(\hat{I}_N)=\sigma^2/N]을 수식으로 유도하고, 광선 수(spp)와 반사 횟수(Bounce)가 노이즈와 연산 비용에 미치는 영향을 정량적으로 설명할 수 있습니다.
+* SVGF의 시공간 지수 이동 평균(EMA) 누적 방정식과 à-trous 웨이블릿 엣지 정지 가중치(latexmath:[w_{p,q}=w_z \cdot w_n \cdot w_l]), 그리고 알베도 역변조/재변조, 서브픽셀 재투영, 깊이 기반 가림 해제 리셋, YCoCg 분산 클램핑, 반응성 마스크, HDR 처리 순서 같은 실전 시공간 디노이징 불변식을 코드와 함께 익힐 수 있습니다.
+* 커널 예측 합성곱 신경망(KPCN)의 소프트맥스 정규화 커널 가중합과 에너지 보존 원리를 이해하고, 체커보드 렌더링에서 DLSS 2 latexmath:[\rightarrow] DLSS 3/3.5 latexmath:[\rightarrow] DLSS 4 latexmath:[\rightarrow] DLSS 5(연구 프론티어)로 이어지는 시공간 뉴럴 초해상도 및 광선 재구성의 진화와 게임 엔진 통합 규약을 파악할 수 있습니다.
+****
+
+=== 거친 모래알 노이즈와 4K의 4배 벽
+
+중정 장면의 텍스처 메모리 문제를 해결했으니, 이제 열린 천장으로 쏟아지는 한낮의 햇빛과 기둥 뒤편의 부드러운 간접광을 그릴 차례입니다. 실시간 광선 추적을 켜고 60fps(16.67ms)를 맞추기 위해 픽셀당 광선을 딱 1개(1 spp)만 쏘아 보았습니다. 화면은 빠르게 나오지만, 그림자와 간접광 영역이 밤에 스마트폰 감도를 최대로 올린 사진처럼 거친 모래알 노이즈로 뒤덮여 있습니다. 게다가 해상도를 1080p에서 4K로 올리면 브루트포스 연산량이 정확히 **4배**로 뛰어버립니다.
+
+어떻게 하면 픽셀당 1~2개의 광선과 낮은 내부 해상도만으로도 4K 고화질의 매끈한 영상을 실시간으로 뽑아낼 수 있을까요? 그 답은 “좋은 샘플 배치”와 “엄밀한 통계적 분산 감소 및 실전 불변식을 지키는 시공간 신경망 복원”에 있습니다.
+
+=== 에일리어싱과 좋은 샘플링의 기술
+
+래스터화에서 픽셀 중앙에 광선(또는 점)을 딱 하나만 규칙적으로 찍어 색을 결정하면, 경사진 벽돌 모서리가 톱니처럼 깨지는 **계단 현상(Jaggies)**이 생기고 픽셀보다 작은 미세한 디테일이 통째로 사라집니다. 고주파 신호를 너무 성기게 표본 추출할 때 생기는 이 현상이 바로 **에일리어싱(Aliasing)**입니다.
+
+수학적으로 픽셀 latexmath:[p]의 이상적인 색상은 연속 이미지 신호 latexmath:[L(\mathbf{x})]에 재구성 필터 커널 latexmath:[k(\mathbf{x})]를 합성곱(Convolution)한 적분으로 정의됩니다.
+[stem]
+++++
+\begin{equation}
+
+I(p) = \int_{\mathbb{R}^2} L(\mathbf{x}) \, k(p - \mathbf{x}) \, d\mathbf{x}
+\approx \frac{\sum_{i=1}^{N} L(\mathbf{x}_i)\, k(p - \mathbf{x}_i)}{\sum_{i=1}^{N} k(p - \mathbf{x}_i)}
+\end{equation}
+++++
+여기서 각 기호의 의미는 다음과 같습니다.
+
+*** latexmath:[I(p)]: 픽셀 latexmath:[p]에 기록될 최종 필터링된 색상 값입니다.
+*** latexmath:[L(\mathbf{x})]: 연속 화면 좌표 latexmath:[\mathbf{x} \in \mathbb{R}^2]에서의 입사 복사휘도(Radiance)입니다.
+*** latexmath:[k(p - \mathbf{x})]: 박스(Box), 가우시안(Gaussian), 또는 미첼–네트라발리(Mitchell–Netravali) 같은 공간 재구성 필터 커널입니다.
+*** latexmath:[\{\mathbf{x}_i\}_{i=1}^{N}]: 픽셀 latexmath:[p]의 지지 영역(Support) 안에 배치된 latexmath:[N]개의 서브픽셀 샘플 좌표입니다.
+
+나이퀴스트–섀넌 표본화 정리(Nyquist–Shannon Sampling Theorem)에 따르면, 신호의 최대 주파수 latexmath:[f_{\max}]보다 표본화 주파수 latexmath:[f_s]가 latexmath:[2 f_{\max}] 미만이면 고주파 성분이 저주파 대역으로 접혀 들어오는 에일리어싱이 발생합니다. 가장 정직한 해결책은 한 픽셀 안에 여러 개의 샘플을 찍고 필터로 평균을 내는 **슈퍼샘플링(Supersampling)**입니다. 이때 __“샘플 점들을 단위 정사각형 latexmath:[ [0,1)^2] 안에 어떻게 배치해야 가장 좋은가?”__라는 질문이 중요해집니다. 좋은 샘플링 패턴은 점들이 뭉치거나(Clumps) 휑하게 비지 않고(Gaps), 서로 일정한 최소 거리를 유지하며 고르게 퍼져 있어야 합니다.
+
+**Table/Figure:** 픽셀 내 주요 샘플링 전략의 장단점 비교
+
+\small
+\setlength{\tabcolsep}{3.5pt}\renewcommand{\arraystretch}{0.98}
+l>{\arraybackslash}X>{\arraybackslash}X@{}}
+
+* **샘플링 전략** — **장점 (+)** — **단점 (-)**
+
+* **균일(Uniform)** — 계산이 매우 단순함 — 여전히 계단 현상과 규칙적 무아레(Moire) 패턴이 남음
+* **완전 랜덤(Random)** — 무아레를 잡음으로 바꿈, 계산 단순 — 점들이 뭉치거나 비어 저샘플에서 노이즈가 심함
+* **지터(Jittered)** — latexmath:[N\times N] 격자 칸마다 1점씩 무작위 배치; 뭉침 완화 — 인접 칸 경계에서는 여전히 점들이 너무 가까워질 수 있음
+* **N-Rooks / Multi-Jittered** — 체스 룩처럼 행·열에 1점씩 배치해 1D 투영 희소성 우수 — 생성 비용이 높고, 무작위 거부 셔플 구현 시 종료 시간 보장이 어려움(순열 생성으로 회피 필요)
+* **Hammersley / 저불일치** — 사전 계산 가능, 2D 면적 대비 편차(불일치) 매우 작음 — 무작위성이 없거나 특정 방향 편향(격자 정렬)이 남을 수 있음
+* **블루 노이즈(Blue Noise)** — **등방성(Isotropic, 방향 편향 없음)**, 눈이 가장 편안하게 인지 — 패턴 생성 비용이 크므로 보통 오프라인 테이블로 사전 계산
+
+.구현 참고: 자연이 선택한 등방성(Isotropic) 블루 노이즈
+****
+1983년 옐롯(Yellott)의 연구 (Cook, 1983)에 따르면 영장류 망막의 광수용체 배열 역시 규칙 격자가 아니라 **블루 노이즈** 패턴을 띱니다. 여기서 용어를 정확히 구분해 둡시다. 모든 방향에 대해 성질이 고르고 특정한 방향 치우침이 없는 성질은 **등방성(Isotropic)**이고, 반대로 빗살 무늬 금속처럼 방향에 따라 성질이 달라지는 성질이 **비등방성(Anisotropic)**입니다. 사람의 눈은 규칙적 줄무늬(무아레)나 한쪽으로 쏠린 결에 유독 민감하기 때문에, 저주파 뭉침 없이 모든 방향에 고르게 에너지를 흩어 놓는 **등방성** 블루 노이즈가 같은 샘플 수에서도 가장 자연스럽게 보입니다.
+****
+
+은 단위 픽셀 안에 16개의 점을 찍는 네 가지 대표 전략(균일 격자, 완전 랜덤, 지터 격자, 등방성 블루 노이즈)의 점 분포와 실제 대각선 경계 결과를 나란히 비교합니다. 균일 격자의 계단 현상과 완전 랜덤의 거친 군집 노이즈, 지터 격자의 부드러워진 경계, 그리고 블루 노이즈가 어떻게 방향 편향 없이 가장 매끄러운 안티에일리어싱 결과를 만드는지 확인해 보시기 바랍니다.
+
+.픽셀 내 4가지 샘플링 전략(균일 격자, 완전 랜덤, 지터 격자, 등방성 블루 노이즈)의 2D 점 분포와 대각선 에지·노이즈 특성 비교.
+image::fig_aliasing_sampling_patterns.jpg["픽셀 내 4가지 샘플링 패턴(균일·랜덤·지터·블루 노이즈) 비교", width=90%]
+
+__픽셀 내 4가지 샘플링 전략(균일 격자, 완전 랜덤, 지터 격자, 등방성 블루 노이즈)의 2D 점 분포와 대각선 에지·노이즈 특성 비교.__
+
+정지 화면의 공간적 에일리어싱을 넘어서면, 게임과 애니메이션에서는 카메라가 천천히 움직일 때 가느다란 난간이나 멀리 있는 창살이 프레임마다 깜빡이는 **시간적 에일리어싱(Temporal Aliasing)**이 나타납니다. 이를 막기 위해 현대 게임 엔진은 프레임마다 샘플 위치를 서브픽셀 단위로 미세하게 흔드는(Jitter) 동시에 이전 프레임의 결과를 누적하는 **시간적 안티에일리어싱(TAA)** (Yang, 2020)을 기본 도구 상자에 포함시킵니다. (참고로 공간적 후처리 블러인 FXAA, 기하 경계만 다중 샘플링하는 MSAA, 모든 셰이딩을 다중 계산하는 비싼 SSAA의 장단점을 절충해 실시간 게임은 TAA와 신경망 재구성에 정착했습니다.)
+
+=== 광선 추적의 분산 감소와 실전 시공간 디노이징 불변식
+
+==== 몬테카를로 적분 추정량과 분산의 O(1/N) 수렴 유도
+
+래스터화의 이산(Discrete) 픽셀 샘플링에서 광선 추적의 연속(Continuous) 조명 적분으로 넘어오면, 샘플 부족은 계단 현상을 넘어 화면 전체의 **몬테카를로 분산(노이즈)**으로 폭발합니다. 광선 샘플 수(spp)가 적으면 그림자 경계와 거친 표면 반사가 모래알처럼 흩어지고, 광선이 튕기는 횟수(Ray Bounces)가 늘어날수록 빛의 경로 경우의 수가 기하급수적으로 커져 노이즈가 더욱 심해집니다.
+
+이 현상을 수학적으로 엄밀하게 정식화해 봅시다. 물리 기반 렌더링에서 픽셀의 복사휘도(또는 렌더링 방정식의 반구 적분)는 일반적으로 도메인 latexmath:[\Omega] 위에서 정의된 고차원 적분 latexmath:[I]로 표현됩니다.
+[stem]
+++++
+\begin{equation}
+
+I = \int_{\Omega} f(x) \, dx
+\end{equation}
+++++
+여기서 latexmath:[f(x)]는 경로 latexmath:[x \in \Omega]가 픽셀에 기여하는 복사휘도 함수입니다. 이 적분을 해석적으로 풀 수 없으므로, latexmath:[\Omega] 위에서 정의된 확률 밀도 함수(PDF) latexmath:[p(x)] (단, latexmath:[f(x) \neq 0]인 모든 곳에서 latexmath:[p(x) > 0])로부터 서로 독립이고 동일한 분포(i.i.d.)를 따르는 latexmath:[N]개의 무작위 샘플 latexmath:[x_1, x_2, \dots, x_N \sim p(x)]를 추출하여 **몬테카를로 적분 추정량(Monte Carlo Estimator)** latexmath:[\hat{I}_N]을 구성합니다.
+[stem]
+++++
+\begin{equation}
+
+\hat{I}_N = \frac{1}{N} \sum_{i=1}^{N} \frac{f(x_i)}{p(x_i)}
+\end{equation}
+++++
+여기서 각 기호의 의미는 다음과 같습니다.
+
+*** latexmath:[N]: 픽셀당 추출한 독립 광선 샘플 수(samples per pixel, spp)입니다.
+*** latexmath:[x_i \in \Omega]: 확률 밀도 latexmath:[p(x)]에 따라 추출된 latexmath:[i]번째 무작위 빛 경로(또는 입사 방향)입니다.
+*** latexmath:[f(x_i)]: 샘플 latexmath:[x_i]에서 평가된 피적분 함수(입사광 latexmath:[\times] BRDF latexmath:[\times] 코사인 항)입니다.
+*** latexmath:[p(x_i)]: 샘플 latexmath:[x_i]가 선택될 확률 밀도 함수 값으로, 중요도 샘플링(Importance Sampling)에서 가중치 보정 역할을 합니다.
+
+먼저 단일 샘플 추정량을 latexmath:[Y_i = \frac{f(x_i)}{p(x_i)}]라 두면, latexmath:[\hat{I}_N]의 기댓값은 다음과 같이 참값 latexmath:[I]와 정확히 일치합니다(불편 추정량, Unbiased Estimator).
+[stem]
+++++
+\begin{equation}
+
+\mathbb{E}[\hat{I}_N]
+= \frac{1}{N} \sum_{i=1}^{N} \mathbb{E}\!\left[\frac{f(x_i)}{p(x_i)}\right]
+= \frac{1}{N} \sum_{i=1}^{N} \int_{\Omega} \frac{f(x)}{p(x)} p(x) \, dx
+= \int_{\Omega} f(x) \, dx = I
+\end{equation}
+++++
+
+이제 추정량의 오차 크기(노이즈)를 결정하는 분산을 유도해 봅시다. 단일 샘플 latexmath:[Y_i]의 분산을 latexmath:[\sigma^2 = \operatorname{Var}(Y_i) = \mathbb{E}[Y_i^2\] - I^2]라 하면, latexmath:[Y_1, \dots, Y_N]이 서로 독립(Independent)이므로 합의 분산은 분산의 합이 되고 상수 계수 latexmath:[\frac{1}{N}]은 제곱되어 밖으로 나옵니다.
+[stem]
+++++
+\begin{align}
+
+\operatorname{Var}(\hat{I}_N)
+&= \operatorname{Var}\!\left( \frac{1}{N} \sum_{i=1}^{N} Y_i \right)
+= \frac{1}{N^2} \sum_{i=1}^{N} \operatorname{Var}(Y_i)
+= \frac{1}{N^2} \cdot N \sigma^2
+= \frac{\sigma^2}{N}
+\end{align}
+++++
+따라서 추정량의 표준 오차(Standard Error, 즉 우리가 화면에서 인지하는 노이즈의 진폭)는 분산의 제곱근인 다음과 같습니다.
+[stem]
+++++
+\begin{equation}
+
+\mathrm{SE}(\hat{I}_N) = \sqrt{\operatorname{Var}(\hat{I}_N)} = \frac{\sigma}{\sqrt{N}}
+\end{equation}
+++++
+
+.기술 참고: 광선을 4배 더 쏘아도 노이즈는 절반밖에 안 줄어듭니다
+****
+식~\eqref{eq:ch4_mc_stderr}에서 표준 오차 latexmath:[\mathrm{SE}(\hat{I}_N) = \sigma / \sqrt{N}]을 절반(latexmath:[\frac{1}{2}\mathrm{SE}(\hat{I}_N)])으로 줄이기 위해 필요한 샘플 수 latexmath:[N']을 구해 보면,
+\[
+\frac{\sigma}{\sqrt{N'}} = \frac{1}{2}\frac{\sigma}{\sqrt{N}} \implies \sqrt{N'} = 2\sqrt{N} \implies N' = 4N
+\]
+이 됩니다. 즉, 노이즈를 절반으로 줄이려면 광선을 **4배** 더 쏘아야 하고, 노이즈를 10분의 1로 줄이려면 무려 **100배**의 광선이 필요합니다. 실시간 60fps 게임에서 물리 광선 수만 늘려 깨끗한 화면을 만드는 것이 수학적으로 불가능한 이유입니다.
+****
+
+==== SVGF: 시공간 지수 이동 평균(EMA)과 à-trous 웨이블릿 엣지 정지 필터
+
+실시간 경로 추적은 픽셀당 1~2개의 광선만 쏘아 얻은 거친 이미지의 분산을 낮추기 위해, **시간축(이전 프레임)**과 **공간축(주변 픽셀)**의 샘플을 영리하게 빌려 오는 **디노이징(Denoising)** 필터를 씌웁니다. 이때 단순한 가우시안 블러를 쓰면 노이즈와 함께 벽돌 모서리까지 뭉개져 버립니다. 이를 막기 위해 **SVGF(Spatiotemporal Variance-Guided Filtering)** (Schied, 2017) 같은 고전 시공간 필터와 현대 뉴럴 디노이저 (Chaitanya, 2017)는 렌더러가 이미 알고 있는 **G-버퍼 보조 채널(표면 법선, 깊이, 알베도, 모션 벡터)**을 함께 참고합니다.
+
+SVGF는 크게 두 단계의 수학적 연산으로 구성됩니다.
+
+**1단계: 시공간 지수 이동 평균(EMA) 누적**
+현재 프레임 latexmath:[t]의 픽셀 latexmath:[p]에서 새로 계산된 1 spp 색상 latexmath:[c_t(p)]와, 모션 벡터로 이전 프레임 latexmath:[t-1]에서 재투영해 가져온 누적 히스토리 latexmath:[C_{t-1}(\pi(p))]를 혼합 계수 latexmath:[\alpha \in (0, 1\]]로 결합합니다.
+[stem]
+++++
+\begin{equation}
+
+C_t(p) = \alpha \, c_t(p) + (1 - \alpha) \, C_{t-1}(\pi(p))
+\end{equation}
+++++
+여기서 각 기호의 의미는 다음과 같습니다.
+
+*** latexmath:[C_t(p)]: 프레임 latexmath:[t]에서 시간적으로 누적된 픽셀 latexmath:[p]의 추정 색상입니다.
+*** latexmath:[c_t(p)]: 현재 프레임 latexmath:[t]에서 1 spp(또는 저샘플) 광선 추적으로 얻은 노이즈 입력 색상입니다.
+*** latexmath:[\pi(p) = p + \mathbf{m}_t(p)]: 역방향 모션 벡터 latexmath:[\mathbf{m}_t(p)]를 이용해 현재 픽셀 latexmath:[p]를 이전 프레임 좌표로 재투영한 위치입니다.
+*** latexmath:[\alpha \in (0, 1\]]: 현재 프레임의 가중치(보통 정상 상태에서 latexmath:[\alpha = 0.05 \sim 0.2], 가림 해제 시 latexmath:[\alpha = 1.0])입니다.
+
+만약 장면이 정지해 있고 매 프레임의 노이즈가 독립이며 분산이 latexmath:[\sigma^2]으로 동일하다면, 정상 상태(latexmath:[t \to \infty])에서 누적 결과의 분산은 등비급수 합에 의해 다음과 같이 줄어듭니다.
+[stem]
+++++
+\begin{equation}
+
+\operatorname{Var}(C_\infty) = \sigma^2 \sum_{k=0}^{\infty} \alpha^2 (1 - \alpha)^{2k} = \frac{\alpha}{2 - \alpha} \sigma^2
+\end{equation}
+++++
+예를 들어 latexmath:[\alpha = 0.1]이면 분산이 latexmath:[\frac{0.1}{1.9} \approx \frac{1}{19}]로 줄어들어, 단 1 spp만 쏘고도 약 19 spp에 해당하는 유효 샘플 수를 얻는 효과가 납니다.
+
+**2단계: à-trous 웨이블릿 엣지 정지(Edge-Stopping) 공간 필터**
+시간 누적만으로 부족한 노이즈(특히 가림 해제 직후의 영역)는 구멍 뚫린(à-trous) 웨이블릿 필터를 latexmath:[k = 0, 1, \dots, K-1]단계에 걸쳐 반복 적용해 지웁니다. 단계 latexmath:[k]에서는 이웃 간격(Step Size)을 latexmath:[2^k]로 넓혀 연산량을 latexmath:[5\times 5] 커널 수준으로 고정하면서도 유효 수용 영역을 지수적으로 확장합니다.
+[stem]
+++++
+\begin{equation}
+
+\tilde{C}^{(k+1)}(p) = \frac{\sum_{q \in \mathcal{N}_k(p)} h(q - p) \, w_{p,q} \, \tilde{C}^{(k)}(q)}{\sum_{q \in \mathcal{N}_k(p)} h(q - p) \, w_{p,q}}
+\end{equation}
+++++
+여기서 latexmath:[h(q - p)]는 기본 latexmath:[5\times 5] B-스플라인(또는 가우시안) 필터 커널 가중치이고, latexmath:[\mathcal{N}_k(p)]는 픽셀 latexmath:[p]를 중심으로 보폭 latexmath:[2^k]만큼 떨어진 이웃 집합입니다. 기하학적 경계와 조명 경계를 칼같이 보존하는 핵심은 **엣지 정지 가중치(Edge-Stopping Weight)** latexmath:[w_{p,q}]입니다.
+[stem]
+++++
+\begin{equation}
+
+w_{p,q} = w_z(p, q) \cdot w_n(p, q) \cdot w_l(p, q)
+\end{equation}
+++++
+각 항은 깊이(latexmath:[z]), 표면 법선(latexmath:[\mathbf{n}]), 휘도(latexmath:[l]) 차이에 따라 다음과 같이 정의됩니다.
+[stem]
+++++
+\begin{align}
+
+w_z(p, q) &= \exp\!\left( -\frac{|z(p) - z(q)|}{\sigma_z \, |\nabla z(p) \cdot (p - q)| + \epsilon} \right) \\
+
+w_n(p, q) &= \max\!\big(0, \, \mathbf{n}(p) \cdot \mathbf{n}(q)\big)^{\sigma_n} \\
+
+w_l(p, q) &= \exp\!\left( -\frac{|l(p) - l(q)|}{\sigma_l \sqrt{g_{3\times 3}(\operatorname{Var}(l))(p)} + \epsilon} \right)
+\end{align}
+++++
+여기서 각 기호의 의미는 다음과 같습니다.
+
+*** latexmath:[z(p), \nabla z(p)]: 픽셀 latexmath:[p]의 선형 깊이와 화면 공간 깊이 기울기입니다. 비스듬한 벽면에서는 인접 픽셀 간 깊이 차이가 자연스럽게 크므로, latexmath:[|\nabla z(p) \cdot (p - q)|]로 정규화해야 경사진 평면이 가짜 경계로 오인되는 현상을 막을 수 있습니다.
+*** latexmath:[\mathbf{n}(p), \mathbf{n}(q)]: 단위 표면 법선 벡터입니다. latexmath:[\sigma_n] (보통 latexmath:[128])이 클수록 법선 각도가 조금만 달라도 가중치가 급격히 latexmath:[0]에 가까워집니다.
+*** latexmath:[l(p), \operatorname{Var}(l)]: 픽셀 latexmath:[p]의 휘도(Luminance)와 시간 누적에서 추정된 휘도 분산이며, latexmath:[g_{3\times 3}]은 분산 추정치 자체의 노이즈를 줄이기 위한 latexmath:[3\times 3] 가우시안 평활화입니다. 노이즈(분산)가 큰 영역에서는 분모가 커져 더 강하게 블러하고, 노이즈가 적은 깨끗한 그림자 경계에서는 보수적으로 필터링합니다.
+*** latexmath:[\sigma_z, \sigma_n, \sigma_l]: 각각 깊이·법선·휘도 민감도를 조절하는 하이퍼파라미터이며, latexmath:[\epsilon] (예: latexmath:[10^{-6}])은 0으로 나누기를 방지하는 작은 양수입니다.
+
+는 몬테카를로 오차가 latexmath:[1/\sqrt{N}]로 느리게 줄어드는 현상과, 깊이 가중치를 이용한 1D 에지 보존 필터의 기본 원리를 보여 줍니다. 이어서 에서는 방금 유도한 식~\eqref{eq:ch4_atrous_filter}--\eqref{eq:ch4_svgf_wl}의 2D SVGF à-trous 엣지 정지 필터를 PyTorch로 직접 구현해 봅시다.
+
+**Listing: 몬테카를로 1/sqrt(N) 수렴 확인과 간단한 깊이 기반 에지 보존 디노이징**
+
+[source,python]
+----
+import numpy as np
+
+def mc_convergence_demo(true_val: float = 0.65) -> None:
+    rng = np.random.default_rng(7)
+    for spp in (1, 4, 16, 64):
+        samples = rng.normal(loc=true_val, scale=0.30, size=(2000, spp))
+        rmse = float(np.sqrt(np.mean((samples.mean(axis=1) - true_val) ** 2)))
+        print(
+            f"spp={spp:2d} -> RMSE: {rmse:.4f} "
+            f"(이론치 {0.30 / np.sqrt(spp):.4f})"
+        )
+
+def edge_aware_1d_denoise(
+    noisy: np.ndarray, depth: np.ndarray, sigma_d: float = 0.1
+) -> np.ndarray:
+    """깊이 차이가 큰 경계선 너머로는 색을 섞지 않는 에지 보존 필터."""
+    out = np.zeros_like(noisy)
+    n = len(noisy)
+    for i in range(n):
+        w_sum, val_sum = 0.0, 0.0
+        for j in range(max(0, i - 2), min(n, i + 3)):
+            w_spatial = np.exp(-0.5 * ((i - j) / 1.2) ** 2)
+            w_depth = np.exp(-0.5 * ((depth[i] - depth[j]) / sigma_d) ** 2)
+            w = w_spatial * w_depth
+            w_sum += w
+            val_sum += w * noisy[j]
+        out[i] = val_sum / max(w_sum, 1e-8)
+    return out
+
+if __name__ == "__main__":
+    mc_convergence_demo()
+    clean = np.array([0.2] * 6 + [0.8] * 6)
+    depth = np.array([1.0] * 6 + [3.0] * 6)
+    noisy = clean + np.random.default_rng(1).normal(0, 0.08, size=12)
+    filtered = edge_aware_1d_denoise(noisy, depth)
+    print(
+        f"경계 직전/직후 복원: {filtered[5]:.2f} | "
+        f"{filtered[6]:.2f} (정답 0.20 | 0.80)"
+    )
+----
+
+**Listing: PyTorch 기반 SVGF à-trous 웨이블릿 엣지 정지 필터(w_z, w_n, w_l) 구현**
+
+[source,python]
+----
+import torch
+import torch.nn.functional as F
+
+def svgf_atrous_step(
+    color: torch.Tensor, depth: torch.Tensor, normal: torch.Tensor,
+    variance: torch.Tensor, step: int = 1,
+    sigma_z: float = 1.0, sigma_n: float = 128.0, sigma_l: float = 4.0,
+    eps: float = 1e-6,
+) -> torch.Tensor:
+    """(B,C,H,W) 텐서에 보폭 step=2^k의 3x3 SVGF à-trous 엣지 정지 필터 적용."""
+    b, c, h, w = color.shape
+    luma = (0.2126 * color[:, 0:1] + 0.7152 * color[:, 1:2] + 0.0722 * color[:, 2:3])
+    # 분산 추정치 3x3 평활화 g_{3x3}(Var(l))
+    var_smooth = F.avg_pool2d(variance, kernel_size=3, stride=1, padding=1)
+    denom_l = sigma_l * torch.sqrt(var_smooth.clamp(min=0.0)) + eps
+
+    # 화면 공간 깊이 기울기 (dz/dx, dz/dy)
+    dz_dx = F.pad(depth[:, :, :, 1:] - depth[:, :, :, :-1], (0, 1, 0, 0))
+    dz_dy = F.pad(depth[:, :, 1:, :] - depth[:, :, :-1, :], (0, 0, 0, 1))
+
+    # 3x3 B-스플라인 커널 가중치
+    k1d = torch.tensor([0.25, 0.5, 0.25], device=color.device, dtype=color.dtype)
+    h_kernel = (k1d[:, None] * k1d[None, :]).reshape(-1)
+
+    num = torch.zeros_like(color)
+    den = torch.zeros((b, 1, h, w), device=color.device, dtype=color.dtype)
+
+    idx = 0
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            oy, ox = dy * step, dx * step
+            # 경계 복제 패딩 후 이웃 픽셀 q 추출
+            pad = (max(-ox, 0), max(ox, 0), max(-oy, 0), max(oy, 0))
+            ys = slice(max(oy, 0), max(oy, 0) + h)
+            xs = slice(max(ox, 0), max(ox, 0) + w)
+
+            c_q = F.pad(color, pad, mode="replicate")[:, :, ys, xs]
+            z_q = F.pad(depth, pad, mode="replicate")[:, :, ys, xs]
+            n_q = F.pad(normal, pad, mode="replicate")[:, :, ys, xs]
+            l_q = F.pad(luma, pad, mode="replicate")[:, :, ys, xs]
+
+            # w_z, w_n, w_l 계산
+            grad_proj = (dz_dx * ox + dz_dy * oy).abs()
+            w_z = torch.exp(-(depth - z_q).abs() / (sigma_z * grad_proj + eps))
+            w_n = torch.clamp((normal * n_q).sum(dim=1, keepdim=True), min=0.0).pow(sigma_n)
+            w_l = torch.exp(-(luma - l_q).abs() / denom_l)
+
+            w_pq = h_kernel[idx] * w_z * w_n * w_l
+            num = num + w_pq * c_q
+            den = den + w_pq
+            idx += 1
+
+    return num / den.clamp(min=eps)
+
+if __name__ == "__main__":
+    torch.manual_seed(0)
+    b, h, w = 1, 32, 32
+    left = (torch.arange(w).view(1, 1, 1, w) < 16)
+    gt = torch.where(left, 0.25, 0.85).expand(b, 3, h, w)
+    noisy = (gt + torch.randn_like(gt) * 0.15).clamp(min=0.0)
+    depth = torch.where(left, 2.0, 6.0).expand(b, 1, h, w)
+    normal = torch.zeros(b, 3, h, w)
+    normal[:, 2] = 1.0
+    var = torch.full((b, 1, h, w), 0.15 ** 2)
+
+    out = noisy
+    for k in range(3):  # 보폭 1 -> 2 -> 4 다단계 à-trous 필터
+        out = svgf_atrous_step(out, depth, normal, var, step=2 ** k)
+    print(
+        f"입력 MSE: {F.mse_loss(noisy, gt):.5f} "
+        f"-> SVGF 3단계 후 MSE: {F.mse_loss(out, gt):.5f} | "
+        f"경계 좌/우: {out[0,0,16,15]:.2f} / {out[0,0,16,16]:.2f}"
+    )
+----
+
+.구조 도식 요약
+****
+SVGF 시공간 누적(EMA), 가림 해제(Disocclusion) 리셋 분기, 그리고 공간 엣지 정지(à-trous) 또는 KPCN 커널 예측으로 이어지는 실시간 디노이징 데이터 흐름.
+****
+
+__SVGF 시공간 누적(EMA), 가림 해제(Disocclusion) 리셋 분기, 그리고 공간 엣지 정지(à-trous) 또는 KPCN 커널 예측으로 이어지는 실시간 디노이징 데이터 흐름.__
+
+.샘플 수 증가(1 spp latexmath:[\to] 16 spp latexmath:[\to] 64 spp)에 따른 몬테카를로 노이즈 감소와 1 spp 입력에 엣지 보존 KPCN 커널을 적용한 결과(d)의 A/B 비교. 광선을 64배 늘리지 않고도 G-버퍼 깊이 기반 소프트맥스 커널로 경계를 보존하며 노이즈를 크게 줄일 수 있습니다.
+image::fig_ng_ch04_spp_kpcn.png["샘플 수(1·16·64 spp) 변화와 KPCN 엣지 보존 디노이징 A/B 비교", width=90%]
+
+__샘플 수 증가(1 spp latexmath:[\to] 16 spp latexmath:[\to] 64 spp)에 따른 몬테카를로 노이즈 감소와 1 spp 입력에 엣지 보존 KPCN 커널을 적용한 결과(d)의 A/B 비교. 광선을 64배 늘리지 않고도 G-버퍼 깊이 기반 소프트맥스 커널로 경계를 보존하며 노이즈를 크게 줄일 수 있습니다.__
+
+==== 실전 시공간 디노이징 파이프라인의 5가지 핵심 불변식
+
+그런데 실무 시공간 디노이징 파이프라인을 실제로 구현해 보면, 단순히 “이전 프레임을 모션 벡터로 가져와 식~\eqref{eq:ch4_svgf_ema}대로 섞는다”는 교과서 설명만으로는 해결되지 않는 **다섯 가지 실전 불변식(Invariants)**을 반드시 지켜야 합니다.
+
+.실전 디노이징 파이프라인의 5가지 핵심 불변식
+****
+* **알베도 역변조 및 확산/정반사 분리 보호:** 벽돌 글자나 세밀한 텍스처 무늬 위에서 조명 노이즈를 지우겠다고 RGB 색을 그대로 흐리면 벽돌 무늬까지 뭉개집니다. 그래서 디노이저에 넣기 직전 확산 조명(Diffuse)을 알베도로 나누어 순수한 조명 신호(latexmath:[L_{\text{demod}} = L / \text{albedo}])만 깨끗이 닦아 낸 뒤, 마지막에 원래 알베도를 다시 곱해 텍스처 선명도를 100\% 지킵니다. 단, 거울 같은 금속(확산 알베도 latexmath:[\approx 0])이나 아주 어두운 틈새에서 정반사광까지 작은 상수(예: latexmath:[10^{-3}])로 나누면 반사 하이라이트가 1,000배로 폭발합니다. 따라서 실전에서는 **확산(Diffuse)과 정반사(Specular) 채널을 분리**하고, 알베도가 임계값(예: latexmath:[0.05]) 이하로 극도로 낮을 때는 나눗셈 역변조를 건너뛰거나 사전 적분된 프레넬(DFG) 반사율로 보정해야 합니다.
+* **서브픽셀 쌍선형 / Catmull-Rom 재투영 및 4-탭 깊이 검사:** 이전 프레임 컬러 좌표를 ``round()``로 반올림해 정수로 읽으면 카메라가 천천히 움직일 때 화면 전체가 번들거립니다. 컬러 히스토리는 반드시 쌍선형 보간(Bilinear)이나 고선명 5-탭 Catmull-Rom 필터로 서브픽셀 위치에서 읽어야 합니다. 반대로 **이전 깊이(``prev_depth**) 버퍼에는 절대 쌍선형 평균을 쓰면 안 됩니다.`` 전경 기둥(깊이 2m)과 배경 벽면(깊이 8m) 경계에서 두 깊이를 평균 내면 실제로는 존재하지 않는 5m짜리 가짜 유령 깊이가 만들어져 가림 판정이 망가지므로, 주변 4개 정수 텍셀(4-tap)의 최솟값·최댓값 범위 latexmath:[ [d_{\min}, d_{\max}\]]나 최근접(Nearest) 깊이와 비교해야 합니다.
+* **가림 해제(Disocclusion) 및 화면 경계(OOB) 리셋:** 기둥 뒤에서 새로 드러난 배경 픽셀에 모션 벡터가 가리키는 기둥 히스토리를 섞으면 시커먼 잔상이 남습니다. 현재 깊이가 이전 4-탭 깊이 범위 latexmath:[ [d_{\min}-\tau,\, d_{\max}+\tau\]]를 벗어나거나 재투영 좌표가 화면 경계 밖(Out-of-Bounds, OOB)을 가리키면, 각각 가림 해제와 화면 이탈로 분리 집계한 뒤 히스토리를 버리고 현재 프레임(latexmath:[\alpha=1.0])으로 즉시 리셋해야 합니다.
+* **YCoCg 색 공간 분산 클램핑 vs. Salvi 레이-AABB 클리핑:** 단순한 RGB latexmath:[3\times 3] 최소/최대 박스는 대각선 색 변화를 못 막아 잔상을 남깁니다. 인간 시각과 맞닿은 휘도·색차 공간(YCoCg)으로 변환한 뒤 이웃 평균 latexmath:[\mu]와 표준편차 latexmath:[\sigma]로 타당한 범위 latexmath:[ [\mu - \gamma\sigma,\, \mu + \gamma\sigma\]]를 잡습니다. 이때 각 축을 독립적으로 잘라 내는 단순 **AABB 박스 클램핑(Box Clamping)**은 색상이 상자 모서리로 꺾이며 색조가 틀어질 수 있는 반면, 이웃 평균 latexmath:[\mu]에서 히스토리 latexmath:[h]를 향해 그은 반직선과 분산 상자의 교차점 latexmath:[\mu + t(h - \mu)]을 구하는 **Salvi 스타일 레이-AABB 클리핑(Ray-AABB Clipping)** (Yang, 2020)은 원래 색조 방향을 보존하면서 잔상을 정밀하게 잘라 냅니다.
+* **반응성 마스크(Reactive Mask)와 HDR 처리 순서:** 모션 벡터가 없는 연기·불꽃·투명 유리는 반응성 마스크로 히스토리 가중치를 낮춰야 잔상을 막을 수 있습니다. 또한 수만 니트짜리 햇빛 반사(Firefly)가 선형 HDR 공간에 그대로 있으면 평균을 망가뜨리므로, 절대 ``[0, 1]`` LDR로 미리 자르지 말고 라인하르트(Reinhard)/Karis 휘도 가중 톤매핑으로 고휘도 에너지를 압축한 상태에서 누적·클리핑한 뒤, 다시 역변환해 선형 HDR 출력(latexmath:[\ge 0])을 유지하고 마지막 디스플레이 단계에서 최종 톤매핑을 수행합니다.
+****
+
+이 다섯 가지 실전 불변식을 부록 A의 ``courtyard_lab`` 표준 규약인 **PyTorch ``(B, C, H, W)** 선형 HDR 텐서``와 **역방향 모션 벡터(``현재 픽셀 + motion_xy $\to$ 이전 픽셀**)`` 기준으로 하나로 묶은 을 살펴봅시다. (참고로 일부 엔진이 이전 latexmath:[\to]현재 순방향 모션을 내보내는 경우에는 ``x - mv``로 부호만 뒤집으면 되지만, 이 책에서는 5장 워핑과 부록 A 규약에 맞춰 현재 latexmath:[\to]이전 오프셋 덧셈 ``x + mv``로 통일합니다.) 4.5 니트(nit)급 HDR 햇빛 하이라이트가 ``[0, 1]``에 깎이지 않고 보존되는지, 그리고 화면 경계 이탈(OOB)과 깊이 가림 해제(Disocclusion)가 각각 정확히 분리 집계되는지 확인해 봅시다.
+
+**Listing: HDR 보존·4-탭 깊이 검사·YCoCg Salvi 레이-AABB 클리핑 기반 시공간 누적**
+
+[source,python]
+----
+import torch
+import torch.nn.functional as F
+
+def rgb_to_ycocg(rgb: torch.Tensor) -> torch.Tensor:
+    r, g, b = rgb[:, 0:1], rgb[:, 1:2], rgb[:, 2:3]
+    y = 0.25 * r + 0.5 * g + 0.25 * b
+    co = 0.5 * r - 0.5 * b
+    cg = -0.25 * r + 0.5 * g - 0.25 * b
+    return torch.cat([y, co, cg], dim=1)
+
+def ycocg_to_rgb(ycc: torch.Tensor) -> torch.Tensor:
+    y, co, cg = ycc[:, 0:1], ycc[:, 1:2], ycc[:, 2:3]
+    t = y - cg
+    return torch.cat([t + co, y + cg, t - co], dim=1)
+
+def _luma(rgb: torch.Tensor) -> torch.Tensor:
+    return 0.2126 * rgb[:, 0:1] + 0.7152 * rgb[:, 1:2] + 0.0722 * rgb[:, 2:3]
+
+def _reinhard_compress(hdr: torch.Tensor) -> torch.Tensor:
+    return hdr / (1.0 + _luma(hdr.clamp(min=0.0)))
+
+def _reinhard_invert(tm: torch.Tensor) -> torch.Tensor:
+    return tm / torch.clamp(1.0 - _luma(tm), min=1e-4)
+
+def temporal_accumulate_hdr(
+    curr_hdr: torch.Tensor, curr_alb: torch.Tensor, curr_depth: torch.Tensor,
+    prev_hdr: torch.Tensor, prev_depth: torch.Tensor,
+    motion_xy: torch.Tensor, alpha: float = 0.15, gamma: float = 1.25,
+) -> tuple[torch.Tensor, int, int]:
+    """(B,3,H,W) 선형 HDR 입력, 현재->이전 역방향 motion_xy 기준 시공간 누적."""
+    b, _, h, w = curr_hdr.shape
+    # 금속·극저알베도 영역의 1000배 나눗셈 폭발을 막기 위한 안전 분모
+    denom = torch.where(curr_alb > 0.05, curr_alb, torch.ones_like(curr_alb))
+    curr_illum = curr_hdr / denom
+    prev_illum = prev_hdr / denom
+
+    yy, xx = torch.meshgrid(
+        torch.arange(h, device=curr_hdr.device, dtype=curr_hdr.dtype),
+        torch.arange(w, device=curr_hdr.device, dtype=curr_hdr.dtype),
+        indexing="ij",
+    )
+    px = xx.unsqueeze(0) + motion_xy[:, 0]  # 현재 -> 이전 프레임 좌표
+    py = yy.unsqueeze(0) + motion_xy[:, 1]
+    in_bounds = (px >= 0.0) & (px <= w - 1.0) & (py >= 0.0) & (py <= h - 1.0)
+
+    # 1) 이전 깊이는 쌍선형 평균 대신 4-탭 정수 이웃의 min/max 범위로 가림 판별
+    px_c, py_c = px.clamp(0.0, w - 1.0), py.clamp(0.0, h - 1.0)
+    x0, y0 = px_c.floor().long(), py_c.floor().long()
+    x1, y1 = (x0 + 1).clamp(max=w - 1), (y0 + 1).clamp(max=h - 1)
+    bi = torch.arange(b, device=curr_hdr.device)[:, None, None]
+    taps = torch.stack([
+        prev_depth[bi, 0, y0, x0], prev_depth[bi, 0, y0, x1],
+        prev_depth[bi, 0, y1, x0], prev_depth[bi, 0, y1, x1],
+    ], dim=1)
+    d_min = taps.min(dim=1, keepdim=True).values
+    d_max = taps.max(dim=1, keepdim=True).values
+    disocc = in_bounds.unsqueeze(1) & (
+        (curr_depth < d_min - 0.4) | (curr_depth > d_max + 0.4)
+    )
+    oob = ~in_bounds.unsqueeze(1)
+    reset_mask = oob | disocc
+
+    # 2) 서브픽셀 컬러 히스토리 재투영 + Reinhard 압축 후 YCoCg Salvi 레이 클리핑
+    gx = 2.0 * px_c / max(w - 1, 1) - 1.0
+    gy = 2.0 * py_c / max(h - 1, 1) - 1.0
+    grid = torch.stack([gx, gy], dim=-1)
+    hist_illum = F.grid_sample(
+        prev_illum, grid, mode="bilinear", padding_mode="border", align_corners=True
+    )
+    curr_ycc = rgb_to_ycocg(_reinhard_compress(curr_illum))
+    hist_ycc = rgb_to_ycocg(_reinhard_compress(hist_illum))
+
+    mu = F.avg_pool2d(curr_ycc, kernel_size=3, stride=1, padding=1)
+    var = (F.avg_pool2d(curr_ycc * curr_ycc, 3, 1, 1) - mu * mu).clamp(min=0.0)
+    sigma = torch.sqrt(var) + 1e-4
+    delta = hist_ycc - mu
+    t_ray = (gamma * sigma) / delta.abs().clamp(min=1e-6)
+    t_clip = torch.clamp(t_ray.min(dim=1, keepdim=True).values, max=1.0)
+    clipped_ycc = mu + t_clip * delta
+
+    hist_hdr = _reinhard_invert(ycocg_to_rgb(clipped_ycc).clamp(min=0.0))
+    blended = alpha * curr_illum + (1.0 - alpha) * hist_hdr
+    out_illum = torch.where(reset_mask, curr_illum, blended)
+    # HDR 유지: [0, 1] LDR 클램프를 하지 않고 음수만 방지
+    out_hdr = torch.clamp(out_illum * denom, min=0.0)
+    return out_hdr, int(disocc.sum().item()), int(oob.sum().item())
+
+if __name__ == "__main__":
+    torch.manual_seed(3)
+    b, h, w = 1, 16, 16
+    mask_left = (torch.arange(w).view(1, 1, 1, w) < 8)
+    alb = torch.where(mask_left, 0.8, 0.3).expand(b, 3, h, w)
+    true_illum = torch.full((b, 3, h, w), 0.7)
+    true_illum[:, :, 4:8, 4:8] = 4.5  # [0, 1]을 넘는 HDR 햇빛 정반사 영역
+    curr_hdr = (true_illum * alb + torch.randn(b, 3, h, w) * 0.06).clamp(min=0.0)
+    prev_hdr = true_illum * alb
+    curr_d = torch.full((b, 1, h, w), 2.0)
+    prev_d = torch.full((b, 1, h, w), 2.0)
+    curr_d[:, :, :, 12:] = 5.0  # 오른쪽 4열: 새로 드러난 배경(Disocclusion)
+    mv = torch.tensor([-1.4, 0.6]).view(1, 2, 1, 1).expand(b, 2, h, w)
+
+    out, n_dis, n_oob = temporal_accumulate_hdr(
+        curr_hdr, alb, curr_d, prev_hdr, prev_d, mv, alpha=0.15
+    )
+    peak_hdr = float(out[:, :, 4:8, 4:8].max().item())
+    print(
+        f"HDR 피크 유지: {peak_hdr:.2f} (>1.0) "
+        f"| 가림 리셋: {n_dis} | 경계 이탈: {n_oob}"
+    )
+----
+
+=== 뉴럴 슈퍼샘플링(DLSS)의 진화와 신경망 디노이저
+
+이제 “적은 광선 샘플” 문제와 “1080p latexmath:[\rightarrow] 4K의 4배 연산량” 문제를 한 번에 해결하는 실시간 **뉴럴 슈퍼샘플링(Neural Super Sampling)**으로 넘어갑시다. 과거 콘솔 게임에서는 픽셀의 절반만 바둑판 모양으로 그린 뒤 이전 프레임과 합치는 **체커보드 렌더링(Checkerboard Rendering)** 같은 영리한 절충안을 썼습니다. 하지만 신경망이 도입되면서 **DLSS(Deep Learning Super Sampling)**가 이 영역의 표준을 완전히 바꾸어 놓았습니다 (Xiao, 2020).
+
+은 현대 시공간 뉴럴 디노이징 및 초해상도(DLSS) 파이프라인의 전체 데이터 흐름을 보여 줍니다. 주목할 핵심은 신경망이 **현재의 저해상도 프레임 한 장만 보고 4K 픽셀을 상상으로 지어내는 것이 아니다**라는 점입니다. 현재 프레임의 지터(Jitter)된 저해상도 컬러, 깊이, 법선, 그리고 픽셀 이동을 알려 주는 모션 벡터가 이전 고해상도 히스토리 프레임과 함께 신경망 재구성 엔진으로 들어가 깨끗한 4K 프레임을 만들어 내고, 그 출력이 다시 다음 프레임의 히스토리로 순환합니다.
+
+.저해상도 현재 프레임, G-버퍼(깊이·법선), 모션 벡터, 이전 고해상도 히스토리 프레임을 결합하는 시공간 뉴럴 디노이징 및 초해상도(DLSS) 파이프라인.
+image::fig_dlss_temporal_upscaling_denoising.jpg["시공간 뉴럴 디노이징 및 초해상도(DLSS) 파이프라인 구조", width=90%]
+
+__저해상도 현재 프레임, G-버퍼(깊이·법선), 모션 벡터, 이전 고해상도 히스토리 프레임을 결합하는 시공간 뉴럴 디노이징 및 초해상도(DLSS) 파이프라인.__
+
+DLSS의 세대별 진화를 따라가면 실시간 뉴럴 렌더링의 역사가 한눈에 들어옵니다.
+
+*** **DLSS 1:** 게임마다 고해상도 정답 이미지로 전용 신경망을 따로 학습해야 했기 때문에 확장성이 낮고 화질도 들쭉날쭉했습니다.
+*** **DLSS 2:** 게임별 학습을 없애고, 모션 벡터와 이전 프레임을 활용하는 **범용 시공간 초해상도 네트워크**로 도약해 실시간 1080p latexmath:[\to]4K(4배 픽셀 확장) 업스케일링을 게임 산업의 표준으로 정착시켰습니다 (Xiao, 2020). (실제 프레임당 소요 시간은 GPU 세대와 품질 프리셋에 따라 달라지며, 부록 A의 동기화 프로파일링 하네스로 직접 계측해 확인할 수 있습니다.)
+*** **DLSS 3:** 초해상도에 더해, 전용 광학 흐름 가속기(OFA)를 이용해 렌더링을 거치지 않은 중간 프레임을 통째로 생성하는 **프레임 생성(Frame Generation)**을 결합했습니다.
+*** **DLSS 3.5 (Ray Reconstruction):** 광선 추적 반사와 간접광을 다듬던 여러 수작업 디노이저를 DLSS 3 대비 5배 더 많은 데이터로 학습된 통합 신경망으로 대체해 선명도를 크게 끌어올렸습니다.
+*** **DLSS 4:** 기존 CNN 백본을 2배의 파라미터 용량과 4배의 연산 밀도를 갖춘 실시간 비전 트랜스포머로 교체해 잔상(Ghosting)을 줄이고, 렌더링된 1프레임당 최대 3개의 AI 프레임을 만드는 다중 프레임 생성(Multi Frame Generation)으로 확장되었습니다.
+*** **DLSS 5 (초기 제품화·제한적 도입 단계):** 2026년 9월 공개된 DLSS 5 (Adlr, 2026)는 기존 DLSS 2--4의 **재구성(Reconstruction)** 패러다임을 넘어, 렌더링된 프레임과 모션 벡터를 조건으로 1단계 픽셀 확산 모델을 구동해 조명·피부·재질 디테일까지 실시간 재합성하는 **생성형 렌더링**으로 제품화되었습니다(RTX 50 시리즈 지원). 기존 DLSS 2--4를 전면 대체하기보다는 선택적 상위 계층으로 병존하며, 실전 도입 시에는 지원 GPU 제약, 프레임 간 결정론·시간적 일관성 검증, 그리고 “원작 아티스트의 의도를 AI가 과도하게 변형하지 않도록 제어하는 것”이 핵심 과제로 꼽힙니다.
+
+[WARNING]
+.설계 및 운영 주의: 시공간 통합 규약과 “생성 비율”의 경계
+====
+게임 엔진에 DLSS를 통합할 때는 **투영 행렬의 서브픽셀 지터 오프셋, 선형 깊이 버퍼, 정확한 화면 공간 모션 벡터, 그리고 해상도 비율에 맞춘 음수 Mip-Bias**를 규약에 맞게 넘겨주는 것이 생명입니다. 텍스처 해상도는 저해상도 렌더 타깃이 아니라 최종 출력 해상도(4K) 기준으로 읽어야 초해상도 후에도 벽돌 무늬가 흐려지지 않습니다. 또한 모션 벡터가 빠진 투명 물체나 움직이는 그림자 뒤에는 곧바로 잔상이 남으므로 반응성 마스크와 품질 QA 검증이 필수입니다.
+====
+
+==== 커널 예측 합성곱 신경망(KPCN)의 정식화와 국소 범위·상수장 보존
+
+실제 뉴럴 디노이저 신경망은 어떻게 G-버퍼를 입력받아 노이즈를 지울까요? 신경망이 최종 RGB 픽셀 값을 직접 회귀(Direct Prediction)하면, 학습 데이터에 없던 극단적인 HDR 밝기나 새로운 조명 조합에서 **색상 편향(Color Shift)**이 생기거나 에너지가 발산하는 불안정성이 나타날 수 있습니다.
+
+이를 근본적으로 해결한 고전적 아키텍처가 바로 **KPCN(Kernel-Predicting Convolutional Network)**입니다. KPCN은 색상을 직접 예측하는 대신, 각 픽셀 latexmath:[p]마다 주변 latexmath:[k \times k] 이웃 latexmath:[\mathcal{N}(p)]에 적용할 **지역 필터 커널 가중치** latexmath:[K_{p,q}]를 예측합니다. 신경망이 출력한 원시 로짓(Logit)을 latexmath:[z_{p,q}]라 할 때, 소프트맥스(Softmax) 정규화를 거쳐 최종 커널과 복원 색상을 다음과 같이 계산합니다.
+[stem]
+++++
+\begin{align}
+
+K_{p,q} &= \frac{\exp(z_{p,q})}{\sum_{r \in \mathcal{N}(p)} \exp(z_{p,r})}, \qquad q \in \mathcal{N}(p) \\
+
+\hat{c}_p &= \sum_{q \in \mathcal{N}(p)} K_{p,q} \, c_q
+\end{align}
+++++
+여기서 각 기호의 의미는 다음과 같습니다.
+
+*** latexmath:[\mathcal{N}(p)]: 픽셀 latexmath:[p]를 중심으로 하는 latexmath:[k \times k] 크기(예: latexmath:[5\times 5] 또는 latexmath:[21\times 21])의 지역 이웃 픽셀 집합입니다.
+*** latexmath:[z_{p,q}]: G-버퍼(노이즈 조명, 법선, 깊이)를 입력받은 CNN이 픽셀 latexmath:[p]의 이웃 latexmath:[q]에 대해 출력한 정규화 전 커널 로짓입니다.
+*** latexmath:[K_{p,q}]: 소프트맥스로 정규화된 커널 가중치로, 항상 latexmath:[K_{p,q} \ge 0]이며 latexmath:[\sum_{q \in \mathcal{N}(p)} K_{p,q} = 1]을 만족합니다.
+*** latexmath:[c_q, \hat{c}_p]: 각각 이웃 픽셀 latexmath:[q]의 입력 노이즈 색상과 픽셀 latexmath:[p]의 최종 복원 색상입니다.
+
+식~\eqref{eq:ch4_kpcn_softmax}--\eqref{eq:ch4_kpcn_sum}의 소프트맥스 정규화는 출력 latexmath:[\hat{c}_p]가 입력 이웃 색상들의 **볼록 결합(Convex Combination)**임을 수학적으로 보장합니다. 따라서 모든 채널에 대해 다음 부등식이 성립합니다.
+[stem]
+++++
+\begin{equation}
+
+\min_{q \in \mathcal{N}(p)} c_q \;\le\; \hat{c}_p \;\le\; \max_{q \in \mathcal{N}(p)} c_q
+\end{equation}
+++++
+덕분에 KPCN의 출력은 이웃 픽셀 값의 **볼록 결합(Convex Combination)**이 되어, 비음수 입력에서 음수 픽셀이 나오지 않고, 균일한 영역의 **상수장을 그대로 보존**하며, 학습 시 보지 못한 수만 니트급 HDR 입력에서도 출력이 이웃의 최솟값과 최댓값 범위를 벗어나지 않아(**국소 범위 보존**) **색상 발산(Color Divergence)을 억제**합니다. (참고로 이미지 전체의 총 에너지 합을 엄밀히 보존하려면 픽셀별 행 합뿐 아니라 열 합까지 1이 되는 이중 확률(Doubly Stochastic) 조건과 제로 패딩이 없는 경계 처리가 추가로 필요합니다.)
+
+는 식~\eqref{eq:ch4_kpcn_softmax}--\eqref{eq:ch4_kpcn_sum}을 PyTorch의 ``F.unfold``와 ``F.softmax``로 간결하게 구현한 KPCN 디노이저입니다. 커널 가중치 합이 정확히 latexmath:[1.0]으로 유지되어 국소 상수장과 값의 범위가 안정적으로 보존되면서도 노이즈가 효과적으로 제거되는지 확인해 봅시다(전역 에너지 보존에는 이중 확률 조건이 별도로 필요함).
+
+**Listing: 소프트맥스 정규화로 국소 범위와 상수장을 보존하는 PyTorch KPCN 커널 예측 디노이저**
+
+[source,python]
+----
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class KPCNDenoiser(nn.Module):
+    """G-버퍼로부터 픽셀별 k x k 정규화 커널 K_{p,q}를 예측해 적용하는 KPCN."""
+    def __init__(self, kernel_size: int = 5, width: int = 24) -> None:
+        super().__init__()
+        self.k = kernel_size
+        self.pad = kernel_size // 2
+        # 입력: 노이즈 조명(3) + 법선(3) + 깊이(1) = 7채널 -> 출력: k*k 커널 로짓
+        self.net = nn.Sequential(
+            nn.Conv2d(7, width, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(width, width, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(width, kernel_size * kernel_size, 3, padding=1),
+        )
+
+    def forward(
+        self, noisy_illum: torch.Tensor, normal: torch.Tensor, depth: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        b, c, h, w = noisy_illum.shape
+        logits = self.net(torch.cat([noisy_illum, normal, depth], dim=1))
+        # Softmax 정규화: K_{p,q} >= 0, sum_q K_{p,q} = 1 (에너지 보존)
+        weights = F.softmax(logits, dim=1)  # (B, k*k, H, W)
+        # 이웃 패치 c_q 추출 후 가중합 \hat{c}_p = sum_q K_{p,q} c_q
+        patches = F.unfold(noisy_illum, kernel_size=self.k, padding=self.pad)
+        patches = patches.view(b, c, self.k * self.k, h, w)
+        denoised = (patches * weights.unsqueeze(1)).sum(dim=2)
+        return denoised, weights
+
+if __name__ == "__main__":
+    torch.manual_seed(2)
+    kpcn = KPCNDenoiser(kernel_size=5, width=24)
+    opt = torch.optim.Adam(kpcn.parameters(), lr=5e-3)
+    b, h, w = 2, 32, 32
+    left = (torch.arange(w).view(1, 1, 1, w) < 16)
+    gt = torch.where(left, 0.3, 2.5).expand(b, 3, h, w)  # HDR 밝기 포함
+    nrm = torch.zeros(b, 3, h, w)
+    nrm[:, 2] = 1.0
+    dep = torch.where(left, 2.0, 6.0).expand(b, 1, h, w)
+
+    for _ in range(50):
+        noisy = (gt + torch.randn_like(gt) * 0.20).clamp(min=0.0)
+        opt.zero_grad()
+        pred, _ = kpcn(noisy, nrm, dep)
+        loss = F.l1_loss(pred, gt)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        test_noisy = (gt + torch.randn_like(gt) * 0.20).clamp(min=0.0)
+        pred, weights = kpcn(test_noisy, nrm, dep)
+        k_sum_err = float((weights.sum(dim=1) - 1.0).abs().max().item())
+        print(
+            f"KPCN MSE: {F.mse_loss(test_noisy, gt):.4f} -> {F.mse_loss(pred, gt):.4f} "
+            f"| 커널 합 오차: {k_sum_err:.2e} | 출력 범위: [{pred.min():.2f}, {pred.max():.2f}]"
+        )
+----
+
+한편, KPCN 외에도 2장에서 약속한 대로 처럼 **2단계 인코더–디코더 스킵 연결 U-Net(``GBuffer-UNetDenoiser**)``으로 넓은 수용 영역의 노이즈를 잔차 학습(Residual Learning)하는 방식도 널리 쓰입니다. 알베도로 역변조된 노이즈 조명(3채널), 표면 법선(3채널), 선형 깊이(1채널) 총 7개 채널을 받아 저해상도 병목에서 넓은 문맥의 노이즈를 걷어 낸 뒤, 스킵 연결(``torch.cat``)로 기하 경계를 되살리고 HDR 범위를 보존한 채 실제 학습 전·후 복원 PSNR을 확인해 봅시다.
+
+**Listing: 스킵 연결 U-Net과 알베도 안전 역변조·HDR 보존을 적용한 뉴럴 디노이저 학습 및 검증**
+
+[source,python]
+----
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class GBufferUNetDenoiser(nn.Module):
+    """역변조 조명(3) + 법선(3) + 깊이(1) = 7채널 2단계 스킵 연결 U-Net 디노이저."""
+    def __init__(self, width: int = 24) -> None:
+        super().__init__()
+        self.enc1 = nn.Sequential(
+            nn.Conv2d(7, width, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(width, width, 3, padding=1), nn.ReLU(),
+        )
+        self.bottleneck = nn.Sequential(
+            nn.Conv2d(width, width * 2, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(width * 2, width * 2, 3, padding=1), nn.ReLU(),
+        )
+        self.dec1 = nn.Sequential(
+            nn.Conv2d(width * 3, width, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(width, 3, 3, padding=1),
+        )
+        # 초기 잔차를 0으로 두어 학습 시작 시 입력 PSNR에서 안정적으로 출발
+        nn.init.zeros_(self.dec1[-1].weight)
+        nn.init.zeros_(self.dec1[-1].bias)
+
+    def forward(
+        self, noisy_hdr: torch.Tensor, albedo: torch.Tensor,
+        normal: torch.Tensor, depth: torch.Tensor
+    ) -> torch.Tensor:
+        denom = torch.where(albedo > 0.05, albedo, torch.ones_like(albedo))
+        demod = noisy_hdr / denom
+        e1 = self.enc1(torch.cat([demod, normal, depth], dim=1))
+        low = self.bottleneck(F.avg_pool2d(e1, kernel_size=2, stride=2))
+        up = F.interpolate(
+            low, size=e1.shape[-2:], mode="bilinear", align_corners=False
+        )
+        # U-Net 스킵 연결(up + e1)과 입력 잔차 연결 결합 후 선형 HDR 유지
+        residual = self.dec1(torch.cat([up, e1], dim=1))
+        clean_illum = torch.clamp(demod + residual, min=0.0)
+        return torch.clamp(clean_illum * denom, min=0.0)
+
+if __name__ == "__main__":
+    torch.manual_seed(4)
+    model = GBufferUNetDenoiser(width=24)
+    opt = torch.optim.Adam(model.parameters(), lr=2e-3)
+    b, h, w = 4, 64, 64
+    half_x = torch.arange(w).view(1, 1, 1, w) < 32
+    alb = torch.where(half_x, 0.8, 0.3).expand(b, 3, h, w)
+    nrm = torch.zeros(b, 3, h, w)
+    nrm[:, 2] = 1.0
+    dep = torch.where(half_x, 2.0, 5.0).expand(b, 1, h, w)
+    gt_illum = torch.where(dep < 3.0, 1.4, 0.6).expand(b, 3, h, w)
+    gt_hdr = gt_illum * alb
+
+    # 고정 학습 세트와 분리된 검증 노이즈 세트로 PSNR 개선(통상 ~15 dB -> 25+ dB) 확인
+    train_noisy = (gt_hdr + torch.randn_like(gt_hdr) * 0.18).clamp(min=0.0)
+    test_noisy = (gt_hdr + torch.randn_like(gt_hdr) * 0.18).clamp(min=0.0)
+    for _ in range(120):
+        opt.zero_grad()
+        pred = model(train_noisy, alb, nrm, dep)
+        loss = F.mse_loss(pred, gt_hdr)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        denoised = model(test_noisy, alb, nrm, dep)
+        mse_in = float(F.mse_loss(test_noisy, gt_hdr))
+        mse_out = float(F.mse_loss(denoised, gt_hdr))
+        psnr_in = -10.0 * math.log10(max(mse_in, 1e-8))
+        psnr_out = -10.0 * math.log10(max(mse_out, 1e-8))
+    print(
+        f"노이즈 입력 PSNR: {psnr_in:.2f} dB "
+        f"-> U-Net 복원 PSNR: {psnr_out:.2f} dB"
+    )
+----
+
+=== 요약 및 연습문제
+
+**핵심 요약**
+
+* 에일리어싱과 몬테카를로 노이즈는 모두 제한된 샘플에서 출발하며, 방향 편향이 없는 **등방성(Isotropic)** 블루 노이즈와 저불일치 분포가 훌륭한 출발점이 됩니다.
+* 몬테카를로 추정량 latexmath:[\hat{I}_N = \frac{1}{N}\sum_{i=1}^{N}\frac{f(x_i)}{p(x_i)}]의 분산은 latexmath:[\sigma^2/N], 표준 오차는 latexmath:[\sigma/\sqrt{N}]으로 수렴하므로, 실시간 광선 추적은 SVGF의 시공간 EMA 누적(latexmath:[C_t=\alpha c_t + (1-\alpha)C_{t-1}])과 엣지 정지 가중치(latexmath:[w_{p,q}=w_z \cdot w_n \cdot w_l]), 그리고 알베도 역변조·4-탭 깊이 검사·YCoCg 클리핑 같은 불변식이 필수입니다.
+* KPCN은 소프트맥스 정규화 커널 가중합 latexmath:[\hat{c}_p = \sum_{q\in\mathcal{N}(p)} K_{p,q} c_q]로 국소 상수장·값의 범위 보존과 HDR 발산 억제를 보장하며(전역 총 에너지 보존에는 이중 확률 조건 필요), DLSS는 게임별 모델(DLSS 1)에서 범용 시공간 초해상도(DLSS 2), 프레임 생성(DLSS 3), 광선 재구성(DLSS 3.5), 트랜스포머 다중 프레임 생성(DLSS 4), 초기 제품화된 생성형 렌더링(DLSS 5)으로 진화해 왔습니다.
+
+**연습문제**
+
+* **(샘플 분포와 용어)** 단위 정사각형에 16개의 샘플을 배치할 때, latexmath:[4\times 4] 균일 격자와 latexmath:[4\times 4] 지터 격자가 대각선 경계선과 무아레 패턴에서 어떤 차이를 보이는지 설명하고, 블루 노이즈가 왜 “등방성(Isotropic)”이라 불리는지 정리해 봅시다.
+* **(시공간 불변식과 분산)** 식~\eqref{eq:ch4_ema_var}을 이용해 에서 ``alpha``를 latexmath:[0.1]에서 latexmath:[0.5]로 바꾸었을 때 정상 상태 분산 감소 비율과 반응성 트레이드오프를 정량적으로 계산해 보고, 알베도 역변조와 깊이 가림 해제 리셋이 각각 어떤 아티팩트를 막아 주는지 설명해 보세요.
+* **(KPCN vs. 직접 예측)** 에서 ``F.softmax``를 제거하고 비정규화 커널을 그대로 적용하면 HDR 입력에서 어떤 문제가 발생할 수 있는지 식~\eqref{eq:ch4_kpcn_convex}의 볼록 결합 성질과 연결해 분석해 봅시다.
+
+\chapter[뉴럴 프레임 보간]{뉴럴 프레임 보간(Neural Interpolation)}
+
+=== 자가 점검 및 실습 연결
+
+==== 핵심 개념 점검
+
+. 몬테카를로 분산 O(1/N)의 한계, SVGF의 시공간 누적·가림 해제 리셋, 그리고 KPCN의 소프트맥스 커널 가중합이 에너지를 보존하는 이유를 유도해 보십시오.
+. 이 장에서 다룬 핵심 수식이나 알고리즘이 전통 그래픽스 파이프라인의 어떤 병목(메모리·분산·프레임 예산·표현력)을 해결하는지 백지에 한 단락으로 요약해 보십시오.
+
+==== 실습 드릴 및 자동 검증
+
+* 연결 실습: <<lab-01-realtime-ntc-denoising, 실습 1 (NTC & KPCN)>>
+* 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
