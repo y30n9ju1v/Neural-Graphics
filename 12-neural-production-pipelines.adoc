@@ -169,7 +169,7 @@ w_{p,q} &= \frac{\exp(z_{p,q})}{\sum_{r \in \mathcal{N}_K(p)} \exp(z_{p,r})}, \q
 
 [[fig-ch12-kpcn-pipe]]
 .프로덕션 크로스-프레임 KPCN 디노이징 파이프라인: 확산·반사 알베도 역변조, 5프레임 모션 정렬, 소프트맥스 커널·잔차 보정 및 재변조 흐름
-image::fig_ch12_production_kpcn_pipeline.jpg["프로덕션 크로스-프레임 KPCN 디노이징 파이프라인 도해", width=95%]
+image::fig_ch12_production_kpcn_pipeline.svg["프로덕션 크로스-프레임 KPCN 디노이징 파이프라인 도해", width=95%]
 
 [WARNING]
 .주의: 0에 가까운 알베도 나눗셈과 로그 공간 에너지 편향

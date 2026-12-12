@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .warn { font: 700 12px "Noto Sans KR", sans-serif; fill: #b91c1c; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/></marker>
+  </defs>
+  <rect width="960" height="340" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">미분 가능한 렌더링의 가시성 경계 불연속성과 레이놀즈 수송 정리(Reynolds Transport Theorem)</text>
+
+  <!-- Left: Interior vs Boundary -->
+  <rect x="24" y="56" width="430" height="260" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="82" class="sub">(a) 삼각형 이동 ∂θ에 따른 픽셀 적분 영역 변화</text>
+  <rect x="64" y="102" width="340" height="156" rx="4" fill="#ffffff" stroke="#94a3b8"/>
+  <!-- Pixel grid -->
+  <polygon points="120,224 220,118 296,214" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <polygon points="148,224 248,118 324,214" fill="#93c5fd" fill-opacity="0.35" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+  <line x1="256" y1="162" x2="294" y2="162" stroke="#dc2626" stroke-width="2.2" marker-end="url(#ar)"/>
+  <text x="166" y="192" class="code">내부 영역 Ω(θ)</text>
+  <text x="298" y="156" class="warn">경계 이동</text>
+  <text x="298" y="174" class="code">v_n = ∂x/∂θ · n</text>
+  <text x="42" y="282" class="lbl">• 내부(파랑): 셰이딩이 매끄러워 일반 자동 미분 가능</text>
+  <text x="42" y="302" class="warn">• 실루엣 경계(빨강): 전경↔배경 점프 불연속 → 경계 적분 필수!</text>
+
+  <!-- Right: Reynolds Equation Breakdown -->
+  <rect x="474" y="56" width="462" height="260" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="492" y="82" class="sub">(b) 레이놀즈 수송 정리 분해: 내부 항 + 경계 항</text>
+  <rect x="492" y="102" width="426" height="58" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="506" y="128" class="code">∂/∂θ ∫_{Ω(θ)} f(x,θ) dx = ∫_{Ω} (∂f/∂θ) dx + ∫_{∂Ω} f · (v · n) ds</text>
+  <text x="506" y="148" class="lbl">① 내부 미분 항(자동 미분)     +     ② 경계 이동 항(Edge Sampling / Reparam)</text>
+
+  <rect x="492" y="174" width="204" height="124" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="506" y="198" class="sub">① 내부 항 (Interior)</text>
+  <text x="506" y="220" class="lbl">• 재질(알베도·거칠기)</text>
+  <text x="506" y="238" class="lbl">• 조명 세기·방향</text>
+  <text x="506" y="256" class="lbl">• 표면 법선 변화</text>
+  <text x="506" y="280" class="code">→ 표준 AD로 계산</text>
+
+  <rect x="712" y="174" width="206" height="124" rx="6" fill="#fff1f2" stroke="#fca5a5"/>
+  <text x="726" y="198" class="sub">② 경계 항 (Boundary)</text>
+  <text x="726" y="220" class="lbl">• 정점 위치·실루엣 이동</text>
+  <text x="726" y="238" class="lbl">• 그림자 경계 이동</text>
+  <text x="726" y="256" class="lbl">• Edge Sampling / 워핑</text>
+  <text x="726" y="280" class="warn">→ 누락 시 기하 최적화 실패</text>
+</svg>

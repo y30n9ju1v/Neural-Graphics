@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 11.8px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.2px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .ok { font: 700 11.8px "Noto Sans KR", sans-serif; fill: #047857; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="960" height="360" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">오프라인 스튜디오 프로덕션 파이프라인: 온라인 NIS/MIS · 알베도 역변조 KPCN · QC 게이트</text>
+
+  <!-- Stage 1: Online NIS + MIS -->
+  <rect x="24" y="60" width="212" height="196" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="38" y="84" class="sub">1. 온라인 NIS + MIS</text>
+  <text x="38" y="106" class="lbl">좁은 광원·복잡한 간접광에</text>
+  <text x="38" y="124" class="lbl">신경망 제안 분포 q_θ 학습</text>
+  <rect x="38" y="138" width="184" height="54" rx="5" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="48" y="158" class="code">w_i = p_i² / (p₁² + p₂²)</text>
+  <text x="48" y="178" class="lbl">파워 휴리스틱 안전 결합</text>
+  <text x="38" y="218" class="ok">화염 점(Firefly) 원천 차단</text>
+  <text x="38" y="238" class="lbl">동일 spp 대비 분산 대폭↓</text>
+
+  <!-- Stage 2: Albedo Demodulation -->
+  <rect x="260" y="60" width="212" height="196" rx="8" fill="#fefce8" stroke="#eab308"/>
+  <text x="274" y="84" class="sub">2. 알베도 변조 분리</text>
+  <text x="274" y="106" class="lbl">확산/반사 조명과 고주파</text>
+  <text x="274" y="124" class="lbl">텍스처 알베도를 분리</text>
+  <rect x="274" y="138" width="184" height="54" rx="5" fill="#ffffff" stroke="#fde047"/>
+  <text x="284" y="158" class="code">C = A_d⊙I_d + A_s⊙I_s</text>
+  <text x="284" y="178" class="code">I_d = C_d / (A_d + ε)</text>
+  <text x="274" y="218" class="lbl">텍스처 경계가 디노이징 중</text>
+  <text x="274" y="238" class="lbl">뭉개지는 현상 방지</text>
+
+  <!-- Stage 3: Spatiotemporal KPCN -->
+  <rect x="496" y="60" width="212" height="196" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="510" y="84" class="sub">3. 시공간 KPCN 디노이징</text>
+  <text x="510" y="106" class="lbl">확산·반사 브랜치 분리 예측</text>
+  <text x="510" y="124" class="lbl">+ G-버퍼(법선·깊이·분산)</text>
+  <rect x="510" y="138" width="184" height="54" rx="5" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="520" y="158" class="code">∑ w_k = 1 (에너지 보존)</text>
+  <text x="520" y="178" class="lbl">재변조: A_d⊙Î_d + A_s⊙Î_s</text>
+  <text x="510" y="218" class="ok">시간적 플리커(Flicker) 억제</text>
+  <text x="510" y="238" class="lbl">RenderMan · Hyperion 표준</text>
+
+  <!-- Stage 4: Production QC Gate -->
+  <rect x="732" y="60" width="204" height="196" rx="8" fill="#f8fafc" stroke="#64748b"/>
+  <text x="746" y="84" class="sub">4. 스튜디오 QC 게이트</text>
+  <text x="746" y="106" class="lbl">최종 컷 납품 전 자동 검증</text>
+  <rect x="746" y="124" width="176" height="84" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="756" y="146" class="code">• HDR FLIP / LPIPS</text>
+  <text x="756" y="166" class="code">• 5-Frame Temporal</text>
+  <text x="756" y="186" class="code">• 에너지 보존 오차</text>
+  <text x="746" y="234" class="ok">→ 극장용 EXR 최종 출력</text>
+
+  <line x1="236" y1="158" x2="258" y2="158" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="472" y1="158" x2="494" y2="158" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="708" y1="158" x2="730" y2="158" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="24" y="276" width="912" height="60" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="300" class="sub">프로덕션 핵심 원칙:</text>
+  <text x="176" y="300" class="lbl">영화·VFX 파이프라인은 단일 프레임 PSNR보다 “시간적 일관성(플리커 없음)”, “선형 HDR 에너지 보존”, 그리고</text>
+  <text x="42" y="320" class="lbl">“MIS 안전장치를 통한 무편향(unbiased) 수렴 보장”을 최우선 요건으로 삼습니다.</text>
+</svg>

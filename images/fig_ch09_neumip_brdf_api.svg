@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="370" height="582" rx="12" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <rect x="42" y="18" width="310" height="36" rx="8" fill="#1b365d"/>
+  <text x="197.0" y="42" text-anchor="middle" class="pill-text">입력 1: 다중 해상도 잠재 피라미드</text>
+  <rect x="64" y="95" width="290" height="58" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <text x="209" y="129" text-anchor="middle" class="box-title">LOD 0 잠재 특징 그리드 (고해상도)</text>
+  <rect x="94" y="168" width="230" height="50" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <text x="209" y="198" text-anchor="middle" class="box-title">LOD 1 잠재 특징 그리드</text>
+  <rect x="124" y="232" width="170" height="44" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <text x="209" y="259" text-anchor="middle" class="box-sub">LOD 2 (원거리)</text>
+  <text x="209" y="308" text-anchor="middle" class="label">(uv, 연속 lod)로 쌍선형 보간 조회 → z(u, ℓ)</text>
+  <rect x="52" y="340" width="314" height="252" rx="10" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <rect x="68" y="324" width="240" height="32" rx="7" fill="#117a70"/>
+  <text x="188" y="345" text-anchor="middle" class="badge-text">입력 2: 4D 접선 투영 (wi_xy, wo_xy)</text>
+  <path d="M 110,470 A 98,98 0 0 1 306,470" fill="#e6f5f3" stroke="#117a70" stroke-width="2.5"/>
+  <ellipse cx="208" cy="470" rx="98" ry="20" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <line x1="208" y1="470" x2="208" y2="378" stroke="#1b365d" stroke-width="2.5" marker-end="url(#arr-navy)"/>
+  <line x1="208" y1="470" x2="145" y2="405" stroke="#c27d16" stroke-width="3" marker-end="url(#arr-gold)"/>
+  <line x1="208" y1="470" x2="275" y2="412" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <text x="218" y="388" class="label">법선 n</text>
+  <text x="128" y="405" class="gold-text">ωᵢ</text>
+  <text x="282" y="412" class="box-title" fill="#117a70">ωₒ</text>
+  <rect x="84" y="535" width="250" height="34" rx="17" fill="#c27d16"/>
+  <text x="209.0" y="557.0" text-anchor="middle" class="badge-text">단위 원판 클램핑 (clamp_unit_disk)</text>
+  <line x1="396" y1="220" x2="452" y2="295" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <line x1="396" y1="455" x2="452" y2="365" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="458" y="36" width="718" height="582" rx="12" fill="#e6f5f3" stroke="#117a70" stroke-width="2" stroke-dasharray="8,5"/>
+  <rect x="476" y="18" width="490" height="36" rx="8" fill="#117a70"/>
+  <text x="721.0" y="42" text-anchor="middle" class="pill-text">표준 BRDF API 호환 뉴럴 머티리얼 (NeuMIP 아키텍처)</text>
+  <rect x="482" y="265" width="190" height="145" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M490,265 H664 Q672,265 672,273 V299 H482 V273 Q482,265 490,265 Z" fill="#1b365d"/>
+  <text x="577.0" y="288" text-anchor="middle" class="box-title-w">특징 결합 벡터</text>
+  <text x="577.0" y="323" text-anchor="middle" class="box-sub">[ wi_xy, wo_xy,</text>
+  <text x="577.0" y="344" text-anchor="middle" class="box-sub">  z(u, ℓ), lod ]</text>
+  <text x="577.0" y="365" text-anchor="middle" class="box-sub">총 10~16차원 입력</text>
+  <path d="M 674,315 H 715 V 205 H 742" fill="none" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <path d="M 674,365 H 715 V 470 H 742" fill="none" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="748" y="95" width="404" height="220" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M756,95 H1144 Q1152,95 1152,103 V129 H748 V103 Q748,95 756,95 Z" fill="#117a70"/>
+  <text x="950.0" y="118" text-anchor="middle" class="box-title-w">① evalBRDF(wi, wo, uv, lod)</text>
+  <text x="950.0" y="153" text-anchor="middle" class="box-sub">초소형 3층 MLP 디코더 (32→32→3, ~3KB FP16)</text>
+  <text x="950.0" y="174" text-anchor="middle" class="box-sub">Softplus 비음수 출력 + 대칭화(상반성) · 반구 에너지 점검</text>
+  <text x="950.0" y="195" text-anchor="middle" class="box-sub">픽셀 풋프린트 조건부 사전 필터링으로 반짝임 억제</text>
+  <text x="950.0" y="216" text-anchor="middle" class="box-sub">→ 출력: RGB 반사율 f̂_r(ωᵢ, ωₒ; u, ℓ)</text>
+  <rect x="748" y="355" width="404" height="225" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M756,355 H1144 Q1152,355 1152,363 V389 H748 V363 Q748,355 756,355 Z" fill="#1b365d"/>
+  <text x="950.0" y="378" text-anchor="middle" class="box-title-w">② sampleBRDF(wo, uv, lod, u)</text>
+  <text x="950.0" y="413" text-anchor="middle" class="box-sub">보조 PDF 헤드: 코사인 확산 + M개 GGX 로브 혼합</text>
+  <text x="950.0" y="434" text-anchor="middle" class="box-sub">해석적 역변환 샘플링으로 다음 광선 ωᵢ 추출</text>
+  <text x="950.0" y="455" text-anchor="middle" class="box-sub">광원 샘플링 p_light와 MIS 밸런스 휴리스틱 결합</text>
+  <text x="950.0" y="476" text-anchor="middle" class="box-sub">→ 출력: 샘플 방향 ωᵢ 및 확률 밀도 p_BRDF</text>
+</svg>

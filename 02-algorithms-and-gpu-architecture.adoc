@@ -181,7 +181,7 @@ latexmath:[N]개의 토큰이 서로를 모두 쳐다보는 latexmath:[QK^T] 행
 
 [[fig-02-1]]
 .뉴럴 그래픽스에서 활용되는 핵심 신경망 아키텍처(소형 MLP, CNN, 오토인코더·U-Net, Transformer)의 구조와 latexmath:[200\times 200] 이미지 가중치 폭발 경고 비교.
-image::fig_neural_architectures_map.jpg["뉴럴 그래픽스 핵심 신경망 아키텍처(MLP·CNN·U-Net·Transformer) 지도", width=90%]
+image::fig_ng_ch02_neural_architectures_map.svg["뉴럴 그래픽스 핵심 신경망 아키텍처(MLP·CNN·U-Net·Transformer) 지도", width=95%]
 
 잠재 공간으로 데이터를 압축했다가 복원하는 오토인코더가 실제로 학습되면서 오차를 얼마나 줄이는지 <<lst-02-2>>에서 확인해 봅시다. 중정의 벽돌과 벨벳 재질을 흉내 낸 latexmath:[8\times 8] 4채널 패치(256차원)를 16차원 잠재 벡터로 latexmath:[16\times] 압축한 뒤, 학습 전과 학습 후의 복원 MSE 및 PSNR 변화를 비교합니다.
 
@@ -306,7 +306,7 @@ GPU는 이 수백 사이클의 메모리 대기 시간을 어떻게 견딜까요
 
 [[fig-02-2]]
 .GPU의 스레드 실행 모델, 레지스터에서 VRAM으로 이어지는 메모리 계층과 워프 지연 은닉, 그리고 전용 ML 가속기의 역할 비교.
-image::fig_gpu_memory_hierarchy_and_ml_accel.jpg["GPU 스레드 실행 모델, 메모리 계층 및 전용 ML 가속기 구조", width=90%]
+image::fig_ng_ch02_gpu_memory_hierarchy.svg["GPU 스레드 실행 모델, 메모리 계층 및 전용 ML 가속기 구조", width=95%]
 
 ==== ML 가속기, 수치 정밀도와 양자화, 그리고 배포 수명 주기
 

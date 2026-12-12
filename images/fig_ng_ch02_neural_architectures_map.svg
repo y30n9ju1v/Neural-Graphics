@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 11.8px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.2px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .warn { font: 700 11.8px "Noto Sans KR", sans-serif; fill: #b91c1c; }
+    </style>
+  </defs>
+
+  <rect width="960" height="370" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">뉴럴 그래픽스 핵심 신경망 아키텍처 지도 (소형 MLP · CNN/U-Net · Transformer)</text>
+
+  <!-- 1. Tiny Coordinate MLP -->
+  <rect x="24" y="56" width="218" height="224" rx="8" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="38" y="82" class="sub">1. 좌표 기반 소형 MLP</text>
+  <text x="38" y="102" class="code">(x, y, z, d) → γ → MLP</text>
+  <rect x="44" y="118" width="178" height="58" rx="5" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="54" y="138" class="lbl">• 너비 32–128, 깊이 2–8층</text>
+  <text x="54" y="158" class="lbl">• 푸리에 인코딩·해시 그리드</text>
+  <text x="38" y="198" class="sub">주요 활용:</text>
+  <text x="38" y="218" class="lbl">NTC, NRC, NeRF, 뉴럴 BRDF</text>
+  <text x="38" y="242" class="lbl">장점: 임의 좌표 연속 조회</text>
+  <text x="38" y="262" class="lbl">주의: 2D 픽셀 전체 직접 입력 불가</text>
+
+  <!-- 2. CNN / ResNet -->
+  <rect x="256" y="56" width="218" height="224" rx="8" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="270" y="82" class="sub">2. CNN / 잔차망(ResNet)</text>
+  <text x="270" y="102" class="code">Conv2d(3×3) + Skip</text>
+  <rect x="276" y="118" width="178" height="58" rx="5" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="286" y="138" class="lbl">• 공간 가중치 공유(이동 등변)</text>
+  <text x="286" y="158" class="lbl">• 국소 엣지·노이즈 패턴 포착</text>
+  <text x="270" y="198" class="sub">주요 활용:</text>
+  <text x="270" y="218" class="lbl">KPCN 커널 예측, 옵티컬 플로우</text>
+  <text x="270" y="242" class="lbl">장점: 해상도 무관 · GPU 친화적</text>
+  <text x="270" y="262" class="lbl">주의: 수용 영역(receptive field) 제한</text>
+
+  <!-- 3. Autoencoder / U-Net -->
+  <rect x="488" y="56" width="218" height="224" rx="8" fill="#fefce8" stroke="#eab308"/>
+  <text x="502" y="82" class="sub">3. 오토인코더 / U-Net</text>
+  <text x="502" y="102" class="code">Down → Bottleneck → Up</text>
+  <rect x="508" y="118" width="178" height="58" rx="5" fill="#ffffff" stroke="#fde047"/>
+  <text x="518" y="138" class="lbl">• 다중 스케일 문맥 통합</text>
+  <text x="518" y="158" class="lbl">• 스킵 연결로 고주파 경계 보존</text>
+  <text x="502" y="198" class="sub">주요 활용:</text>
+  <text x="502" y="218" class="lbl">G-버퍼 디노이징, DLSS, VFI</text>
+  <text x="502" y="242" class="lbl">장점: 전역 노이즈 + 세밀한 경계</text>
+  <text x="502" y="262" class="lbl">주의: 고해상도 피처맵 VRAM 부담</text>
+
+  <!-- 4. Transformer -->
+  <rect x="720" y="56" width="216" height="224" rx="8" fill="#f5f3ff" stroke="#8b5cf6"/>
+  <text x="734" y="82" class="sub">4. Transformer (Attention)</text>
+  <text x="734" y="102" class="code">softmax(QKᵀ/√d) V</text>
+  <rect x="740" y="118" width="176" height="58" rx="5" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="750" y="138" class="lbl">• 장거리 전역 상관관계 모델링</text>
+  <text x="750" y="158" class="lbl">• 패치·관절·시점 토큰 통합</text>
+  <text x="734" y="198" class="sub">주요 활용:</text>
+  <text x="734" y="218" class="lbl">VRT 프레임 보간, 모션·게임 AI</text>
+  <text x="734" y="242" class="lbl">장점: 유연한 전역 문맥 추론</text>
+  <text x="734" y="262" class="lbl">주의: O(N²) 비용 → 윈도우 어텐션</text>
+
+  <!-- Bottom warning bar: Weight explosion -->
+  <rect x="24" y="298" width="912" height="52" rx="6" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="40" y="320" class="warn">왜 200×200 RGB 이미지를 일반 완전연결 MLP에 직접 넣으면 안 될까?</text>
+  <text x="40" y="340" class="lbl">입력 차원 = 200 × 200 × 3 = 120,000 → 동일 크기 은닉층 1개만 두어도 가중치 144억 개(FP32 약 57.6 GB)로 폭발합니다. 그래서 그래픽스는 좌표 MLP(픽셀 독립) 또는 CNN/U-Net(가중치 공유)을 사용합니다.</text>
+</svg>

@@ -176,7 +176,7 @@ if __name__ == "__main__":
 
 [[fig-03-1]]
 .고전 latexmath:[4\times 4] 블록 압축(S3TC)과 양자화된 잠재 특징 그리드·소형 MLP 디코더 기반의 랜덤 액세스 뉴럴 텍스처 압축(NTC) 구조 비교.
-image::fig_classic_vs_neural_texture_compression.jpg["고전 블록 텍스처 압축(S3TC)과 뉴럴 텍스처 압축(NTC) 구조 비교", width=90%]
+image::fig_ng_ch03_classic_vs_ntc.svg["고전 블록 텍스처 압축(S3TC)과 뉴럴 텍스처 압축(NTC) 구조 비교", width=95%]
 
 NTC가 실제로 높은 화질과 실시간 속도를 동시에 달성하는 데에는 네 가지 핵심 엔지니어링 비결이 숨어 있습니다.
 

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="540" height="582" rx="12" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <rect x="42" y="18" width="310" height="36" rx="8" fill="#1b365d"/>
+  <text x="197.0" y="42" text-anchor="middle" class="pill-text">PPO 클리핑 목적함수 L_CLIP(θ)</text>
+  <rect x="48" y="82" width="492" height="240" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="294" y="108" text-anchor="middle" class="box-title" fill="#117a70">이점 Âₜ &gt; 0 (좋은 행동: 확률 과도 증가 차단)</text>
+  <line x1="90" y1="286" x2="505" y2="286" stroke="#1b365d" stroke-width="2"/>
+  <line x1="90" y1="286" x2="90" y2="124" stroke="#1b365d" stroke-width="2"/>
+  <line x1="215" y1="128" x2="215" y2="286" stroke="#94a3b8" stroke-dasharray="5,4"/>
+  <line x1="295" y1="128" x2="295" y2="286" stroke="#94a3b8" stroke-dasharray="5,4"/>
+  <line x1="375" y1="128" x2="375" y2="286" stroke="#c27d16" stroke-width="2" stroke-dasharray="5,4"/>
+  <polyline points="110,272 375,162 490,162" fill="none" stroke="#117a70" stroke-width="4.5"/>
+  <circle cx="375" cy="162" r="6" fill="#c27d16"/>
+  <text x="435" y="150" text-anchor="middle" class="gold-text">클리핑 (기울기 = 0)</text>
+  <text x="215" y="306" text-anchor="middle" class="label">1−ε</text>
+  <text x="295" y="306" text-anchor="middle" class="label">1.0</text>
+  <text x="375" y="306" text-anchor="middle" class="gold-text">1+ε</text>
+  <rect x="48" y="344" width="492" height="250" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="294" y="370" text-anchor="middle" class="box-title" fill="#c27d16">이점 Âₜ &lt; 0 (나쁜 행동: 확률 과도 감소 차단)</text>
+  <line x1="90" y1="548" x2="505" y2="548" stroke="#1b365d" stroke-width="2"/>
+  <line x1="90" y1="548" x2="90" y2="386" stroke="#1b365d" stroke-width="2"/>
+  <line x1="215" y1="390" x2="215" y2="548" stroke="#c27d16" stroke-width="2" stroke-dasharray="5,4"/>
+  <line x1="295" y1="390" x2="295" y2="548" stroke="#94a3b8" stroke-dasharray="5,4"/>
+  <line x1="375" y1="390" x2="375" y2="548" stroke="#94a3b8" stroke-dasharray="5,4"/>
+  <polyline points="110,432 215,432 480,536" fill="none" stroke="#c27d16" stroke-width="4.5"/>
+  <circle cx="215" cy="432" r="6" fill="#1b365d"/>
+  <text x="162" y="418" text-anchor="middle" class="box-title">클리핑 (기울기 = 0)</text>
+  <text x="215" y="568" text-anchor="middle" class="gold-text">1−ε</text>
+  <text x="295" y="568" text-anchor="middle" class="label">1.0</text>
+  <text x="375" y="568" text-anchor="middle" class="label">1+ε</text>
+  <text x="485" y="582" text-anchor="end" class="label">확률 비율 rₜ(θ)</text>
+  <rect x="588" y="36" width="588" height="582" rx="12" fill="#e6f5f3" stroke="#117a70" stroke-width="2" stroke-dasharray="8,5"/>
+  <rect x="606" y="18" width="480" height="36" rx="8" fill="#117a70"/>
+  <text x="846.0" y="42" text-anchor="middle" class="pill-text">16.67ms 게임 루프 &amp; VLM 2계층 비동기 분리 아키텍처</text>
+  <rect x="618" y="86" width="528" height="178" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M626,86 H1138 Q1146,86 1146,94 V120 H618 V94 Q618,86 626,86 Z" fill="#117a70"/>
+  <text x="882.0" y="109" text-anchor="middle" class="box-title-w">고속 반응 계층 (Fast Reactive Loop · 60Hz / &lt; 1ms)</text>
+  <text x="882.0" y="144" text-anchor="middle" class="box-sub">메인 게임 스레드에서 매 프레임 실행 (16.67ms 예산 보장)</text>
+  <text x="882.0" y="165" text-anchor="middle" class="box-sub">반응형 행동 트리(BT): 체력 급감 시 Status.RUNNING 즉각 선점</text>
+  <text x="882.0" y="186" text-anchor="middle" class="box-sub">버퍼 고갈 시 안전 기본 행동 폴백 → 10장 IK/포징 레이어 출력</text>
+  <line x1="882" y1="316" x2="882" y2="270" stroke="#c27d16" stroke-width="3.5" marker-end="url(#arr-gold)"/>
+  <rect x="658" y="318" width="448" height="72" rx="10" fill="#fef7e8" stroke="#c27d16" stroke-width="2.5"/>
+  <text x="882" y="348" text-anchor="middle" class="gold-text">락-프리 더블 버퍼 (Lock-Free Double Buffer)</text>
+  <text x="882" y="372" text-anchor="middle" class="box-sub">액션 청크 aₜ:ₜ₊ₖ₋₁ 원자적 교체 (K ≥ ⌈T_p99 / 16.67ms⌉)</text>
+  <line x1="882" y1="432" x2="882" y2="394" stroke="#1b365d" stroke-width="3.5" marker-end="url(#arr-navy)"/>
+  <rect x="618" y="436" width="528" height="158" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M626,436 H1138 Q1146,436 1146,444 V470 H618 V444 Q618,436 626,436 Z" fill="#1b365d"/>
+  <text x="882.0" y="459" text-anchor="middle" class="box-title-w">저속 숙고 계층 (Slow Deliberative Loop · 5~15Hz)</text>
+  <text x="882.0" y="494" text-anchor="middle" class="box-sub">비동기 스레드 · 별도 GPU 워커 (60Hz 루프 차단 없음)</text>
+  <text x="882.0" y="515" text-anchor="middle" class="box-sub">입력: 다운샘플링 RGB 프레임 + 자연어 지시</text>
+  <text x="882.0" y="536" text-anchor="middle" class="box-sub">SIMA / VLM 정책 추론 → 미래 K스텝 액션 청크 생성</text>
+</svg>

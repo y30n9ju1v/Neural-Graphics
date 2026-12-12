@@ -28,7 +28,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 [[fig-01-1]]
 .전통 3D 그래픽스 파이프라인의 각 단계와 뉴럴 그래픽스 기술이 개입하는 병목 지점의 전체 지도
-image::fig_traditional_vs_neural_pipeline.jpg["전통 3D 그래픽스 파이프라인과 뉴럴 그래픽스 개입 지점 비교", width=90%]
+image::fig_ng_ch01_traditional_vs_neural_pipeline.svg["전통 3D 그래픽스 파이프라인과 뉴럴 그래픽스 개입 지점 비교", width=95%]
 
 === 전통 그래픽스 vs. 뉴럴 그래픽스 한눈에 비교하기
 

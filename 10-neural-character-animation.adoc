@@ -193,7 +193,7 @@ J(\boldsymbol{\theta}) = \frac{\partial \mathbf{p}_e(\boldsymbol{\theta})}{\part
 
 [[fig-ch10-ik-dls]]
 .2관절 평면 팔 IK의 다중 해(Elbow-Down vs. Elbow-Up)·특이점(latexmath:[\theta_2 = 0])과 의사역행렬(latexmath:[1/\sigma]) 대비 DLS(latexmath:[\sigma/(\sigma^2+\lambda^2)]) 특이값 감쇠 곡선 비교
-image::fig_ch10_ik_dls_damping.jpg["2관절 팔 IK 다중 해·특이점 및 DLS 특이값 감쇠 곡선 비교", width=95%]
+image::fig_ch10_ik_dls_damping.svg["2관절 팔 IK 다중 해·특이점 및 DLS 특이값 감쇠 곡선 비교", width=95%]
 
 여기에 여유 자유도(latexmath:[m > d])의 영공간(Null Space)을 활용하면, 끝단 도달을 방해하지 않으면서 캐릭터가 자연스러운 기본 자세 latexmath:[\boldsymbol{\theta}_{\text{rest}}]에 머물도록 유도하는 **영공간 투영(Null-Space Projection)**을 결합할 수 있습니다. DLS 연산자를 latexmath:[J_{\lambda}^{\#} = J^T (J J^T + \lambda^2 I_d)^{-1}]로 표기하면 다음과 같습니다.
 [stem]

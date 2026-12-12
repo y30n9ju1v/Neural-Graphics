@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .pill { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #ffffff; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+  </defs>
+  <rect width="960" height="390" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">Slang 단일 소스 자동 미분 학습 → Cooperative Vectors · SER 실시간 뉴럴 셰이딩 (16.67 ms 예산)</text>
+  <rect x="24" y="56" width="912" height="126" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <rect x="38" y="68" width="150" height="24" rx="12" fill="#2563eb"/>
+  <text x="52" y="84" class="pill">1단계: 오프라인 학습</text>
+  <rect x="40" y="104" width="190" height="62" rx="6" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="54" y="126" class="sub">Slang 단일 셰이더 소스</text>
+  <text x="54" y="148" class="code">[Differentiable] evalMLP()</text>
+  <rect x="280" y="104" width="210" height="62" rx="6" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="294" y="126" class="sub">Slang 컴파일러 자동 미분</text>
+  <text x="294" y="148" class="code">bwd_diff(evalMLP) 자동 생성</text>
+  <rect x="540" y="104" width="180" height="62" rx="6" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="554" y="126" class="sub">PyTorch 연동 (slangpy)</text>
+  <text x="554" y="148" class="lbl">Adam + QAT(FP16/INT8)</text>
+  <rect x="768" y="104" width="150" height="62" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="782" y="126" class="sub">압축 가중치 버퍼</text>
+  <text x="782" y="148" class="code">weights_fp16.bin</text>
+  <line x1="230" y1="135" x2="278" y2="135" stroke="#2563eb" stroke-width="2" marker-end="url(#ab)"/>
+  <line x1="490" y1="135" x2="538" y2="135" stroke="#2563eb" stroke-width="2" marker-end="url(#ab)"/>
+  <line x1="720" y1="135" x2="766" y2="135" stroke="#2563eb" stroke-width="2" marker-end="url(#ab)"/>
+  <line x1="843" y1="166" x2="843" y2="206" stroke="#475569" stroke-width="2.2" marker-end="url(#a)"/>
+  <rect x="24" y="208" width="912" height="158" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="38" y="220" width="248" height="24" rx="12" fill="#0f766e"/>
+  <text x="52" y="236" class="pill">2단계: 실시간 GPU 셰이딩 (60 FPS = 16.67 ms)</text>
+  <rect x="40" y="260" width="185" height="86" rx="6" fill="#ffffff" stroke="#64748b"/>
+  <text x="54" y="284" class="sub">광선 적중 &amp; G-버퍼</text>
+  <text x="54" y="306" class="lbl">서로 다른 재질·방향의</text>
+  <text x="54" y="324" class="lbl">비정렬 워프(Divergent)</text>
+  <rect x="268" y="260" width="200" height="86" rx="6" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5"/>
+  <text x="282" y="284" class="sub">SER (Execution Reordering)</text>
+  <text x="282" y="306" class="lbl">동일 뉴럴 재질 ID별로</text>
+  <text x="282" y="324" class="lbl">스레드 재정렬 → 워프 효율↑</text>
+  <rect x="512" y="260" width="222" height="86" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+  <text x="526" y="284" class="sub">Cooperative Vectors (Tensor)</text>
+  <text x="526" y="306" class="code">CoopVecMatMulAdd(x, W, b)</text>
+  <text x="526" y="326" class="lbl">레지스터·L1 캐시 내 초소형 MLP</text>
+  <rect x="776" y="260" width="142" height="86" rx="6" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="790" y="284" class="sub">최종 픽셀 출력</text>
+  <text x="790" y="306" class="lbl">SPIR-V / DXIL /</text>
+  <text x="790" y="324" class="lbl">Metal 크로스 배포</text>
+  <line x1="225" y1="303" x2="266" y2="303" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="468" y1="303" x2="510" y2="303" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+  <line x1="734" y1="303" x2="774" y2="303" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+</svg>

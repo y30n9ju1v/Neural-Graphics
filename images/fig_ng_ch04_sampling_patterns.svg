@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 11.5px "Noto Sans KR", sans-serif; fill: #334155; }
+      .ok { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #047857; }
+      .warn { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #b91c1c; }
+    </style>
+  </defs>
+
+  <rect width="960" height="320" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">픽셀 내 4가지 샘플링 전략 비교: 균일 격자 · 완전 랜덤 · 지터 격자 · 블루 노이즈</text>
+
+  <!-- 1. Uniform -->
+  <rect x="24" y="56" width="216" height="240" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="80" class="sub">1. 균일 격자 (Uniform)</text>
+  <rect x="64" y="94" width="136" height="136" fill="#ffffff" stroke="#94a3b8"/>
+  <g stroke="#e2e8f0" stroke-width="1">
+    <line x1="98" y1="94" x2="98" y2="230"/><line x1="132" y1="94" x2="132" y2="230"/><line x1="166" y1="94" x2="166" y2="230"/>
+    <line x1="64" y1="128" x2="200" y2="128"/><line x1="64" y1="162" x2="200" y2="162"/><line x1="64" y1="196" x2="200" y2="196"/>
+  </g>
+  <g fill="#475569">
+    <circle cx="81" cy="111" r="3.8"/><circle cx="115" cy="111" r="3.8"/><circle cx="149" cy="111" r="3.8"/><circle cx="183" cy="111" r="3.8"/>
+    <circle cx="81" cy="145" r="3.8"/><circle cx="115" cy="145" r="3.8"/><circle cx="149" cy="145" r="3.8"/><circle cx="183" cy="145" r="3.8"/>
+    <circle cx="81" cy="179" r="3.8"/><circle cx="115" cy="179" r="3.8"/><circle cx="149" cy="179" r="3.8"/><circle cx="183" cy="179" r="3.8"/>
+    <circle cx="81" cy="213" r="3.8"/><circle cx="115" cy="213" r="3.8"/><circle cx="149" cy="213" r="3.8"/><circle cx="183" cy="213" r="3.8"/>
+  </g>
+  <text x="42" y="256" class="warn">주기적 에일리어싱(모아레)</text>
+  <text x="42" y="276" class="lbl">대각선 경계에서 계단 현상 심함</text>
+
+  <!-- 2. Random -->
+  <rect x="256" y="56" width="216" height="240" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="274" y="80" class="sub">2. 완전 랜덤 (White Noise)</text>
+  <rect x="296" y="94" width="136" height="136" fill="#ffffff" stroke="#94a3b8"/>
+  <g fill="#dc2626">
+    <circle cx="312" cy="108" r="3.8"/><circle cx="318" cy="116" r="3.8"/><circle cx="326" cy="112" r="3.8"/><circle cx="408" cy="118" r="3.8"/>
+    <circle cx="348" cy="134" r="3.8"/><circle cx="355" cy="142" r="3.8"/><circle cx="412" cy="156" r="3.8"/><circle cx="418" cy="162" r="3.8"/>
+    <circle cx="308" cy="186" r="3.8"/><circle cx="372" cy="194" r="3.8"/><circle cx="378" cy="188" r="3.8"/><circle cx="384" cy="202" r="3.8"/>
+    <circle cx="316" cy="216" r="3.8"/><circle cx="324" cy="220" r="3.8"/><circle cx="404" cy="214" r="3.8"/><circle cx="360" cy="168" r="3.8"/>
+  </g>
+  <text x="274" y="256" class="warn">군집(Clumping) · 공백 발생</text>
+  <text x="274" y="276" class="lbl">에일리어싱은 줄지만 분산 큼</text>
+
+  <!-- 3. Jittered / Stratified -->
+  <rect x="488" y="56" width="216" height="240" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="506" y="80" class="sub">3. 지터 격자 (Stratified)</text>
+  <rect x="528" y="94" width="136" height="136" fill="#ffffff" stroke="#3b82f6"/>
+  <g stroke="#dbeafe" stroke-width="1">
+    <line x1="562" y1="94" x2="562" y2="230"/><line x1="596" y1="94" x2="596" y2="230"/><line x1="630" y1="94" x2="630" y2="230"/>
+    <line x1="528" y1="128" x2="664" y2="128"/><line x1="528" y1="162" x2="664" y2="162"/><line x1="528" y1="196" x2="664" y2="196"/>
+  </g>
+  <g fill="#2563eb">
+    <circle cx="540" cy="108" r="3.8"/><circle cx="584" cy="116" r="3.8"/><circle cx="608" cy="104" r="3.8"/><circle cx="652" cy="118" r="3.8"/>
+    <circle cx="552" cy="146" r="3.8"/><circle cx="572" cy="138" r="3.8"/><circle cx="620" cy="152" r="3.8"/><circle cx="642" cy="140" r="3.8"/>
+    <circle cx="538" cy="176" r="3.8"/><circle cx="586" cy="184" r="3.8"/><circle cx="606" cy="172" r="3.8"/><circle cx="654" cy="188" r="3.8"/>
+    <circle cx="550" cy="214" r="3.8"/><circle cx="576" cy="206" r="3.8"/><circle cx="618" cy="220" r="3.8"/><circle cx="640" cy="210" r="3.8"/>
+  </g>
+  <text x="506" y="256" style="font:700 11.5px 'Noto Sans KR',sans-serif;fill:#1d4ed8">층화 분산 감소 + 비주기성</text>
+  <text x="506" y="276" class="lbl">각 셀당 1개 보장으로 균등 커버</text>
+
+  <!-- 4. Blue Noise -->
+  <rect x="720" y="56" width="216" height="240" rx="8" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="738" y="80" class="sub">4. 블루 노이즈 (Blue Noise)</text>
+  <rect x="760" y="94" width="136" height="136" fill="#ffffff" stroke="#059669"/>
+  <g fill="#059669">
+    <circle cx="778" cy="110" r="3.8"/><circle cx="814" cy="106" r="3.8"/><circle cx="848" cy="114" r="3.8"/><circle cx="882" cy="108" r="3.8"/>
+    <circle cx="792" cy="142" r="3.8"/><circle cx="828" cy="138" r="3.8"/><circle cx="864" cy="146" r="3.8"/><circle cx="774" cy="172" r="3.8"/>
+    <circle cx="810" cy="174" r="3.8"/><circle cx="846" cy="170" r="3.8"/><circle cx="882" cy="176" r="3.8"/><circle cx="790" cy="208" r="3.8"/>
+    <circle cx="826" cy="212" r="3.8"/><circle cx="860" cy="206" r="3.8"/><circle cx="884" cy="218" r="3.8"/><circle cx="772" cy="216" r="3.8"/>
+  </g>
+  <text x="738" y="256" class="ok">최소 거리 보장 · 고주파 분산</text>
+  <text x="738" y="276" class="lbl">디노이저가 가장 쉽게 제거 가능</text>
+</svg>

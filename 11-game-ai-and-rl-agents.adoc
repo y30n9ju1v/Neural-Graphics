@@ -394,7 +394,7 @@ L^{\text{PPO}}(\theta, \phi) = -L^{\text{CLIP}}(\theta) + c_1 \mathbb{E}_t\Big[\
 
 [[fig-ch11-ppo-async]]
 .PPO 클리핑 목적함수(latexmath:[L^{\text{CLIP}}])의 이점 부호별 클리핑 곡선 및 60Hz 반응형 행동 트리(BT)와 5–15Hz 비동기 VLM/SIMA 워커 분리 아키텍처
-image::fig_ch11_ppo_and_async_bt.jpg["PPO 클리핑 목적함수 곡선과 2계층 비동기 게임 AI 아키텍처", width=95%]
+image::fig_ch11_ppo_and_async_bt.svg["PPO 클리핑 목적함수 곡선과 2계층 비동기 게임 AI 아키텍처", width=95%]
 
 ==== PyTorch 기반 GAE 및 PPO 클리핑 손실 구현
 

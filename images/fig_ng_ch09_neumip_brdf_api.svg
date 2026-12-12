@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .ok { font: 700 12px "Noto Sans KR", sans-serif; fill: #047857; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="960" height="360" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">NeuMIP 다중 해상도 잠재 피라미드와 표준 BRDF API (evalBRDF · sampleBRDF) 연동 구조</text>
+  <rect x="24" y="66" width="184" height="196" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="40" y="92" class="sub">1. 렌더러 쿼리 입력</text>
+  <rect x="38" y="108" width="156" height="40" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="48" y="132" class="code">UV (u,v) + LOD d</text>
+  <rect x="38" y="160" width="156" height="40" rx="5" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="48" y="184" class="code">접선 방향 ω_i, ω_o</text>
+  <rect x="38" y="212" width="156" height="38" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="48" y="235" class="lbl">대칭·하프벡터 인코딩</text>
+  <rect x="246" y="66" width="212" height="196" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="262" y="92" class="sub">2. 잠재 텍스처 피라미드</text>
+  <rect x="320" y="108" width="64" height="24" rx="3" fill="#93c5fd" stroke="#1d4ed8"/><text x="334" y="124" class="lbl">L2 (원거리)</text>
+  <rect x="298" y="140" width="108" height="28" rx="3" fill="#60a5fa" stroke="#1d4ed8"/><text x="320" y="159" class="lbl">L1 (중거리)</text>
+  <rect x="272" y="176" width="160" height="34" rx="3" fill="#3b82f6" stroke="#1e40af"/><text x="314" y="198" style="font:600 12px 'Noto Sans KR',sans-serif;fill:#fff">L0 (고해상도)</text>
+  <text x="262" y="232" class="lbl">거리 d에 따라 다중 해상도</text>
+  <text x="262" y="250" class="lbl">잠재 특징 벡터 z(u,v,d) 보간</text>
+  <rect x="496" y="66" width="194" height="196" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5"/>
+  <text x="512" y="92" class="sub">3. 초소형 뉴럴 디코더</text>
+  <rect x="514" y="114" width="158" height="96" rx="6" fill="#ffffff" stroke="#ca8a04"/>
+  <text x="528" y="140" class="code">Linear(C→32)+ReLU</text><text x="528" y="162" class="code">Linear(32→32)+ReLU</text><text x="528" y="184" class="code">Linear(32→Out)</text>
+  <text x="512" y="234" class="lbl">직물·벨벳·다층 코팅의</text><text x="512" y="252" class="lbl">비선형 밉맵 필터링 학습</text>
+  <rect x="728" y="66" width="208" height="196" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="744" y="92" class="sub">4. 표준 BRDF API 출력</text>
+  <rect x="742" y="108" width="180" height="58" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="754" y="130" class="code">evalBRDF(ω_i, ω_o)</text><text x="754" y="152" class="ok">반사율 f_r ≥ 0 (상반성)</text>
+  <rect x="742" y="180" width="180" height="66" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="754" y="202" class="code">sampleBRDF(ω_o, ξ)</text><text x="754" y="222" class="lbl">중요도 샘플 방향 ω_i &amp;</text><text x="754" y="238" class="code">pdf(ω_i | ω_o) → MIS</text>
+  <line x1="208" y1="164" x2="244" y2="164" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="458" y1="164" x2="494" y2="164" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="690" y1="138" x2="726" y2="138" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="690" y1="210" x2="726" y2="210" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="24" y="284" width="912" height="56" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="308" class="sub">기존 경로 추적기 호환성:</text>
+  <text x="200" y="308" class="lbl">엔진의 BRDF 인터페이스를 바꾸지 않고도 벨벳·탄소섬유 같은 복잡한 미세 재질을 원거리 반짝임(aliasing) 없이 렌더링하며,</text>
+  <text x="42" y="328" class="lbl">출력 PDF를 광원 샘플링과 다중 중요도 샘플링(MIS)으로 결합해 화염 점(firefly) 분산을 억제합니다.</text>
+</svg>

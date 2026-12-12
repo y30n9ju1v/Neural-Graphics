@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="1152" height="582" rx="12" fill="#e6f5f3" stroke="#117a70" stroke-width="2" stroke-dasharray="8,5"/>
+  <rect x="42" y="18" width="530" height="36" rx="8" fill="#117a70"/>
+  <text x="307.0" y="42" text-anchor="middle" class="pill-text">3D 가우시안 스플래팅 (3DGS): 공분산 투영 &amp; 타일 래스터화</text>
+  <rect x="46" y="86" width="250" height="496" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M54,86 H288 Q296,86 296,94 V120 H46 V94 Q46,86 54,86 Z" fill="#1b365d"/>
+  <text x="171.0" y="109" text-anchor="middle" class="box-title-w">① 3D 이방성 가우시안</text>
+  <text x="171.0" y="144" text-anchor="middle" class="box-sub">명시적 3D 타원체 프리미티브</text>
+  <text x="171.0" y="165" text-anchor="middle" class="box-sub">SfM 희소 점군으로 초기화</text>
+  <ellipse cx="171" cy="275" rx="76" ry="42" transform="rotate(-24 171 275)" fill="#e6f5f3" stroke="#117a70" stroke-width="3"/>
+  <line x1="171" y1="275" x2="235" y2="246" stroke="#1b365d" stroke-width="2.5" marker-end="url(#arr-navy)"/>
+  <line x1="171" y1="275" x2="154" y2="236" stroke="#c27d16" stroke-width="2.5" marker-end="url(#arr-gold)"/>
+  <text x="236" y="238" class="label">회전 R</text>
+  <text x="132" y="232" class="gold-text">스케일 S</text>
+  <rect x="66" y="360" width="210" height="74" rx="8" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/>
+  <text x="171" y="390" text-anchor="middle" class="box-title">Σ = R S Sᵀ Rᵀ</text>
+  <text x="171" y="416" text-anchor="middle" class="box-sub">항상 양의 준정부호(PSD) 보장</text>
+  <rect x="72" y="518" width="198" height="34" rx="17" fill="#1b365d"/>
+  <text x="171.0" y="540.0" text-anchor="middle" class="badge-text">구면 조화(SH)로 색상 표현</text>
+  <line x1="298" y1="330" x2="328" y2="330" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="334" y="86" width="250" height="496" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M342,86 H576 Q584,86 584,94 V120 H334 V94 Q334,86 342,86 Z" fill="#117a70"/>
+  <text x="459.0" y="109" text-anchor="middle" class="box-title-w">② EWA 2D 야코비안 투영</text>
+  <text x="459.0" y="144" text-anchor="middle" class="box-sub">원근 투영의 국소 아핀 근사</text>
+  <text x="459.0" y="165" text-anchor="middle" class="box-sub">3D 타원체 → 2D 화면 타원</text>
+  <polygon points="365,280 545,200 545,355" fill="#eef2f7" stroke="#1b365d" stroke-width="1.8" stroke-dasharray="5,4"/>
+  <ellipse cx="450" cy="278" rx="34" ry="20" transform="rotate(-18 450 278)" fill="#e6f5f3" stroke="#117a70" stroke-width="2.5"/>
+  <line x1="530" y1="196" x2="530" y2="360" stroke="#1b365d" stroke-width="3"/>
+  <ellipse cx="530" cy="278" rx="10" ry="34" fill="#fef7e8" stroke="#c27d16" stroke-width="2.5"/>
+  <rect x="352" y="360" width="214" height="74" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="1.5"/>
+  <text x="459" y="390" text-anchor="middle" class="box-title">Σ′ = J W Σ Wᵀ Jᵀ</text>
+  <text x="459" y="416" text-anchor="middle" class="box-sub">+ 0.3 I 저역 통과 안정화</text>
+  <rect x="360" y="518" width="198" height="34" rx="17" fill="#117a70"/>
+  <text x="459.0" y="540.0" text-anchor="middle" class="badge-text">야코비안 J 고속 GPU 투영</text>
+  <line x1="586" y1="330" x2="616" y2="330" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="622" y="86" width="250" height="496" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M630,86 H864 Q872,86 872,94 V120 H622 V94 Q622,86 630,86 Z" fill="#1b365d"/>
+  <text x="747.0" y="109" text-anchor="middle" class="box-title-w">③ 16×16 타일 깊이 정렬</text>
+  <text x="747.0" y="144" text-anchor="middle" class="box-sub">화면을 16×16 타일로 분할</text>
+  <text x="747.0" y="165" text-anchor="middle" class="box-sub">가우시안 중심 깊이 z₁ &lt; z₂ &lt; z₃</text>
+  <rect x="667" y="205" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="707" y="205" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="747" y="205" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="787" y="205" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="667" y="245" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="707" y="245" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="747" y="245" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="787" y="245" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="667" y="285" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="707" y="285" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="747" y="285" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="787" y="285" width="40" height="40" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <ellipse cx="730" cy="260" rx="44" ry="24" transform="rotate(15 730 260)" fill="#1b365d" opacity="0.3"/>
+  <ellipse cx="760" cy="275" rx="38" ry="22" transform="rotate(-20 760 275)" fill="#117a70" opacity="0.5"/>
+  <ellipse cx="745" cy="292" rx="30" ry="18" fill="#c27d16" opacity="0.75"/>
+  <rect x="642" y="360" width="210" height="74" rx="8" fill="#fef7e8" stroke="#c27d16" stroke-width="1.8"/>
+  <text x="747" y="390" text-anchor="middle" class="gold-text">GPU 기수 정렬 (Radix Sort)</text>
+  <text x="747" y="416" text-anchor="middle" class="box-sub">중심 깊이 역전 시 팝핑 주의</text>
+  <rect x="648" y="518" width="198" height="34" rx="17" fill="#1b365d"/>
+  <text x="747.0" y="540.0" text-anchor="middle" class="badge-text">광선 행진 없는 100+ fps</text>
+  <line x1="874" y1="330" x2="904" y2="330" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="910" y="86" width="246" height="496" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M918,86 H1148 Q1156,86 1156,94 V120 H910 V94 Q910,86 918,86 Z" fill="#117a70"/>
+  <text x="1033.0" y="109" text-anchor="middle" class="box-title-w">④ 앞에서 뒤로 알파 블렌딩</text>
+  <text x="1033.0" y="144" text-anchor="middle" class="box-sub">타일 공유 메모리에서 누적</text>
+  <text x="1033.0" y="165" text-anchor="middle" class="box-sub">조기 종료로 후면 스플랫 생략</text>
+  <rect x="945" y="200" width="176" height="34" rx="6" fill="#fef7e8" stroke="#c27d16" stroke-width="2"/>
+  <text x="1033" y="222" text-anchor="middle" class="gold-text">앞쪽 스플랫 1 (α₁, c₁)</text>
+  <rect x="945" y="246" width="176" height="34" rx="6" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <text x="1033" y="268" text-anchor="middle" class="box-title">중간 스플랫 2 (α₂, c₂)</text>
+  <rect x="945" y="292" width="176" height="34" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="1033" y="314" text-anchor="middle" class="box-sub">뒤쪽 스플랫 (Tᵢ &lt; 10⁻⁴ 생략)</text>
+  <rect x="928" y="360" width="210" height="74" rx="8" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/>
+  <text x="1033" y="390" text-anchor="middle" class="box-title">C(p) = Σ Tᵢ αᵢ(p) cᵢ</text>
+  <text x="1033" y="416" text-anchor="middle" class="box-sub">Clone · Split · Prune 밀도 제어</text>
+  <rect x="934" y="518" width="198" height="34" rx="17" fill="#c27d16"/>
+  <text x="1033.0" y="540.0" text-anchor="middle" class="badge-text">조기 종료 (Tᵢ &lt; ε) 가속</text>
+</svg>

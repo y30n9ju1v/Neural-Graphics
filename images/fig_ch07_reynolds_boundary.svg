@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="600" height="582" rx="12" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <rect x="42" y="18" width="410" height="36" rx="8" fill="#1b365d"/>
+  <text x="247.0" y="42" text-anchor="middle" class="pill-text">레이놀즈 수송 정리: 움직이는 가시성 경계</text>
+  <rect x="54" y="82" width="540" height="506" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <line x1="114" y1="82" x2="114" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="174" y1="82" x2="174" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="234" y1="82" x2="234" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="294" y1="82" x2="294" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="354" y1="82" x2="354" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="414" y1="82" x2="414" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="474" y1="82" x2="474" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="534" y1="82" x2="534" y2="588" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="142" x2="594" y2="142" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="202" x2="594" y2="202" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="262" x2="594" y2="262" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="322" x2="594" y2="322" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="382" x2="594" y2="382" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="442" x2="594" y2="442" stroke="#f1f5f9" stroke-width="1"/>
+  <line x1="54" y1="502" x2="594" y2="502" stroke="#f1f5f9" stroke-width="1"/>
+  <polygon points="180,490 320,165 520,460" fill="#fef7e8" fill-opacity="0.7" stroke="#c27d16" stroke-width="2.5" stroke-dasharray="8,5"/>
+  <polygon points="130,490 270,165 470,460" fill="#e6f5f3" stroke="#117a70" stroke-width="3"/>
+  <line x1="270" y1="165" x2="470" y2="460" stroke="#c27d16" stroke-width="6"/>
+  <text x="275" y="385" text-anchor="middle" class="box-title" fill="#117a70">적분 영역 Ω(θ)</text>
+  <text x="275" y="410" text-anchor="middle" class="box-sub">삼각형 내부 / 빛이 드는 영역</text>
+  <line x1="370" y1="312" x2="445" y2="262" stroke="#1b365d" stroke-width="3.5" marker-end="url(#arr-navy)"/>
+  <text x="455" y="256" class="box-title">외향 법선 n_∂</text>
+  <line x1="370" y1="312" x2="455" y2="312" stroke="#c27d16" stroke-width="3.5" marker-end="url(#arr-gold)"/>
+  <text x="464" y="318" class="gold-text">경계 속도 v = ∂x/∂θ</text>
+  <text x="435" y="518" text-anchor="middle" class="gold-text">이동한 실루엣 경계 ∂Ω(θ)</text>
+  <text x="324" y="120" text-anchor="middle" class="label">파라미터 θ가 증가할 때 적분 영역 Ω(θ)와 경계 ∂Ω(θ)가 함께 이동</text>
+  <rect x="648" y="36" width="528" height="267" rx="12" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <rect x="666" y="18" width="260" height="36" rx="8" fill="#117a70"/>
+  <text x="796.0" y="42" text-anchor="middle" class="pill-text">① 내부 항 (Interior Term)</text>
+  <rect x="676" y="84" width="472" height="84" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <text x="912" y="133" text-anchor="middle" class="box-title">∫_Ω(θ)  ( ∂f(x, θ) / ∂θ )  dx</text>
+  <text x="912" y="205" text-anchor="middle" class="box-sub">영역 내부의 피적분 함수(재질·조명) 변화율 적분</text>
+  <rect x="722" y="232" width="380" height="38" rx="19" fill="#117a70"/>
+  <text x="912.0" y="256.0" text-anchor="middle" class="badge-text">✓ 일반 자동미분(Autodiff)으로 포착 가능</text>
+  <rect x="648" y="344" width="528" height="274" rx="12" fill="#fef7e8" stroke="#c27d16" stroke-width="2"/>
+  <rect x="666" y="326" width="270" height="36" rx="8" fill="#c27d16"/>
+  <text x="801.0" y="350" text-anchor="middle" class="pill-text">② 경계 항 (Boundary Term)</text>
+  <rect x="676" y="392" width="472" height="84" rx="8" fill="#ffffff" stroke="#c27d16" stroke-width="2"/>
+  <text x="912" y="441" text-anchor="middle" class="box-title">∫_∂Ω(θ)  f(x, θ) · ( v · n_∂ )  ds(x)</text>
+  <text x="912" y="510" text-anchor="middle" class="box-sub">가시성 0↔1 불연속 경계(디랙 델타) 이동 기여분</text>
+  <rect x="692" y="540" width="440" height="38" rx="19" fill="#c27d16"/>
+  <text x="912.0" y="564.0" text-anchor="middle" class="badge-text">! 일반 자동미분 누락 → 에지 샘플링·재매개변수화 복원</text>
+</svg>

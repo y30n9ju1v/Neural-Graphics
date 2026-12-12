@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .pill { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #ffffff; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="ar-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="390" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">순방향 vs. 역렌더링 최적화 대칭 구조 및 신경망 방사 휘도 캐싱(NRC) 연동</text>
+
+  <!-- Top: Forward & Inverse Rendering Loop -->
+  <rect x="24" y="56" width="912" height="170" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <rect x="38" y="68" width="232" height="22" rx="11" fill="#2563eb"/>
+  <text x="50" y="83" class="pill">(a) 순방향 렌더링 ↔ 역렌더링 최적화 루프</text>
+
+  <rect x="42" y="106" width="192" height="80" rx="6" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="56" y="128" class="sub">3D 장면 파라미터 θ</text>
+  <text x="56" y="150" class="lbl">기하(V, F) · 재질(BRDF)</text>
+  <text x="56" y="168" class="lbl">조명(환경맵) · 카메라</text>
+
+  <rect x="292" y="106" width="212" height="80" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="306" y="128" class="sub">미분 가능 렌더러 R(θ)</text>
+  <text x="306" y="150" class="code">I_pred = R(θ)</text>
+  <text x="306" y="170" class="lbl">경계 불연속(가시성) 처리</text>
+
+  <rect x="562" y="106" width="166" height="80" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="576" y="128" class="sub">손실 함수 L</text>
+  <text x="576" y="150" class="code">||R(θ) - I_obs||²</text>
+  <text x="576" y="170" class="lbl">+ 물리·평활화 정규화</text>
+
+  <rect x="768" y="106" width="148" height="80" rx="6" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="782" y="128" class="sub">다중 시점 관측</text>
+  <text x="782" y="150" class="code">I_obs (실제 사진)</text>
+  <text x="782" y="170" class="lbl">모호성 해소의 근거</text>
+
+  <line x1="234" y1="146" x2="290" y2="146" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="504" y1="146" x2="560" y2="146" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="768" y1="146" x2="730" y2="146" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- Backprop arrow -->
+  <path d="M 645 186 L 645 212 L 138 212 L 138 188" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#ar-r)"/>
+  <text x="312" y="207" style="font:700 11.5px 'Noto Sans KR',sans-serif;fill:#b91c1c">역전파 기울기 ∇_θ L = (∂L/∂I)(∂R/∂θ) 로 θ 업데이트</text>
+
+  <!-- Bottom: Neural Radiance Caching (NRC) -->
+  <rect x="24" y="244" width="912" height="124" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <rect x="38" y="256" width="292" height="22" rx="11" fill="#047857"/>
+  <text x="50" y="271" class="pill">(b) 실시간 경로 추적 가속: 신경망 방사 휘도 캐싱(NRC)</text>
+
+  <rect x="42" y="292" width="248" height="60" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="56" y="314" class="sub">1. 짧은 주 경로 추적 (1–2 바운스)</text>
+  <text x="56" y="336" class="lbl">경로가 충분히 퍼지면 즉시 추적 종료</text>
+
+  <rect x="334" y="292" width="276" height="60" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="348" y="314" class="sub">2. 해시 그리드 + 소형 MLP 쿼리</text>
+  <text x="348" y="336" class="code">L_cache(x, ω, n) → 잔여 간접광 반환</text>
+
+  <rect x="654" y="292" width="262" height="60" rx="6" fill="#ffffff" stroke="#059669"/>
+  <text x="668" y="314" class="sub">3. 소수 학습 경로로 온라인 자기지도</text>
+  <text x="668" y="336" class="lbl">전체 광선의 ~2%만 더 연장해 실시간 갱신</text>
+
+  <line x1="290" y1="322" x2="332" y2="322" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="610" y1="322" x2="652" y2="322" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+</svg>

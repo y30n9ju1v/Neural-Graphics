@@ -41,7 +41,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 [[fig-ch05-aperture-warping]]
 .조리개 문제(Aperture Problem)의 법선·접선 흐름 모호성과 순방향 스플래팅(Push) vs. 역방향 워핑(Pull) 비교
-image::fig_ch05_aperture_and_warping.jpg["조리개 문제와 순방향 스플래팅 대 역방향 워핑 비교", width=95%]
+image::fig_ch05_aperture_and_warping.svg["조리개 문제와 순방향 스플래팅 대 역방향 워핑 비교", width=95%]
 
 ==== 엄밀한 수식 전개: 광학 흐름 제약 방정식과 정규화 에너지
 

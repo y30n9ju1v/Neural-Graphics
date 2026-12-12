@@ -191,7 +191,7 @@ w_i(x) = \frac{n_i\, p_i(x)}{\sum_{k} n_k\, p_k(x)}
 
 [[fig-ch09-neumip-api]]
 .NeuMIP 다중 해상도 잠재 피라미드와 4D 접선 투영, 초소형 MLP 기반 표준 BRDF API(``evalBRDF`` · ``sampleBRDF``) 연동 구조
-image::fig_ch09_neumip_brdf_api.jpg["NeuMIP 다중 해상도 잠재 피라미드와 표준 BRDF API 연동 구조", width=95%]
+image::fig_ch09_neumip_brdf_api.svg["NeuMIP 다중 해상도 잠재 피라미드와 표준 BRDF API 연동 구조", width=95%]
 
 ==== 구현과 검증: 디코더 평가·에너지 보존·MIS 검증
 

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="1152" height="272" rx="12" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <rect x="42" y="18" width="510" height="36" rx="8" fill="#1b365d"/>
+  <text x="297.0" y="42" text-anchor="middle" class="pill-text">SER 워프 재정렬 &amp; Cooperative Vectors 인라인 MLP 추론</text>
+  <rect x="50" y="82" width="260" height="195" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M58,82 H302 Q310,82 310,90 V116 H50 V90 Q50,82 58,82 Z" fill="#1b365d"/>
+  <text x="180.0" y="105" text-anchor="middle" class="box-title-w">① 분기된 워프 (Divergent)</text>
+  <text x="180.0" y="140" text-anchor="middle" class="box-sub">광선 8개가 서로 다른 재질 충돌</text>
+  <text x="180.0" y="161" text-anchor="middle" class="box-sub">벽돌 · 벨벳 · 유리 · 벽돌 · 유리</text>
+  <text x="180.0" y="182" text-anchor="middle" class="box-sub">→ SIMD 레인 절반 이상 유휴</text>
+  <rect x="68" y="232" width="22" height="24" rx="4" fill="#c27d16"/>
+  <rect x="96" y="232" width="22" height="24" rx="4" fill="#117a70"/>
+  <rect x="124" y="232" width="22" height="24" rx="4" fill="#1b365d"/>
+  <rect x="152" y="232" width="22" height="24" rx="4" fill="#c27d16"/>
+  <rect x="180" y="232" width="22" height="24" rx="4" fill="#117a70"/>
+  <rect x="208" y="232" width="22" height="24" rx="4" fill="#1b365d"/>
+  <rect x="236" y="232" width="22" height="24" rx="4" fill="#117a70"/>
+  <rect x="264" y="232" width="22" height="24" rx="4" fill="#c27d16"/>
+  <line x1="312" y1="180" x2="418" y2="180" stroke="#c27d16" stroke-width="3.5" marker-end="url(#arr-gold)"/>
+  <rect x="320" y="134" width="92" height="28" rx="14" fill="#c27d16"/>
+  <text x="366.0" y="153.0" text-anchor="middle" class="badge-text">SER 정렬</text>
+  <rect x="425" y="82" width="270" height="195" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M433,82 H687 Q695,82 695,90 V116 H425 V90 Q425,82 433,82 Z" fill="#117a70"/>
+  <text x="560.0" y="105" text-anchor="middle" class="box-title-w">② 정렬된 워프 (Coherent)</text>
+  <text x="560.0" y="140" text-anchor="middle" class="box-sub">하드웨어가 재질·셰이더별 묶음</text>
+  <text x="560.0" y="161" text-anchor="middle" class="box-sub">벽돌×3 · 벨벳×3 · 유리×2 정렬</text>
+  <text x="560.0" y="182" text-anchor="middle" class="box-sub">→ 워프 실행 효율·캐시 적중 극대화</text>
+  <rect x="448" y="232" width="22" height="24" rx="4" fill="#c27d16"/>
+  <rect x="476" y="232" width="22" height="24" rx="4" fill="#c27d16"/>
+  <rect x="504" y="232" width="22" height="24" rx="4" fill="#c27d16"/>
+  <rect x="532" y="232" width="22" height="24" rx="4" fill="#117a70"/>
+  <rect x="560" y="232" width="22" height="24" rx="4" fill="#117a70"/>
+  <rect x="588" y="232" width="22" height="24" rx="4" fill="#117a70"/>
+  <rect x="616" y="232" width="22" height="24" rx="4" fill="#1b365d"/>
+  <rect x="644" y="232" width="22" height="24" rx="4" fill="#1b365d"/>
+  <line x1="697" y1="180" x2="778" y2="180" stroke="#117a70" stroke-width="3.5" marker-end="url(#arr-teal)"/>
+  <rect x="785" y="82" width="365" height="195" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <path d="M793,82 H1142 Q1150,82 1150,90 V116 H785 V90 Q785,82 793,82 Z" fill="#117a70"/>
+  <text x="967.5" y="105" text-anchor="middle" class="box-title-w">③ 인라인 Cooperative Vector MLP</text>
+  <text x="967.5" y="140" text-anchor="middle" class="box-sub">셰이더 내부에서 소형 행렬곱(16×32) 직접 실행</text>
+  <text x="967.5" y="161" text-anchor="middle" class="box-sub">Tensor Core / ML 가속기 · 레지스터 상주</text>
+  <text x="967.5" y="182" text-anchor="middle" class="box-sub">VRAM 왕복 제거 · DX12 SM 6.10 / Vulkan / Metal 4</text>
+  <rect x="24" y="348" width="1152" height="272" rx="12" fill="#e6f5f3" stroke="#117a70" stroke-width="2" stroke-dasharray="8,5"/>
+  <rect x="42" y="330" width="540" height="36" rx="8" fill="#117a70"/>
+  <text x="312.0" y="354" text-anchor="middle" class="pill-text">Slang 단일 소스 자동 미분 학습 &amp; 크로스 플랫폼 배포 파이프라인</text>
+  <rect x="50" y="405" width="310" height="185" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M58,405 H352 Q360,405 360,413 V439 H50 V413 Q50,405 58,405 Z" fill="#1b365d"/>
+  <text x="205.0" y="428" text-anchor="middle" class="box-title-w">단일 .slang 셰이더 소스</text>
+  <text x="205.0" y="463" text-anchor="middle" class="box-sub">[Differentiable] 자동 미분 속성</text>
+  <text x="205.0" y="484" text-anchor="middle" class="box-sub">bwd_diff 역방향 커널 자동 생성</text>
+  <text x="205.0" y="505" text-anchor="middle" class="box-sub">no_diff 고정 기하 변수 명시</text>
+  <path d="M 362,465 H 420 V 435 H 465" fill="none" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <path d="M 362,525 H 420 V 555 H 465" fill="none" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="472" y="388" width="678" height="92" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <text x="811.0" y="416" text-anchor="middle" class="box-title">학습 경로: slangpy + PyTorch 옵티마이저 연동</text>
+  <text x="811.0" y="440" text-anchor="middle" class="box-sub">PyTorch 학습 루프에서 Slang GPU 커널을 직접 호출해 역전파 · 재질/신경망 가중치 최적화</text>
+  <rect x="472" y="502" width="240" height="92" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <text x="592.0" y="530" text-anchor="middle" class="box-title">slangc 크로스 컴파일러</text>
+  <text x="592.0" y="554" text-anchor="middle" class="box-sub">단일 소스 → 4대 GPU 백엔드</text>
+  <line x1="714" y1="548" x2="760" y2="548" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="768" y="510" width="89" height="76" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/><text x="812" y="544" text-anchor="middle" class="box-title">DXIL</text><text x="812" y="566" text-anchor="middle" class="box-sub">DX12</text>
+  <rect x="865" y="510" width="89" height="76" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/><text x="909" y="544" text-anchor="middle" class="box-title">SPIR-V</text><text x="909" y="566" text-anchor="middle" class="box-sub">Vulkan</text>
+  <rect x="962" y="510" width="89" height="76" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/><text x="1006" y="544" text-anchor="middle" class="box-title">MSL</text><text x="1006" y="566" text-anchor="middle" class="box-sub">Metal 4</text>
+  <rect x="1059" y="510" width="89" height="76" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/><text x="1103" y="544" text-anchor="middle" class="box-title">CUDA</text><text x="1103" y="566" text-anchor="middle" class="box-sub">NVIDIA</text>
+</svg>

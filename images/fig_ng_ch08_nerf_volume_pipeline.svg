@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .accent { font: 700 12px "Noto Sans KR", sans-serif; fill: #047857; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="960" height="390" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">NeRF 5D 연속 장면 표현, 이산 볼륨 렌더링, 그리고 Coarse → Fine 계층적 샘플링</text>
+  <rect x="24" y="58" width="260" height="190" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="40" y="82" class="sub">1. 카메라 광선 샘플링</text>
+  <polygon points="48,155 72,140 72,170" fill="#334155"/>
+  <text x="42" y="188" class="lbl">카메라 o</text>
+  <ellipse cx="204" cy="155" rx="44" ry="54" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="180" y="114" class="lbl">3D 장면</text>
+  <line x1="72" y1="155" x2="266" y2="155" stroke="#dc2626" stroke-width="2" marker-end="url(#ar)"/>
+  <circle cx="104" cy="155" r="4" fill="#94a3b8"/><circle cx="136" cy="155" r="4" fill="#94a3b8"/>
+  <circle cx="164" cy="155" r="5" fill="#dc2626"/><circle cx="176" cy="155" r="5" fill="#dc2626"/>
+  <circle cx="192" cy="155" r="4.5" fill="#f97316"/><circle cx="232" cy="155" r="4" fill="#94a3b8"/>
+  <text x="40" y="218" class="code">r(t) = o + t·d,  t ∈ [t_n, t_f]</text>
+  <text x="40" y="238" class="lbl">빈 공간(회색)보다 표면(빨강)에 집중</text>
+  <rect x="316" y="58" width="292" height="190" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="332" y="82" class="sub">2. 위치 인코딩 γ(x) + 5D NeRF MLP</text>
+  <rect x="332" y="98" width="112" height="44" rx="5" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="342" y="118" class="code">γ(x) (L=10)</text><text x="342" y="134" class="lbl">3D 위치 고주파화</text>
+  <rect x="332" y="156" width="112" height="44" rx="5" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="342" y="176" class="code">γ(d) (L=4)</text><text x="342" y="192" class="lbl">시선 방향(광택)</text>
+  <rect x="470" y="98" width="122" height="102" rx="6" fill="#dbeafe" stroke="#1d4ed8"/>
+  <text x="488" y="126" class="sub">NeRF MLP</text>
+  <text x="484" y="150" class="code">→ 밀도 σ(x)</text><text x="484" y="172" class="code">→ 색상 c(x,d)</text>
+  <text x="480" y="192" class="lbl">시점 독립 밀도</text>
+  <line x1="444" y1="120" x2="468" y2="120" stroke="#475569" stroke-width="1.8" marker-end="url(#ar)"/>
+  <line x1="444" y1="178" x2="468" y2="178" stroke="#475569" stroke-width="1.8" marker-end="url(#ar)"/>
+  <text x="332" y="232" class="lbl">밀도 σ는 x에만, 색상 c는 (x, d)에 의존</text>
+  <rect x="640" y="58" width="296" height="190" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+  <text x="656" y="82" class="sub">3. 미분 가능한 이산 볼륨 적분</text>
+  <rect x="656" y="98" width="264" height="84" rx="6" fill="#ffffff" stroke="#34d399"/>
+  <text x="668" y="120" class="code">α_i = 1 - exp(-σ_i · δ_i)</text>
+  <text x="668" y="142" class="code">T_i = ∏_{j&lt;i} (1 - α_j),  w_i = T_i·α_i</text>
+  <text x="668" y="166" class="code">Ĉ(r) = ∑_i w_i · c_i</text>
+  <text x="656" y="206" class="accent">MSE 손실: ||Ĉ(r) - C_gt(r)||²</text>
+  <text x="656" y="228" class="lbl">2D 픽셀 오차만으로 3D 밀도·색상 역전파</text>
+  <line x1="284" y1="152" x2="314" y2="152" stroke="#475569" stroke-width="2.2" marker-end="url(#ar)"/>
+  <line x1="608" y1="152" x2="638" y2="152" stroke="#475569" stroke-width="2.2" marker-end="url(#ar)"/>
+  <rect x="24" y="272" width="912" height="96" rx="8" fill="#fefce8" stroke="#fde047"/>
+  <text x="42" y="298" class="sub">4. 계층적 중요도 샘플링 (Coarse → Fine): 빈 공간 계산 낭비 제거</text>
+  <text x="42" y="324" class="lbl">① Coarse 네트워크로 N_c=64개 균등 샘플 평가 → 가중치 분포 p_i = w_i / ∑w_j 계산 (표면 근처에서 피크 형성)</text>
+  <text x="42" y="348" class="lbl">② 역변환 샘플링(Inverse CDF)으로 표면 근처에 N_f=128개 추가 샘플 배치 → Fine 네트워크가 총 192개 점으로 선명한 픽셀 적분</text>
+</svg>

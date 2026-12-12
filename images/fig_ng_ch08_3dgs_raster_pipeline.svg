@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.2px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .tag { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #b45309; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+  </defs>
+  <rect width="960" height="390" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">3D 가우시안 스플래팅(3DGS) 타일 래스터화 및 적응 밀도 제어(Clone · Split · Prune)</text>
+  <rect x="24" y="60" width="166" height="156" rx="7" fill="#f8fafc" stroke="#94a3b8"/>
+  <text x="36" y="84" class="sub">1. SfM 초기화</text>
+  <text x="36" y="106" class="lbl">COLMAP 희소 점군</text>
+  <text x="36" y="128" class="code">μ ∈ R³, q ∈ R⁴</text>
+  <text x="36" y="148" class="code">s ∈ R³, α, SH</text>
+  <text x="36" y="172" class="code">Σ = R S Sᵀ Rᵀ</text>
+  <text x="36" y="196" class="lbl">(양의 정부호 보장)</text>
+  <rect x="214" y="60" width="174" height="156" rx="7" fill="#eff6ff" stroke="#3b82f6"/>
+  <text x="226" y="84" class="sub">2. EWA 2D 투영</text>
+  <text x="226" y="106" class="lbl">프러스텀 컬링(z&gt;0)</text>
+  <text x="226" y="128" class="code">Σ' = J W Σ Wᵀ Jᵀ</text>
+  <ellipse cx="300" cy="172" rx="34" ry="18" transform="rotate(-18 300 172)" fill="#93c5fd" fill-opacity="0.65" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="260" y="204" class="lbl">2D 화면 타원체</text>
+  <rect x="412" y="60" width="174" height="156" rx="7" fill="#fefce8" stroke="#eab308"/>
+  <text x="424" y="84" class="sub">3. 16×16 타일 정렬</text>
+  <text x="424" y="106" class="lbl">타일 ID + 깊이 키로</text>
+  <text x="424" y="124" class="lbl">GPU Radix Sort</text>
+  <rect x="454" y="138" width="84" height="58" fill="#ffffff" stroke="#ca8a04"/>
+  <line x1="482" y1="138" x2="482" y2="196" stroke="#fde047"/><line x1="510" y1="138" x2="510" y2="196" stroke="#fde047"/><line x1="454" y1="167" x2="538" y2="167" stroke="#fde047"/>
+  <circle cx="495" cy="166" r="14" fill="#f59e0b" fill-opacity="0.45" stroke="#b45309"/>
+  <rect x="610" y="60" width="166" height="156" rx="7" fill="#ecfdf5" stroke="#10b981"/>
+  <text x="622" y="84" class="sub">4. 알파 블렌딩</text>
+  <text x="622" y="106" class="lbl">앞→뒤(Front-to-Back)</text>
+  <text x="622" y="128" class="code">C = ∑ c_i α_i T_i</text>
+  <text x="622" y="150" class="lbl">T_i &lt; 10⁻⁴ 조기 종료</text>
+  <text x="622" y="176" class="lbl">신경망 조회 0회 →</text>
+  <text x="622" y="196" class="sub">100+ FPS 실시간</text>
+  <rect x="800" y="60" width="136" height="156" rx="7" fill="#fff1f2" stroke="#f43f5e"/>
+  <text x="812" y="84" class="sub">5. 손실·역전파</text>
+  <text x="812" y="112" class="code">(1-λ) L₁ +</text>
+  <text x="812" y="132" class="code">λ D-SSIM</text>
+  <text x="812" y="162" class="lbl">해석적 기울기로</text>
+  <text x="812" y="182" class="lbl">μ, q, s, α, SH</text>
+  <text x="812" y="200" class="lbl">직접 업데이트</text>
+  <line x1="190" y1="138" x2="212" y2="138" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="388" y1="138" x2="410" y2="138" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="586" y1="138" x2="608" y2="138" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="776" y1="138" x2="798" y2="138" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <rect x="24" y="246" width="912" height="122" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="272" class="sub">적응 밀도 제어 (Adaptive Density Control — 매 100 스텝마다 수행)</text>
+  <rect x="42" y="286" width="276" height="68" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="56" y="308" class="tag">① 복제 (Clone — 과소 재구성 영역)</text>
+  <text x="56" y="328" class="lbl">위치 기울기가 큰 작은 가우시안을 복제해</text>
+  <text x="56" y="344" class="lbl">기울기 방향으로 이동시켜 빈 틈을 채움</text>
+  <rect x="342" y="286" width="276" height="68" rx="6" fill="#ffffff" stroke="#10b981"/>
+  <text x="356" y="308" class="tag">② 분할 (Split — 과대 재구성 영역)</text>
+  <text x="356" y="328" class="lbl">기울기가 큰 거대 가우시안을 1/1.6 스케일의</text>
+  <text x="356" y="344" class="lbl">작은 가우시안 2개로 쪼개 고주파 디테일 표현</text>
+  <rect x="642" y="286" width="276" height="68" rx="6" fill="#ffffff" stroke="#f43f5e"/>
+  <text x="656" y="308" class="tag">③ 가지치기 (Prune — 투명·부유물 제거)</text>
+  <text x="656" y="328" class="lbl">불투명도 α가 임계값 미만인 투명 가우시안과</text>
+  <text x="656" y="344" class="lbl">화면 전체를 덮는 비정상적 거대 타원체 삭제</text>
+</svg>

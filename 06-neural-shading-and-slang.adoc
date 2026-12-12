@@ -183,7 +183,10 @@ Cooperative Vectors는 한 워프(Wavefront/Subgroup, 32개 스레드) 안의 �
 
 [[fig-ch06-ser-slang]]
 .SER 워프 재정렬 + Cooperative Vectors 인라인 MLP 추론 및 Slang 단일 소스 자동 미분·크로스 컴파일 파이프라인
-image::fig_ch06_ser_slang_pipeline.jpg["SER 워프 정렬과 Cooperative Vectors 및 Slang 단일 소스 파이프라인", width=95%]
+image::fig_ch06_ser_slang_pipeline.svg["SER 워프 정렬과 Cooperative Vectors 및 Slang 단일 소스 파이프라인", width=95%]
+
+.Slang 단일 소스 자동 미분 학습(``slangpy``)에서 SER 워프 정렬 및 Cooperative Vectors 실시간 뉴럴 셰이딩으로 이어지는 파이프라인
+image::fig_ng_ch06_slang_neural_shading.svg["Slang 자동 미분 학습에서 SER 워프 정렬과 Cooperative Vectors 실시간 뉴럴 셰이딩으로 이어지는 구조도", width=95%]
 
 하드웨어 가속 경로가 열렸더라도 개발자에게는 여전히 골치 아픈 숙제가 남습니다. 연구와 학습은 Python/PyTorch로 짜고, Windows 게임 엔진용으로 HLSL을, PlayStation/Linux용으로 Vulkan SPIR-V를, macOS/iOS용으로 Metal을 따로따로 포팅해 유지보수해야 한다면 코드가 순식간에 어긋나 버립니다.
 

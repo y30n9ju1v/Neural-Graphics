@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" width="960" height="370">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .w { font: 700 12px "Noto Sans KR", sans-serif; fill: #ffffff; }
+    </style>
+  </defs>
+
+  <rect width="960" height="370" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">GPU 메모리 계층 구조, 워프 지연 은닉, 그리고 전용 ML 가속기(Tensor Core)</text>
+
+  <!-- Left: Memory Hierarchy Pyramid -->
+  <rect x="24" y="56" width="446" height="292" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="82" class="sub">(a) GPU 메모리 계층: 빠를수록 작고, 클수록 느리다</text>
+
+  <rect x="148" y="100" width="198" height="44" rx="5" fill="#1d4ed8"/>
+  <text x="174" y="120" class="w">레지스터 (Registers)</text>
+  <text x="166" y="136" style="font:500 11px 'Noto Sans KR',sans-serif;fill:#dbeafe">~1 cycle · SM당 ~256 KB</text>
+
+  <rect x="112" y="154" width="270" height="46" rx="5" fill="#2563eb"/>
+  <text x="150" y="174" class="w">공유 메모리 / L1 캐시</text>
+  <text x="144" y="191" style="font:500 11px 'Noto Sans KR',sans-serif;fill:#dbeafe">~20–30 cycles · SM당 ~128–256 KB</text>
+
+  <rect x="76" y="210" width="342" height="46" rx="5" fill="#0f766e"/>
+  <text x="172" y="230" class="w">통합 L2 캐시</text>
+  <text x="148" y="247" style="font:500 11px 'Noto Sans KR',sans-serif;fill:#ccfbf1">~200 cycles · 수십 MB (GPU 공유)</text>
+
+  <rect x="42" y="266" width="410" height="50" rx="5" fill="#475569"/>
+  <text x="148" y="288" class="w">글로벌 VRAM (GDDR6X / HBM)</text>
+  <text x="120" y="305" style="font:500 11px 'Noto Sans KR',sans-serif;fill:#e2e8f0">~400–800 cycles · 8–80 GB (메모리 장벽 병목!)</text>
+
+  <!-- Right: Warp & Tensor Core -->
+  <rect x="490" y="56" width="446" height="140" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <text x="508" y="82" class="sub">(b) SIMT 워프 실행과 지연 은닉(Latency Hiding)</text>
+  <text x="508" y="106" class="lbl">• 32개 스레드(Warp)가 동일 명령을 병렬 실행</text>
+  <text x="508" y="128" class="lbl">• 한 워프가 VRAM 읽기를 기다리는 동안, 스케줄러가 즉시 다른 워프로 전환</text>
+  <text x="508" y="150" class="lbl">• 레지스터를 과도하게 쓰면 활성 워프 수(Occupancy)가 줄어 지연 은닉 실패</text>
+  <text x="508" y="174" class="code">→ 뉴럴 셰이더 MLP 가중치는 레지스터/L1 안에 올려야 60 FPS 달성</text>
+
+  <rect x="490" y="210" width="446" height="138" rx="8" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="508" y="236" class="sub">(c) 전용 ML 가속기 (Tensor Core · ANE · TPU)</text>
+  <text x="508" y="260" class="lbl">• 일반 ALU가 스칼라 1개씩 계산할 때, Tensor Core는 타일 행렬곱</text>
+  <text x="508" y="280" class="code">D = A × B + C  (FP16 / BF16 / FP8 / INT8)</text>
+  <text x="508" y="302" class="lbl">을 단일 클럭 주기로 처리해 처리량(TOPS)을 수 배~수십 배 끌어올림</text>
+  <text x="508" y="326" class="lbl">• 배포 시 ONNX · TensorRT · Cooperative Vectors로 양자화 가속</text>
+</svg>

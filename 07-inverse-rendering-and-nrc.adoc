@@ -144,7 +144,7 @@ PyTorch 같은 표준 자동미분 엔진은 샘플링된 광선 latexmath:[x_k]
 
 [[fig-ch07-reynolds]]
 .미분 가능 가시성 경계에서의 레이놀즈 수송 정리: 일반 자동미분이 포착하는 내부 항과 누락하는 경계 항(에지 샘플링·재매개변수화 복원) 비교
-image::fig_ch07_reynolds_boundary.jpg["레이놀즈 수송 정리 내부 항과 경계 항 비교 도해", width=95%]
+image::fig_ch07_reynolds_boundary.svg["레이놀즈 수송 정리 내부 항과 경계 항 비교 도해", width=95%]
 
 [WARNING]
 .주의: 역렌더링이 악명 높게 어려운 두 가지 이유
@@ -159,7 +159,7 @@ image::fig_ch07_reynolds_boundary.jpg["레이놀즈 수송 정리 내부 항과 
 
 [[fig-07-1]]
 .순방향 렌더링과 다중 시점 역렌더링 최적화 루프의 대칭 구조, 그리고 순방향 렌더러의 간접광 가속을 위한 다중 해상도 해시 그리드 기반 NRC 연동 구조.
-image::fig_forward_vs_inverse_rendering.jpg["순방향 렌더링, 다중 시점 역렌더링, 그리고 해시 그리드 NRC 연동 구조", width=90%]
+image::fig_ng_ch07_forward_vs_inverse_nrc.svg["순방향 렌더링, 다중 시점 역렌더링, 그리고 해시 그리드 NRC 연동 구조", width=95%]
 
 ==== PyTorch 구현과 수치 검증
 

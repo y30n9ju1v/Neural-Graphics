@@ -164,7 +164,7 @@ T_i = T(t_i) = \exp\!\left( -\sum_{j=1}^{i-1} \sigma_j \delta_j \right) = \prod_
 
 [[fig-ch08-nerf-volume]]
 .NeRF의 5D 연속 장면 표현, 푸리에 위치 인코딩, 분리형 MLP 및 미분 가능 이산 볼륨 렌더링 파이프라인
-image::fig_ch08_nerf_volume_rendering.jpg["NeRF 5D 연속 장면 표현과 미분 가능 볼륨 렌더링 파이프라인", width=95%]
+image::fig_ch08_nerf_volume_rendering.svg["NeRF 5D 연속 장면 표현과 미분 가능 볼륨 렌더링 파이프라인", width=95%]
 
 ==== PyTorch 구현과 수치 검증
 
@@ -332,7 +332,7 @@ C(\mathbf{p}) = \sum_{i=1}^{M} T_i\,\alpha_i(\mathbf{p})\,\mathbf{c}_i(\mathbf{d
 
 [[fig-ch08-3dgs-proj]]
 .3D 가우시안 스플래팅(3DGS)의 PSD 공분산 분해, EWA 2D 야코비안 투영, 16×16 타일 깊이 정렬 및 앞에서 뒤로 알파 블렌딩 파이프라인
-image::fig_ch08_3dgs_projection.jpg["3DGS 공분산 투영 및 타일 래스터화 파이프라인", width=95%]
+image::fig_ch08_3dgs_projection.svg["3DGS 공분산 투영 및 타일 래스터화 파이프라인", width=95%]
 
 [[tab-08-1]]
 .암시적 NeRF와 명시적 3D 가우시안 스플래팅(3DGS)의 핵심 구조 및 트레이드오프 비교

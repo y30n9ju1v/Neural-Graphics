@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 14px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12.5px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 12px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .warn { font: 700 12px "Noto Sans KR", sans-serif; fill: #b91c1c; }
+      .ok { font: 700 12px "Noto Sans KR", sans-serif; fill: #15803d; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/></marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/></marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/></marker>
+  </defs>
+  <rect width="960" height="400" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">순방향 스플래팅(구멍 발생) vs. 양방향 역방향 워핑 + 가림 마스크(M)</text>
+  <rect x="24" y="54" width="430" height="322" rx="8" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="42" y="80" class="sub">(a) 순방향 스플래팅 (Forward Splatting)</text>
+  <text x="42" y="100" class="lbl">원본 픽셀 p를 플로우 F 만큼 목표 프레임으로 밀어 넣음</text>
+  <rect x="48" y="128" width="120" height="120" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="72" y="120" class="lbl">프레임 I₀</text>
+  <rect x="64" y="148" width="32" height="32" fill="#93c5fd" stroke="#2563eb"/>
+  <rect x="96" y="148" width="32" height="32" fill="#60a5fa" stroke="#2563eb"/>
+  <rect x="64" y="180" width="32" height="32" fill="#bfdbfe" stroke="#2563eb"/>
+  <rect x="96" y="180" width="32" height="32" fill="#3b82f6" stroke="#2563eb"/>
+  <rect x="292" y="128" width="136" height="120" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="312" y="120" class="lbl">중간 프레임 I_t</text>
+  <rect x="306" y="142" width="30" height="30" fill="#93c5fd" stroke="#2563eb"/>
+  <rect x="366" y="144" width="30" height="30" fill="#60a5fa" stroke="#2563eb"/>
+  <rect x="336" y="160" width="28" height="28" fill="#fee2e2" stroke="#dc2626" stroke-dasharray="4 2"/>
+  <text x="342" y="178" class="warn">구멍</text>
+  <rect x="320" y="196" width="30" height="30" fill="#3b82f6" stroke="#1d4ed8"/>
+  <rect x="332" y="202" width="30" height="30" fill="#bfdbfe" fill-opacity="0.7" stroke="#dc2626"/>
+  <text x="368" y="218" class="warn">충돌</text>
+  <path d="M 128 164 C 200 140, 240 140, 304 156" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+  <path d="M 128 196 C 200 220, 250 220, 318 212" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+  <rect x="44" y="272" width="390" height="86" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="58" y="296" class="warn">발생 문제: 픽셀 공백(Holes) &amp; 다중 겹침(Collisions)</text>
+  <text x="58" y="318" class="lbl">• 두 물체가 갈라지는 경계에 어떤 픽셀도 착지하지 못해 구멍 발생</text>
+  <text x="58" y="340" class="lbl">• 앞/뒤 물체가 같은 좌표에 착지해 Z-정렬(Softmax Splatting) 필요</text>
+  <rect x="474" y="54" width="462" height="322" rx="8" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.2"/>
+  <text x="492" y="80" class="sub">(b) 양방향 역방향 워핑 + 가림 마스크 M (표준 VFI)</text>
+  <text x="492" y="100" class="lbl">목표 격자의 모든 픽셀 x가 I₀와 I₁에서 이중 선형 샘플링으로 조회</text>
+  <rect x="494" y="130" width="96" height="58" rx="6" fill="#dbeafe" stroke="#2563eb"/>
+  <text x="520" y="156" class="sub">프레임 I₀</text>
+  <text x="510" y="176" class="code">W(I₀, F_{t→0})</text>
+  <rect x="494" y="206" width="96" height="58" rx="6" fill="#dcfce7" stroke="#059669"/>
+  <text x="520" y="232" class="sub">프레임 I₁</text>
+  <text x="510" y="252" class="code">W(I₁, F_{t→1})</text>
+  <rect x="646" y="154" width="120" height="84" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+  <text x="664" y="180" class="sub">가림 마스크 M</text>
+  <text x="664" y="202" class="code">M ∈ [0, 1]</text>
+  <text x="658" y="224" class="lbl">가려진 쪽 가중치→0</text>
+  <rect x="812" y="160" width="106" height="72" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+  <text x="826" y="188" class="sub">합성 프레임 Î_t</text>
+  <text x="822" y="212" class="ok">구멍·잔상 없음</text>
+  <line x1="590" y1="159" x2="644" y2="180" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+  <line x1="590" y1="235" x2="644" y2="212" stroke="#059669" stroke-width="2" marker-end="url(#arr-g)"/>
+  <line x1="766" y1="196" x2="810" y2="196" stroke="#475569" stroke-width="2.2" marker-end="url(#arr)"/>
+  <rect x="494" y="282" width="424" height="76" rx="6" fill="#ffffff" stroke="#86efac"/>
+  <text x="510" y="306" class="code">Î_t = M ⊙ W(I₀, F_{t→0}) + (1 - M) ⊙ W(I₁, F_{t→1})</text>
+  <text x="510" y="330" class="lbl">• 모든 출력 픽셀이 빠짐없이 채워지며 PyTorch grid_sample로 완전 미분 가능</text>
+  <text x="510" y="348" class="lbl">• 가림 해제(Disocclusion) 영역은 보이는 프레임(I₁)에서만 색상을 취함</text>
+</svg>

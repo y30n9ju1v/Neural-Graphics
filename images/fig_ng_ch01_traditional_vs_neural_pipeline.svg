@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 11.8px "Noto Sans KR", sans-serif; fill: #334155; }
+      .pill { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #ffffff; }
+      .tag { font: 700 11.5px "Noto Sans KR", sans-serif; fill: #1d4ed8; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="380" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">전통 3D 그래픽스 파이프라인과 뉴럴 그래픽스 개입 지점의 전체 지도</text>
+
+  <!-- Row 1: Traditional Pipeline -->
+  <rect x="24" y="56" width="912" height="122" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="38" y="68" width="166" height="22" rx="11" fill="#475569"/>
+  <text x="50" y="83" class="pill">전통 그래픽스 파이프라인</text>
+
+  <rect x="38" y="102" width="154" height="62" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="50" y="124" class="sub">1. 3D 에셋·애니메이션</text>
+  <text x="50" y="144" class="lbl">메쉬·리깅·수작업 IK</text>
+
+  <rect x="218" y="102" width="154" height="62" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="230" y="124" class="sub">2. 텍스처·재질(PBR)</text>
+  <text x="230" y="144" class="lbl">BC7/ASTC·분석적 BRDF</text>
+
+  <rect x="398" y="102" width="154" height="62" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="410" y="124" class="sub">3. 래스터화·광선 추적</text>
+  <text x="410" y="144" class="lbl">대량 spp · 고정 셰이더</text>
+
+  <rect x="578" y="102" width="154" height="62" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="590" y="124" class="sub">4. 후처리·업스케일링</text>
+  <text x="590" y="144" class="lbl">수작업 공간 필터·TAA</text>
+
+  <rect x="758" y="102" width="162" height="62" rx="6" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="770" y="124" class="sub">5. 디스플레이 출력</text>
+  <text x="770" y="144" class="lbl">4K @ 60–120 FPS</text>
+
+  <line x1="192" y1="133" x2="216" y2="133" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="372" y1="133" x2="396" y2="133" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="552" y1="133" x2="576" y2="133" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="732" y1="133" x2="756" y2="133" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <!-- Vertical intervention arrows -->
+  <line x1="115" y1="164" x2="115" y2="214" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ab)"/>
+  <line x1="295" y1="164" x2="295" y2="214" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ab)"/>
+  <line x1="475" y1="164" x2="475" y2="214" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ab)"/>
+  <line x1="655" y1="164" x2="655" y2="214" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ab)"/>
+  <line x1="839" y1="164" x2="839" y2="214" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ab)"/>
+
+  <!-- Row 2: Neural Graphics Interventions -->
+  <rect x="24" y="216" width="912" height="142" rx="8" fill="#eff6ff" stroke="#bfdbfe"/>
+  <rect x="38" y="228" width="218" height="22" rx="11" fill="#2563eb"/>
+  <text x="50" y="243" class="pill">뉴럴 그래픽스 병목 돌파 개입 지점</text>
+
+  <rect x="38" y="262" width="154" height="82" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="50" y="282" class="tag">3D 표현·모션 (8·10장)</text>
+  <text x="50" y="302" class="lbl">NeRF · 3DGS</text>
+  <text x="50" y="320" class="lbl">뉴럴 IK · 모션 커브</text>
+  <text x="50" y="336" class="lbl">PPO 게임 AI (11장)</text>
+
+  <rect x="218" y="262" width="154" height="82" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="230" y="282" class="tag">압축·재질 (3·9장)</text>
+  <text x="230" y="302" class="lbl">뉴럴 텍스처 압축(NTC)</text>
+  <text x="230" y="320" class="lbl">잠재 피라미드(NeuMIP)</text>
+  <text x="230" y="336" class="lbl">뉴럴 BRDF 디코더</text>
+
+  <rect x="398" y="262" width="154" height="82" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="410" y="282" class="tag">셰이딩·광선 (6·7·12장)</text>
+  <text x="410" y="302" class="lbl">Slang · Coop Vectors</text>
+  <text x="410" y="320" class="lbl">방사 휘도 캐싱(NRC)</text>
+  <text x="410" y="336" class="lbl">중요도 샘플링(NIS)</text>
+
+  <rect x="578" y="262" width="154" height="82" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="590" y="282" class="tag">복원·초해상도 (4·12장)</text>
+  <text x="590" y="302" class="lbl">SVGF 시공간 누적</text>
+  <text x="590" y="320" class="lbl">KPCN 커널 디노이징</text>
+  <text x="590" y="336" class="lbl">DLSS 초해상도</text>
+
+  <rect x="758" y="262" width="162" height="82" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="770" y="282" class="tag">프레임 보간 (5장)</text>
+  <text x="770" y="302" class="lbl">옵티컬 플로우 + 워핑</text>
+  <text x="770" y="320" class="lbl">가림 마스크(M)</text>
+  <text x="770" y="336" class="lbl">프레임 생성 (2–4배)</text>
+</svg>

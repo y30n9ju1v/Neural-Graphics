@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="1152" height="582" rx="12" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <rect x="42" y="18" width="650" height="36" rx="8" fill="#1b365d"/>
+  <text x="367.0" y="42" text-anchor="middle" class="pill-text">프로덕션 크로스-프레임 KPCN 디노이징 파이프라인 (64~128 spp → 극장 품질)</text>
+  <rect x="46" y="92" width="195" height="480" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M54,92 H233 Q241,92 241,100 V126 H46 V100 Q46,92 54,92 Z" fill="#1b365d"/>
+  <text x="143.5" y="115" text-anchor="middle" class="box-title-w">① AOV 입력</text>
+  <text x="143.5" y="150" text-anchor="middle" class="box-sub">64~128 spp 렌더</text>
+  <text x="143.5" y="171" text-anchor="middle" class="box-sub">다중 채널 보조 버퍼</text>
+  <rect x="64" y="198" width="159" height="48" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="1.8"/><text x="143" y="227" text-anchor="middle" class="box-sub">확산 · 반사 (C_d, C_s)</text>
+  <rect x="64" y="264" width="159" height="48" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="1.8"/><text x="143" y="293" text-anchor="middle" class="box-sub">알베도 (A_d, A_s)</text>
+  <rect x="64" y="330" width="159" height="48" rx="6" fill="#e6f5f3" stroke="#117a70" stroke-width="1.8"/><text x="143" y="359" text-anchor="middle" class="box-sub">법선 · 깊이 (n, z)</text>
+  <rect x="64" y="396" width="159" height="48" rx="6" fill="#e6f5f3" stroke="#117a70" stroke-width="1.8"/><text x="143" y="425" text-anchor="middle" class="box-sub">모션 벡터 (v_t→τ)</text>
+  <rect x="64" y="462" width="159" height="48" rx="6" fill="#fef7e8" stroke="#c27d16" stroke-width="1.8"/><text x="143" y="491" text-anchor="middle" class="box-sub">분산 패스 (Var)</text>
+  <line x1="243" y1="330" x2="270" y2="330" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="276" y="92" width="210" height="480" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M284,92 H478 Q486,92 486,100 V126 H276 V100 Q276,92 284,92 Z" fill="#117a70"/>
+  <text x="381.0" y="115" text-anchor="middle" class="box-title-w">② 알베도 역변조</text>
+  <text x="381.0" y="150" text-anchor="middle" class="box-sub">텍스처 무늬 보호</text>
+  <text x="381.0" y="171" text-anchor="middle" class="box-sub">HDR 파이어플라이 압축</text>
+  <rect x="292" y="200" width="178" height="130" rx="8" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <text x="381.0" y="228" text-anchor="middle" class="box-title">확산(Diffuse) 분리</text>
+  <text x="381.0" y="252" text-anchor="middle" class="box-sub">I_d = C_d / (A_d + ε_d)</text>
+  <text x="381.0" y="273" text-anchor="middle" class="box-sub">안정화 상수 ε_d 필수</text>
+  <rect x="292" y="360" width="178" height="135" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <text x="381.0" y="388" text-anchor="middle" class="box-title">반사(Specular) 분리</text>
+  <text x="381.0" y="412" text-anchor="middle" class="box-sub">I_s = C_s / (A_s + ε_s)</text>
+  <text x="381.0" y="433" text-anchor="middle" class="box-sub">Ĩ_s = log(1 + max(I_s,0))</text>
+  <text x="381.0" y="454" text-anchor="middle" class="box-sub">로그 공간 압축</text>
+  <line x1="488" y1="330" x2="515" y2="330" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="521" y="92" width="195" height="480" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M529,92 H708 Q716,92 716,100 V126 H521 V100 Q521,92 529,92 Z" fill="#1b365d"/>
+  <text x="618.5" y="115" text-anchor="middle" class="box-title-w">③ 크로스-프레임</text>
+  <text x="618.5" y="150" text-anchor="middle" class="box-sub">5프레임 슬라이딩 창</text>
+  <text x="618.5" y="171" text-anchor="middle" class="box-sub">모션 벡터 워핑 정렬</text>
+  <rect x="543" y="206" width="151" height="42" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/><text x="618" y="232" text-anchor="middle" class="box-sub">프레임 t − 2</text>
+  <rect x="543" y="262" width="151" height="42" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/><text x="618" y="288" text-anchor="middle" class="box-sub">프레임 t − 1</text>
+  <rect x="543" y="318" width="151" height="42" rx="6" fill="#e6f5f3" stroke="#117a70" stroke-width="2.5"/><text x="618" y="344" text-anchor="middle" class="box-title">현재 프레임 t</text>
+  <rect x="543" y="374" width="151" height="42" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/><text x="618" y="400" text-anchor="middle" class="box-sub">프레임 t + 1</text>
+  <rect x="543" y="430" width="151" height="42" rx="6" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/><text x="618" y="456" text-anchor="middle" class="box-sub">프레임 t + 2</text>
+  <rect x="541" y="512" width="155" height="32" rx="16" fill="#c27d16"/>
+  <text x="618.5" y="533.0" text-anchor="middle" class="badge-text">시간적 플리커 억제</text>
+  <line x1="718" y1="330" x2="745" y2="330" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="751" y="92" width="205" height="480" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <path d="M759,92 H948 Q956,92 956,100 V126 H751 V100 Q751,92 759,92 Z" fill="#117a70"/>
+  <text x="853.5" y="115" text-anchor="middle" class="box-title-w">④ KPCN 커널 예측</text>
+  <text x="853.5" y="150" text-anchor="middle" class="box-sub">소프트맥스 정규화 커널</text>
+  <text x="853.5" y="171" text-anchor="middle" class="box-sub">국소 상수장·범위 보존</text>
+  <rect x="767" y="205" width="173" height="140" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <text x="853.5" y="233" text-anchor="middle" class="box-title">3D 시공간 커널합</text>
+  <text x="853.5" y="257" text-anchor="middle" class="box-sub">w ≥ 0, Σ w = 1</text>
+  <text x="853.5" y="278" text-anchor="middle" class="box-sub">replicate 경계 패딩</text>
+  <text x="853.5" y="299" text-anchor="middle" class="box-sub">분산 패스 연동</text>
+  <rect x="767" y="375" width="173" height="115" rx="8" fill="#fef7e8" stroke="#c27d16" stroke-width="2"/>
+  <text x="853.5" y="403" text-anchor="middle" class="box-title">유계 잔차 보정</text>
+  <text x="853.5" y="427" text-anchor="middle" class="box-sub">+ ΔI (α tanh 제한)</text>
+  <text x="853.5" y="448" text-anchor="middle" class="box-sub">미세 에너지 편향 교정</text>
+  <line x1="958" y1="330" x2="985" y2="330" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="991" y="92" width="165" height="480" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M999,92 H1148 Q1156,92 1156,100 V126 H991 V100 Q991,92 999,92 Z" fill="#1b365d"/>
+  <text x="1073.5" y="115" text-anchor="middle" class="box-title-w">⑤ 재변조 · 출력</text>
+  <text x="1073.5" y="150" text-anchor="middle" class="box-sub">동일 (A+ε) 복원</text>
+  <text x="1073.5" y="171" text-anchor="middle" class="box-sub">선형 EXR 출력</text>
+  <rect x="1005" y="210" width="137" height="104" rx="8" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/>
+  <text x="1073" y="244" text-anchor="middle" class="box-sub">(A_d + ε_d) ⊙ Î_d</text>
+  <text x="1073" y="268" text-anchor="middle" class="box-sub">+</text>
+  <text x="1073" y="294" text-anchor="middle" class="box-sub">(A_s + ε_s) ⊙ (e^Ĩ − 1)</text>
+  <rect x="1005" y="355" width="137" height="110" rx="8" fill="#117a70" stroke="#117a70" stroke-width="2"/>
+  <text x="1073" y="396" text-anchor="middle" class="box-title-w">최종 선형</text>
+  <text x="1073" y="422" text-anchor="middle" class="box-title-w">EXR 출력</text>
+  <text x="1073" y="448" text-anchor="middle" class="box-sub-w">5~10× 렌더 가속</text>
+  <rect x="1005" y="512" width="137" height="32" rx="16" fill="#c27d16"/>
+  <text x="1073.5" y="533.0" text-anchor="middle" class="badge-text">예시 QC 게이트</text>
+</svg>

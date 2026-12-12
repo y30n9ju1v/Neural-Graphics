@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360">
+  <defs>
+    <style>
+      .title { font: 700 17px "Noto Sans KR", sans-serif; fill: #1e293b; }
+      .sub { font: 700 13.5px "Noto Sans KR", sans-serif; fill: #0f172a; }
+      .lbl { font: 500 12px "Noto Sans KR", sans-serif; fill: #334155; }
+      .code { font: 600 11.5px "JetBrains Mono", monospace; fill: #1d4ed8; }
+      .ok { font: 700 12px "Noto Sans KR", sans-serif; fill: #047857; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="360" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="34" class="title">고전 4×4 블록 압축(S3TC/BC7) vs. 임의 접근 뉴럴 텍스처 압축(NTC)</text>
+
+  <!-- Left: Classic Block Compression -->
+  <rect x="24" y="56" width="420" height="280" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="42" y="82" class="sub">(a) 고전 블록 압축 (S3TC / BC1 / BC7)</text>
+  <text x="42" y="102" class="lbl">알베도·법선·거칠기 텍스처를 각각 독립적으로 4×4 블록 분할</text>
+
+  <rect x="46" y="122" width="110" height="96" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="58" y="144" class="lbl">4×4 텍셀 블록</text>
+  <text x="58" y="166" class="code">c₀, c₁ (2색)</text>
+  <text x="58" y="186" class="code">+ 16×2bit 인덱스</text>
+  <text x="58" y="206" class="lbl">= 64 bits (4 bpp)</text>
+
+  <rect x="220" y="122" width="204" height="96" rx="5" fill="#ffffff" stroke="#94a3b8"/>
+  <text x="234" y="144" class="sub">GPU TMU 하드웨어 디코드</text>
+  <text x="234" y="166" class="lbl">• 임의 좌표 (u, v) O(1) 접근</text>
+  <text x="234" y="186" class="lbl">• 채널 간 상관관계 활용 불가</text>
+  <text x="234" y="206" class="lbl">• PBR 9채널 시 비트율 누적</text>
+
+  <line x1="156" y1="170" x2="218" y2="170" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="46" y="236" width="378" height="80" rx="6" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="60" y="260" style="font:700 12px 'Noto Sans KR',sans-serif;fill:#b91c1c">한계: 다채널 PBR 텍스처 세트에서 압축률 정체</text>
+  <text x="60" y="282" class="lbl">알베도(3) + 법선(3) + 거칠기/금속도/AO(3)가 같은 표면을 공유해도</text>
+  <text x="60" y="302" class="lbl">각각 별도 파일로 압축·저장되어 중복 정보가 그대로 남음</text>
+
+  <!-- Right: Neural Texture Compression -->
+  <rect x="466" y="56" width="470" height="280" rx="8" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="484" y="82" class="sub">(b) 뉴럴 텍스처 압축 (NTC — 다채널 결합 + 임의 접근)</text>
+  <text x="484" y="102" class="lbl">양자화된 다중 해상도 잠재 그리드 + 초소형 MLP 디코더</text>
+
+  <rect x="484" y="124" width="130" height="94" rx="6" fill="#ffffff" stroke="#3b82f6"/>
+  <text x="496" y="146" class="sub">잠재 그리드 (INT8)</text>
+  <text x="496" y="168" class="lbl">Fine + Coarse</text>
+  <text x="496" y="188" class="code">모서리 4-텍셀 결합</text>
+  <text x="496" y="206" class="lbl">(u, v, LOD d) 조회</text>
+
+  <rect x="646" y="124" width="132" height="94" rx="6" fill="#dbeafe" stroke="#1d4ed8"/>
+  <text x="660" y="148" class="sub">초소형 MLP</text>
+  <text x="660" y="170" class="code">2–3층 (너비 32–64)</text>
+  <text x="660" y="190" class="lbl">Cooperative Vectors</text>
+  <text x="660" y="208" class="lbl">하드웨어 가속 추론</text>
+
+  <rect x="810" y="124" width="108" height="94" rx="6" fill="#ecfdf5" stroke="#059669"/>
+  <text x="822" y="146" class="sub">동시 복원</text>
+  <text x="822" y="168" class="lbl">• 알베도 RGB</text>
+  <text x="822" y="186" class="lbl">• 법선 XYZ</text>
+  <text x="822" y="204" class="lbl">• 거칠기·AO</text>
+
+  <line x1="614" y1="171" x2="644" y2="171" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="778" y1="171" x2="808" y2="171" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <rect x="484" y="236" width="434" height="80" rx="6" fill="#ffffff" stroke="#86efac"/>
+  <text x="498" y="260" class="ok">핵심 이점: 임의 접근 유지 + 다채널 상관관계 극대화</text>
+  <text x="498" y="282" class="lbl">• 전체 이미지를 풀지 않고 필요한 픽셀 (u, v)만 즉시 디코딩(Random Access)</text>
+  <text x="498" y="302" class="lbl">• QAT(양자화 인식 학습)로 0.2–1.0 bpp/채널 수준의 초고압축 달성</text>
+</svg>

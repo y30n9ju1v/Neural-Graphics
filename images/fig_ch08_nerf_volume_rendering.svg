@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640">
+  <defs>
+    <style>
+      text { font-family: 'Nanum Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+      .pill-text { fill: #ffffff; font-size: 18px; font-weight: 700; }
+      .box-title { fill: #111827; font-size: 16px; font-weight: 700; }
+      .box-title-w { fill: #ffffff; font-size: 16px; font-weight: 700; }
+      .box-sub { fill: #334155; font-size: 13.5px; font-weight: 500; }
+      .box-sub-w { fill: #e2e8f0; font-size: 13px; font-weight: 500; }
+      .badge-text { fill: #ffffff; font-size: 13px; font-weight: 700; }
+      .gold-text { fill: #92400e; font-size: 13.5px; font-weight: 700; }
+      .label { fill: #334155; font-size: 13px; font-weight: 600; }
+      .mono { font-family: 'D2Coding', 'Menlo', monospace; font-size: 13px; font-weight: 600; }
+    </style>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1b365d"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#117a70"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#c27d16"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <rect x="24" y="36" width="1152" height="582" rx="12" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <rect x="42" y="18" width="530" height="36" rx="8" fill="#1b365d"/>
+  <text x="307.0" y="42" text-anchor="middle" class="pill-text">NeRF: 5D 연속 장면 표현 &amp; 미분 가능 볼륨 렌더링 파이프라인</text>
+  <rect x="46" y="86" width="250" height="496" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M54,86 H288 Q296,86 296,94 V120 H46 V94 Q46,86 54,86 Z" fill="#1b365d"/>
+  <text x="171.0" y="109" text-anchor="middle" class="box-title-w">① 광선 샘플링</text>
+  <text x="171.0" y="144" text-anchor="middle" class="box-sub">r(t) = o + t · d</text>
+  <text x="171.0" y="165" text-anchor="middle" class="box-sub">근거리 tₙ ~ 원거리 t_f 구간</text>
+  <text x="171.0" y="186" text-anchor="middle" class="box-sub">N개 계층적 샘플 추출</text>
+  <rect x="74" y="255" width="38" height="28" rx="4" fill="#1b365d"/>
+  <polygon points="112,262 128,252 128,286 112,276" fill="#1b365d"/>
+  <line x1="128" y1="269" x2="274" y2="269" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <rect x="198" y="220" width="44" height="98" rx="6" fill="#e6f5f3" stroke="#117a70" stroke-width="2" stroke-dasharray="5,3"/>
+  <circle cx="150" cy="269" r="5" fill="#117a70"/>
+  <circle cx="172" cy="269" r="5" fill="#117a70"/>
+  <circle cx="194" cy="269" r="5" fill="#c27d16"/>
+  <circle cx="216" cy="269" r="5" fill="#c27d16"/>
+  <circle cx="238" cy="269" r="5" fill="#117a70"/>
+  <text x="171" y="348" text-anchor="middle" class="label">위치 x = (x, y, z)</text>
+  <text x="171" y="370" text-anchor="middle" class="label">시선 방향 d = (θ, φ)</text>
+  <rect x="72" y="518" width="198" height="34" rx="17" fill="#c27d16"/>
+  <text x="171.0" y="540.0" text-anchor="middle" class="badge-text">Coarse → Fine 중요도 샘플</text>
+  <line x1="298" y1="330" x2="328" y2="330" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="334" y="86" width="230" height="496" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M342,86 H556 Q564,86 564,94 V120 H334 V94 Q334,86 342,86 Z" fill="#117a70"/>
+  <text x="449.0" y="109" text-anchor="middle" class="box-title-w">② 푸리에 위치 인코딩</text>
+  <text x="449.0" y="144" text-anchor="middle" class="box-sub">스펙트럼 편향 완화</text>
+  <text x="449.0" y="165" text-anchor="middle" class="box-sub">고주파 디테일 학습 가속</text>
+  <rect x="354" y="210" width="190" height="120" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <text x="449.0" y="238" text-anchor="middle" class="box-title">위치 인코딩 γ(x)</text>
+  <text x="449.0" y="262" text-anchor="middle" class="box-sub">L = 10 옥타브</text>
+  <text x="449.0" y="283" text-anchor="middle" class="box-sub">sin(2ᵏπp), cos(2ᵏπp)</text>
+  <text x="449.0" y="304" text-anchor="middle" class="box-sub">3D → 60D 확장</text>
+  <rect x="354" y="365" width="190" height="120" rx="8" fill="#fef7e8" stroke="#c27d16" stroke-width="2"/>
+  <text x="449.0" y="393" text-anchor="middle" class="box-title">방향 인코딩 γ(d)</text>
+  <text x="449.0" y="417" text-anchor="middle" class="box-sub">L = 4 옥타브</text>
+  <text x="449.0" y="438" text-anchor="middle" class="box-sub">시점 의존 광택 표현</text>
+  <text x="449.0" y="459" text-anchor="middle" class="box-sub">3D → 24D 확장</text>
+  <line x1="566" y1="270" x2="596" y2="270" stroke="#117a70" stroke-width="3" marker-end="url(#arr-teal)"/>
+  <line x1="566" y1="425" x2="596" y2="425" stroke="#c27d16" stroke-width="3" marker-end="url(#arr-gold)"/>
+  <rect x="602" y="86" width="250" height="496" rx="8" fill="#ffffff" stroke="#117a70" stroke-width="2"/>
+  <path d="M610,86 H844 Q852,86 852,94 V120 H602 V94 Q602,86 610,86 Z" fill="#117a70"/>
+  <text x="727.0" y="109" text-anchor="middle" class="box-title-w">③ 분리형 MLP</text>
+  <text x="727.0" y="144" text-anchor="middle" class="box-sub">형상(σ)은 위치 x만 의존</text>
+  <text x="727.0" y="165" text-anchor="middle" class="box-sub">색상(c)은 방향 d까지 결합</text>
+  <rect x="624" y="198" width="206" height="130" rx="8" fill="#eef2f7" stroke="#1b365d" stroke-width="2"/>
+  <text x="727.0" y="226" text-anchor="middle" class="box-title">위치 MLP (8층 × 256)</text>
+  <text x="727.0" y="250" text-anchor="middle" class="box-sub">입력: γ(x)</text>
+  <text x="727.0" y="271" text-anchor="middle" class="box-sub">출력: 부피 밀도 σ ≥ 0</text>
+  <text x="727.0" y="292" text-anchor="middle" class="box-sub">+ 중간 특징 h ∈ ℝ²⁵⁶</text>
+  <line x1="727" y1="330" x2="727" y2="365" stroke="#1b365d" stroke-width="2.5" marker-end="url(#arr-navy)"/>
+  <rect x="624" y="372" width="206" height="125" rx="8" fill="#e6f5f3" stroke="#117a70" stroke-width="2"/>
+  <text x="727.0" y="400" text-anchor="middle" class="box-title">색상 헤드 (Color Head)</text>
+  <text x="727.0" y="424" text-anchor="middle" class="box-sub">입력: [ h , γ(d) ]</text>
+  <text x="727.0" y="445" text-anchor="middle" class="box-sub">출력: 방사 색상 c ∈ [0,1]³</text>
+  <rect x="628" y="518" width="198" height="34" rx="17" fill="#117a70"/>
+  <text x="727.0" y="540.0" text-anchor="middle" class="badge-text">역전파로 Θ 직접 최적화</text>
+  <line x1="854" y1="330" x2="884" y2="330" stroke="#1b365d" stroke-width="3" marker-end="url(#arr-navy)"/>
+  <rect x="890" y="86" width="266" height="496" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="2"/>
+  <path d="M898,86 H1148 Q1156,86 1156,94 V120 H890 V94 Q890,86 898,86 Z" fill="#1b365d"/>
+  <text x="1023.0" y="109" text-anchor="middle" class="box-title-w">④ 이산 알파 합성</text>
+  <text x="1023.0" y="144" text-anchor="middle" class="box-sub">Beer-Lambert 투과율 Tᵢ</text>
+  <text x="1023.0" y="165" text-anchor="middle" class="box-sub">표면에서 가중치 wᵢ 집중</text>
+  <line x1="912" y1="320" x2="1138" y2="320" stroke="#1b365d" stroke-width="2"/>
+  <line x1="912" y1="190" x2="912" y2="320" stroke="#1b365d" stroke-width="2"/>
+  <rect x="918" y="210" width="9" height="110" fill="#117a70" opacity="0.75"/>
+  <rect x="928" y="318" width="9" height="2" fill="#c27d16"/>
+  <rect x="940" y="212" width="9" height="108" fill="#117a70" opacity="0.75"/>
+  <rect x="950" y="317" width="9" height="3" fill="#c27d16"/>
+  <rect x="962" y="214" width="9" height="106" fill="#117a70" opacity="0.75"/>
+  <rect x="972" y="318" width="9" height="2" fill="#c27d16"/>
+  <rect x="984" y="215" width="9" height="105" fill="#117a70" opacity="0.75"/>
+  <rect x="994" y="315" width="9" height="5" fill="#c27d16"/>
+  <rect x="1006" y="218" width="9" height="102" fill="#117a70" opacity="0.75"/>
+  <rect x="1016" y="281" width="9" height="39" fill="#c27d16"/>
+  <rect x="1028" y="240" width="9" height="80" fill="#117a70" opacity="0.75"/>
+  <rect x="1038" y="237" width="9" height="83" fill="#c27d16"/>
+  <rect x="1050" y="286" width="9" height="34" fill="#117a70" opacity="0.75"/>
+  <rect x="1060" y="274" width="9" height="46" fill="#c27d16"/>
+  <rect x="1072" y="311" width="9" height="9" fill="#117a70" opacity="0.75"/>
+  <rect x="1082" y="312" width="9" height="8" fill="#c27d16"/>
+  <rect x="1094" y="316" width="9" height="4" fill="#117a70" opacity="0.75"/>
+  <rect x="1104" y="319" width="9" height="1" fill="#c27d16"/>
+  <rect x="1116" y="317" width="9" height="3" fill="#117a70" opacity="0.75"/>
+  <rect x="1126" y="320" width="9" height="0" fill="#c27d16"/>
+  <text x="955" y="198" class="label" fill="#117a70">■ 투과율 Tᵢ</text>
+  <text x="1062" y="198" class="gold-text">■ 가중치 wᵢ</text>
+  <rect x="908" y="346" width="230" height="72" rx="8" fill="#eef2f7" stroke="#1b365d" stroke-width="1.5"/>
+  <text x="1023" y="376" text-anchor="middle" class="box-title">Ĉ(r) = Σ Tᵢ αᵢ cᵢ</text>
+  <text x="1023" y="402" text-anchor="middle" class="box-sub">αᵢ = 1 − exp(−σᵢ δᵢ)</text>
+  <rect x="908" y="440" width="230" height="58" rx="8" fill="#fef7e8" stroke="#c27d16" stroke-width="2"/>
+  <text x="1023" y="466" text-anchor="middle" class="gold-text">손실 L = ‖Ĉ(r) − C_gt(r)‖²</text>
+  <text x="1023" y="486" text-anchor="middle" class="box-sub">실제 사진 픽셀과 오차 역전파</text>
+  <rect x="924" y="518" width="198" height="34" rx="17" fill="#1b365d"/>
+  <text x="1023.0" y="540.0" text-anchor="middle" class="badge-text">최종 픽셀 색상 렌더링</text>
+</svg>
