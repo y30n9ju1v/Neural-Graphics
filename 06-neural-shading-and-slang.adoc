@@ -181,6 +181,10 @@ Cooperative Vectors는 한 워프(Wavefront/Subgroup, 32개 스레드) 안의 �
 
 === Slang: 자동 미분과 크로스 플랫폼 뉴럴 셰이딩 컴파일러
 
+[[fig-ch06-ser-slang]]
+.SER 워프 재정렬 + Cooperative Vectors 인라인 MLP 추론 및 Slang 단일 소스 자동 미분·크로스 컴파일 파이프라인
+image::fig_ch06_ser_slang_pipeline.jpg["SER 워프 정렬과 Cooperative Vectors 및 Slang 단일 소스 파이프라인", width=95%]
+
 하드웨어 가속 경로가 열렸더라도 개발자에게는 여전히 골치 아픈 숙제가 남습니다. 연구와 학습은 Python/PyTorch로 짜고, Windows 게임 엔진용으로 HLSL을, PlayStation/Linux용으로 Vulkan SPIR-V를, macOS/iOS용으로 Metal을 따로따로 포팅해 유지보수해야 한다면 코드가 순식간에 어긋나 버립니다.
 
 이 문제를 정면으로 해결하기 위해 등장한 언어이자 컴파일러가 바로 **Slang(슬랭)**입니다 (He, 2018). Slang은 하드웨어 가속(Cooperative Vectors)·SER 실행 흐름과 단일 소스 크로스 컴파일, 그리고 ``slangpy`` 기반 PyTorch 학습 연결 고리를 하나의 워크플로우로 통합합니다.

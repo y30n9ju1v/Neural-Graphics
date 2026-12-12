@@ -165,7 +165,11 @@ w_{p,q} &= \frac{\exp(z_{p,q})}{\sum_{r \in \mathcal{N}_K(p)} \exp(z_{p,r})}, \q
 ++++
 여기서 잔차 latexmath:[\Delta I_{d,p}, \Delta \tilde{I}_{s,p}]는 작은 상계(예: latexmath:[\alpha \tanh(\cdot)])로 제한하여 커널 예측의 HDR 안정성을 해치지 않으면서 미세한 에너지 편향만 교정합니다.
 
-더 나아가 개별 프레임을 독립적으로 디노이징하면 프레임 간 노이즈 패턴 차이로 인해 극장 화면에서 심한 플리커(Flickering)가 발생합니다. RenderMan의 **크로스-프레임 모드(Cross-Frame Mode)** (Dahlberg, 2019)는 현재 프레임 latexmath:[t]를 중심으로 앞뒤 latexmath:[K_t = 5] 프레임(latexmath:[\tau \in \{t-2, t-1, t, t+1, t+2\}])의 슬라이딩 시간 윈도우를 동시에 처리합니다. 이때 렌더러가 공짜로 제공하는 **모션 벡터 AOV(Motion Vector AOV)** latexmath:[\mathbf{v}_{t \to \tau}]로 인접 프레임의 특징을 현재 픽셀 latexmath:[p]에 워핑(Warping)하여 정렬한 뒤, 3D 시공간 커널 latexmath:[\sum_{\tau} \sum_{q} w_{p,q,\tau} \mathcal{W}_{\tau \to t}(I_\tau)_q]로 융합하므로 시간적 안정성과 선명도를 동시에 확보합니다.
+더 나아가 개별 프레임을 독립적으로 디노이징하면 프레임 간 노이즈 패턴 차이로 인해 극장 화면에서 심한 플리커(Flickering)가 발생합니다. RenderMan의 **크로스-프레임 모드(Cross-Frame Mode)** (Dahlberg, 2019)는 현재 프레임 latexmath:[t]를 중심으로 앞뒤 latexmath:[K_t = 5] 프레임(latexmath:[\tau \in \{t-2, t-1, t, t+1, t+2\}])의 슬라이딩 시간 윈도우를 동시에 처리합니다. 이때 렌더러가 공짜로 제공하는 **모션 벡터 AOV(Motion Vector AOV)** latexmath:[\mathbf{v}_{t \to \tau}]로 인접 프레임의 특징을 현재 픽셀 latexmath:[p]에 워핑(Warping)하여 정렬한 뒤, 3D 시공간 커널 latexmath:[\sum_{\tau} \sum_{q} w_{p,q,\tau} \mathcal{W}_{\tau \to t}(I_\tau)_q]로 융합하므로 시간적 안정성과 선명도를 동시에 확보합니다(<<fig-ch12-kpcn-pipe>>).
+
+[[fig-ch12-kpcn-pipe]]
+.프로덕션 크로스-프레임 KPCN 디노이징 파이프라인: 확산·반사 알베도 역변조, 5프레임 모션 정렬, 소프트맥스 커널·잔차 보정 및 재변조 흐름
+image::fig_ch12_production_kpcn_pipeline.jpg["프로덕션 크로스-프레임 KPCN 디노이징 파이프라인 도해", width=95%]
 
 [WARNING]
 .주의: 0에 가까운 알베도 나눗셈과 로그 공간 에너지 편향

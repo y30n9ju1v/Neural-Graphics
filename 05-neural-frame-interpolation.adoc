@@ -39,12 +39,9 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 이처럼 단방향 워핑의 한계를 넘어 양방향 플로우와 가림 마스크로 중간 프레임을 합성하는 구조는, 고전 플로우 워핑에서 어텐션(VRT)과 잠재 확산 모델(LDMVFI/DiT)로 진화한 현대 VFI 패러다임의 출발점이 됩니다.
 
-.구조 도식 요약
-****
-양방향 옵티컬 플로우($F_{t\to 0
-****
-
-__양방향 옵티컬 플로우($F_{t\to 0__
+[[fig-ch05-aperture-warping]]
+.조리개 문제(Aperture Problem)의 법선·접선 흐름 모호성과 순방향 스플래팅(Push) vs. 역방향 워핑(Pull) 비교
+image::fig_ch05_aperture_and_warping.jpg["조리개 문제와 순방향 스플래팅 대 역방향 워핑 비교", width=95%]
 
 ==== 엄밀한 수식 전개: 광학 흐름 제약 방정식과 정규화 에너지
 
@@ -261,10 +258,7 @@ F_{t \to 1}(\mathbf{x}) &\approx -(1 - t) \, F_{1 \to 0}(\mathbf{x}) \approx (1 
 
 바로 이 때문에 RIFE (Huang, 2022)는 중간 시점 플로우 latexmath:[(F_{t \to 0}, F_{t \to 1})]와 가림 마스크 latexmath:[M]을 신경망(IFNet)이 직접 예측하도록 학습하며, 소프트맥스 스플래팅 (Niklaus, 2020)은 순방향 워핑 시 충돌하는 픽셀들에 중요도 점수 latexmath:[Z(\mathbf{x})]를 부여해 latexmath:[\vec{\Sigma}(I_0, F_{0 \to t}) = \frac{\sum \exp(Z) \cdot I_0}{\sum \exp(Z)}] 형태의 미분 가능한 소프트맥스 가중 평균으로 가림과 좌표계 불일치를 동시에 해결합니다.
 
-.구조 도식 요약
-****
-양방향 역방향 워핑(Backward Warping)과 가림 마스크 latexmath:[M]을 결합해 가림 해제 구멍 없이 중간 프레임 $\hat{I
-****
+
 
 __양방향 역방향 워핑(Backward Warping)과 가림 마스크 latexmath:[M]을 결합해 가림 해제 구멍 없이 중간 프레임 $\hat{I__
 

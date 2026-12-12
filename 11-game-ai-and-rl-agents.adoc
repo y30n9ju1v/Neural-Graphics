@@ -392,12 +392,9 @@ L^{\text{PPO}}(\theta, \phi) = -L^{\text{CLIP}}(\theta) + c_1 \mathbb{E}_t\Big[\
 ++++
 이제 클리핑(latexmath:[\epsilon = 0.2], 구간 latexmath:[ [0.8, 1.2\]])을 확인해 봅시다. 만약 latexmath:[\hat{A}_t = +1.5]인데 정책 업데이트 도중 latexmath:[r_t(\theta) = 1.35]까지 뛰었다면, latexmath:[r_t\hat{A}_t = 2.025]이지만 클리핑 항은 latexmath:[1.2 \times 1.5 = 1.80]이므로 latexmath:[\min(2.025, 1.80) = 1.80]이 선택되어 추가 기울기를 차단합니다. 반대로 latexmath:[\hat{A}_t = -1.5]이고 latexmath:[r_t(\theta) = 0.65]로 급락했다면, latexmath:[r_t\hat{A}_t = -0.975]이고 클리핑 항은 latexmath:[0.8 \times (-1.5) = -1.20]이므로 latexmath:[\min(-0.975, -1.20) = -1.20]이 선택되어 과도한 페널티를 막습니다.
 
-.구조 도식 요약
-****
-PPO(Proximal Policy Optimization)의 롤아웃 수집, GAE 어드밴티지 추정, 클리핑 대리 목적함수 최적화로 이어지는 학습 루프.
-****
-
-__PPO(Proximal Policy Optimization)의 롤아웃 수집, GAE 어드밴티지 추정, 클리핑 대리 목적함수 최적화로 이어지는 학습 루프.__
+[[fig-ch11-ppo-async]]
+.PPO 클리핑 목적함수(latexmath:[L^{\text{CLIP}}])의 이점 부호별 클리핑 곡선 및 60Hz 반응형 행동 트리(BT)와 5–15Hz 비동기 VLM/SIMA 워커 분리 아키텍처
+image::fig_ch11_ppo_and_async_bt.jpg["PPO 클리핑 목적함수 곡선과 2계층 비동기 게임 AI 아키텍처", width=95%]
 
 ==== PyTorch 기반 GAE 및 PPO 클리핑 손실 구현
 

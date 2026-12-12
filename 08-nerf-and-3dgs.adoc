@@ -162,12 +162,9 @@ T_i = T(t_i) = \exp\!\left( -\sum_{j=1}^{i-1} \sigma_j \delta_j \right) = \prod_
 
 여기에 빈 허공에 광선 샘플을 낭비하지 않도록 **계층적 중요도 샘플링(Hierarchical Importance Sampling)**이 더해집니다. 먼저 거친 네트워크(Coarse, latexmath:[N_c]개 샘플)로 가중치 latexmath:[w_i]를 계산한 뒤, 이를 정규화하여 구간별 확률 밀도 함수(PDF) latexmath:[\hat{w}_i = w_i / \sum_{j=1}^{N_c} w_j]를 만듭니다. 그다음 이 분포의 누적 분포 함수(CDF)에 역변환 샘플링(Inverse Transform Sampling)을 적용해 물체 표면 근처에 latexmath:[N_f]개의 정밀 샘플을 집중 배치하고, 총 latexmath:[N_c + N_f]개 샘플로 정밀 네트워크(Fine)를 평가합니다. 또한 야외 관광지 사진처럼 날씨·조명이 제각각이고 지나가는 행인이 섞인 실제 사진 모음에서도, 정적 장면과 일시적 방해 요소(Transient Features)를 분리해 복원하는 **NeRF in the Wild** (Martin-Brualla et al., 2021)로 확장되었습니다. 이로써 광선 발사 latexmath:[\to] 위치 인코딩 latexmath:[\to] 분리된 MLP latexmath:[\to] 볼륨 적분 latexmath:[\to] 역전파로 이어지는 NeRF 전체 파이프라인이 완성됩니다.
 
-.구조 도식 요약
-****
-NeRF의 5D 연속 장면 표현과 이산 볼륨 렌더링, 그리고 계층적 중요도 샘플링(Coarse latexmath:[\to] Fine) 최적화 파이프라인.
-****
-
-__NeRF의 5D 연속 장면 표현과 이산 볼륨 렌더링, 그리고 계층적 중요도 샘플링(Coarse latexmath:[\to] Fine) 최적화 파이프라인.__
+[[fig-ch08-nerf-volume]]
+.NeRF의 5D 연속 장면 표현, 푸리에 위치 인코딩, 분리형 MLP 및 미분 가능 이산 볼륨 렌더링 파이프라인
+image::fig_ch08_nerf_volume_rendering.jpg["NeRF 5D 연속 장면 표현과 미분 가능 볼륨 렌더링 파이프라인", width=95%]
 
 ==== PyTorch 구현과 수치 검증
 
@@ -333,12 +330,9 @@ C(\mathbf{p}) = \sum_{i=1}^{M} T_i\,\alpha_i(\mathbf{p})\,\mathbf{c}_i(\mathbf{d
 
 이처럼 3DGS는 SfM 초기화, 3D latexmath:[\to]2D 투영, 타일 정렬 래스터화, 손실 역전파, 적응적 밀도 제어(분할·복제·가지치기)라는 5단계 순환 파이프라인으로 NeRF의 광선 행진 병목을 돌파합니다.
 
-.구조 도식 요약
-****
-3D 가우시안 스플래팅(3DGS)의 5단계 실시간 타일 래스터화 및 적응적 밀도 제어 최적화 루프.
-****
-
-__3D 가우시안 스플래팅(3DGS)의 5단계 실시간 타일 래스터화 및 적응적 밀도 제어 최적화 루프.__
+[[fig-ch08-3dgs-proj]]
+.3D 가우시안 스플래팅(3DGS)의 PSD 공분산 분해, EWA 2D 야코비안 투영, 16×16 타일 깊이 정렬 및 앞에서 뒤로 알파 블렌딩 파이프라인
+image::fig_ch08_3dgs_projection.jpg["3DGS 공분산 투영 및 타일 래스터화 파이프라인", width=95%]
 
 [[tab-08-1]]
 .암시적 NeRF와 명시적 3D 가우시안 스플래팅(3DGS)의 핵심 구조 및 트레이드오프 비교
@@ -361,10 +355,7 @@ __3D 가우시안 스플래팅(3DGS)의 5단계 실시간 타일 래스터화 �
 3DGS 학습은 빈 공간에서 무작위로 출발하지 않고, 다중 시점 사진에서 카메라 자세와 희소 3D 점군을 복원하는 **SfM(Structure-from-Motion, 대표적으로 COLMAP)** 결과를 초기값으로 삼습니다. 실제 데이터 준비는 다음 6단계로 흘러갑니다:
 **(1) 특징점 추출(SIFT)** latexmath:[\to] **(2) 이미지 쌍 매칭** latexmath:[\to] **(3) RANSAC 기반 기하 검증(에피폴라 제약)** latexmath:[\to] **(4) 다중 시점 트랙(Track) 구성** latexmath:[\to] **(5) 증분 카메라 자세 추정 및 번들 조정(Bundle Adjustment)** latexmath:[\to] **(6) 3D 삼각측량(``points3D.ply``, ``cameras.bin``, ``images.bin``)**. 3DGS는 이렇게 얻은 희소 점군 좌표를 각 가우시안의 초기 중심 latexmath:[\boldsymbol{\mu}_i]로, 인접 3개 점의 평균 거리를 초기 등방성 스케일 latexmath:[\mathbf{s}_i]로 초기화한 뒤, 학습 도중 위치 기울기가 큰 영역에서 **Clone(복제)·Split(분할)·Prune(불투명도 낮은 점 제거)**으로 밀도를 동적으로 제어합니다.
 
-.구조 도식 요약
-****
-COLMAP SfM 전처리에서 3DGS 가우시안 초기화, 타일 래스터화, 그리고 Clone/Split/Prune 적응 밀도 제어로 이어지는 전체 파이프라인.
-****
+
 
 __COLMAP SfM 전처리에서 3DGS 가우시안 초기화, 타일 래스터화, 그리고 Clone/Split/Prune 적응 밀도 제어로 이어지는 전체 파이프라인.__
 
