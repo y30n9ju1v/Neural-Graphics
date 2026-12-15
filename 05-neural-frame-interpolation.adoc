@@ -189,7 +189,7 @@ v^{(k+1)} &= \bar{v}^{(k)} - \frac{I_y \left( I_x \bar{u}^{(k)} + I_y \bar{v}^{(
 <<lst-05-1>>은 두 개의 작은 2D 패치에서 공간·시간 편미분 latexmath:[I_x, I_y, I_t]를 구하고 식 latexmath:[\eqref{eq:lk_normal}]의 가중 최소 제곱으로 2D 이동 벡터를 계산하며, 구조 행렬 latexmath:[M]의 고윳값 latexmath:[(\lambda_1, \lambda_2)]를 통해 조리개 문제 발생 여부를 수치적으로 확인하는 예제입니다.
 
 [[lst-05-1]]
-.밝기 불변과 인접 움직임 가정 기반 가중 최소 제곱 옵티컬 플로우 계산
+.[개념 검증용] 밝기 불변과 인접 움직임 가정 기반 가중 최소 제곱 옵티컬 플로우 계산
 [source,python]
 ----
 import numpy as np
@@ -311,7 +311,7 @@ image::fig_ng_ch05_occlusion_vfi.png["선형 혼합과 양방향 역방향 워�
 <<lst-05-2>>는 임의의 배치 크기(latexmath:[B \ge 1])를 안전하게 처리하는 양방향 **역방향 워핑(Backward Warping)**을 PyTorch ``F.grid_sample``로 구현하고, 전후방 플로우 일관성 오차와 화면 경계 유효성(``in_bounds``)으로 가림 마스크 latexmath:[M]을 계산해 식 latexmath:[\eqref{eq:bidir_synthesis}]을 실행하는 코드입니다. 한 프레임에서 가려지거나 새로 드러나는 배경 픽셀에 고정 0.5 가중치를 주면 전경 유령(Ghost)이 섞여 들어가는 반면, 일관성 기반 가림 마스크를 적용하면 살아 있는 한쪽 프레임만 선별해 PSNR을 크게 높일 수 있습니다.
 
 [[lst-05-2]]
-.PyTorch ``F.grid_sample`` 기반 양방향 역방향 워핑 및 가림 마스크 합성
+.[프로덕션 참고 패턴] PyTorch ``F.grid_sample`` 기반 양방향 역방향 워핑 및 가림 마스크 합성 (테스트 입력은 균일 플로우)
 [source,python]
 ----
 import math
@@ -435,7 +435,7 @@ if __name__ == "__main__":
 한편, 역방향 워핑(<<lst-05-2>>)과 대조되는 **소프트맥스 스플래팅(Softmax Splatting)**이 순방향 충돌을 어떻게 중요도 점수 latexmath:[Z]로 해결하는지 <<lst-05-3>>의 미니 1D 예제로 직접 확인해 봅시다.
 
 [[lst-05-3]]
-.중요도 점수 Z로 전경–배경 순방향 충돌을 해결하는 미니 소프트맥스 스플래팅
+.[원 논문 축약형] 중요도 점수 Z로 전경–배경 순방향 충돌을 해결하는 미니 소프트맥스 스플래팅
 [source,python]
 ----
 import torch

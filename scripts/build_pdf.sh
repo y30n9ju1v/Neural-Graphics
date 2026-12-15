@@ -90,7 +90,7 @@ if toc_m:
     total = 0
 
     def add_pg(m: re.Match) -> str:
-        nonlocal cursor, matched, total
+        global cursor, matched, total
         total += 1
         prefix, label, suffix = m.group(1), m.group(2), m.group(3)
         clean = re.sub(r"<[^>]+>", "", html_mod.unescape(label))

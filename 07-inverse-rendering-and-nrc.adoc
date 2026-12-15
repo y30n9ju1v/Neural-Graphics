@@ -12,13 +12,22 @@ ifndef::xrefstyle[:xrefstyle: short]
 * 다중 시점 역렌더링 파이프라인과, 실시간 간접광 경로 추적을 가속하는 신경망 중요도 샘플링(NIS), 신경망 방사 휘도 캐싱(NRC)의 온라인 자기지도 타깃 및 안정화 메커니즘(EMA 타깃, 경로 종료 확산, 1차 충돌점 제외), 그리고 다중 해상도 해시 그리드의 원리를 수식과 PyTorch 코드로 구현할 수 있습니다.
 ****
 
+.이 장 시작 전 3문항 진단 및 권장 읽기 경로
+****
+1. 몬테카를로 적분에서 왜 샘플 값을 확률밀도함수(PDF) latexmath:[p(x)]로 나누어야 하는지 설명할 수 있는가?
+2. 표면 법선 latexmath:[\mathbf{n}]과 광원 방향 latexmath:[\omega_i]의 코사인 항 latexmath:[\max(0, \mathbf{n} \cdot \omega_i)]의 물리적 의미를 아는가?
+3. 계산 그래프의 연쇄 법칙(Chain Rule)으로 파라미터 기울기를 역전파하는 흐름에 익숙한가?
+
+**2개 이상 막혔다면** <<ch-00b-setup-warmup, 0장(압축 선수과정)>>의 3~4절을 먼저 복습하십시오. 처음 읽을 때는 **`[필수]`** 절로 렌더링 방정식과 미분 가능한 역렌더링의 핵심만 먼저 잡고, **`[심화]`/`[선택]`** 절(레이놀즈 수송 정리·NRC·해시 그리드)은 2회독에서 읽어도 8장으로 이어지는 데 지장이 없습니다.
+****
+
 === 사진 몇 장만으로 중정을 3D로 되살릴 수 있을까요?
 
 지금까지 우리는 아티스트가 3D 중정 모델과 조명, 재질을 이미 만들어 두었다고 가정했습니다. 그런데 현실 세계의 아름다운 고건축 중정을 여행하다가 스마트폰으로 사진 몇 장을 찍었다고 상상해 봅시다. 이 2D 사진들만 보고 컴퓨터가 원래의 3D 기하 구조, 벽돌의 재질, 그리고 해가 떠 있는 방향까지 거꾸로 알아낼 수 있을까요?
 
 3D 세계에서 2D 이미지를 만드는 과정이 **순방향 렌더링(Forward Rendering)**이라면, 그 화살표를 정반대로 뒤집는 도전이 바로 **역렌더링(Inverse Rendering)**입니다. 화살표를 뒤집기 전에, 먼저 빛이 3D 공간에서 어떻게 2D 픽셀이 되는지 렌더링 방정식의 물리적·수학적 구조부터 차근차근 짚어 봅시다.
 
-=== 순방향 렌더링의 심장: 렌더링 방정식과 빛의 여정
+=== [필수] 순방향 렌더링의 심장: 렌더링 방정식과 빛의 여정
 
 ==== 표면 위 한 점에서의 에너지 장부
 
@@ -85,7 +94,7 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 * **직접 조명(latexmath:[\mathcal{T} L_e]):** 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 기하 가시성만 평균 낸 휴리스틱이 바로 구석진 곳의 __앰비언트 오클루전(Ambient Occlusion, AO)__입니다(실제 전역 조명 적분이 아니라 가시성 기반 근사 휴리스틱이며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다). 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
 * **간접 조명(latexmath:[\sum_{k \ge 2} \mathcal{T}^k L_e]):** 빛이 벽돌에 부딪혀 바닥으로, 다시 커튼으로 여러 번 튕기며(Multi-bounce) 만들어 내는 전역 조명(Global Illumination)입니다. 압도적인 사실감을 주지만 반사 횟수 latexmath:[k]가 늘어날수록 적분 차원이 latexmath:[2k]로 폭발하므로, 몬테카를로 경로 추적(Monte Carlo Path Tracing)으로 근사합니다.
 
-=== 역렌더링과 미분 가능한 렌더링 파이프라인
+=== [필수] 역렌더링과 미분 가능한 렌더링 파이프라인
 
 ==== 렌더링의 화살표를 거꾸로 돌리기
 
@@ -119,7 +128,7 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 * **척도 모호성(Scale Ambiguity):** 렌더링 방정식에서 반사광은 latexmath:[f_r \cdot L_i]의 곱으로 나타납니다. 임의의 양수 latexmath:[c > 0]에 대해 알베도를 latexmath:[c\rho]로, 광원 세기를 latexmath:[\frac{1}{c}L_i]로 동시에 바꾸면 latexmath:[R(\theta)]는 완벽히 동일한 이미지를 출력합니다.
 * **저주파 합성곱 모호성(Frequency Band-limit):** 람베르시안 BRDF의 코사인 로브 latexmath:[\max(\omega_i \cdot \mathbf{n}, 0)]는 구면 위 주파수 기저인 구면 조화 함수(Spherical Harmonics, <<ch-08-nerf-3dgs, 8장>>에서 상세히 다룹니다) 관점에서 강력한 저역 통과 필터(Low-pass Filter)로 작동합니다. 따라서 확산 표면의 이미지만 보고는 고주파 환경 조명을 유일하게 복원할 수 없으며, 예를 들어 **얕게 파인 석판에 비스듬한 빛을 비춘 음영**과 **깊게 파인 석판에 정면 빛을 비추고 색을 어둡게 칠한 음영**이 2D 사진상 구별되지 않는 __기하–재질 모호성(Bas-relief Ambiguity)__이 발생합니다.
 
-==== 가시성 경계 불연속성과 레이놀즈 수송 정리(Reynolds Transport Theorem)
+==== [심화] 가시성 경계 불연속성과 레이놀즈 수송 정리(Reynolds Transport Theorem)
 
 역렌더링에서 경사 하강법 latexmath:[\theta^{(t+1)} = \theta^{(t)} - \eta \nabla_\theta \mathcal{L}]을 수행하려면 렌더링 적분 latexmath:[I(\theta) = \int_{\Omega(\theta)} f(x, \theta)\,dx]의 파라미터 미분 latexmath:[\frac{\partial I}{\partial \theta}]을 구해야 합니다. 여기서 latexmath:[x]는 픽셀 내부의 스크린 좌표(또는 광선 방향 latexmath:[\omega_i])이고, latexmath:[f(x, \theta)]는 피적분 함수(방사 휘도)이며, latexmath:[\Omega(\theta)]는 삼각형 실루엣이나 그림자 경계처럼 장면 파라미터 latexmath:[\theta]에 따라 모양이 움직이는 적분 영역입니다.
 
@@ -187,7 +196,7 @@ image::fig_ng_ch07_forward_vs_inverse_nrc.svg["순방향 렌더링, 다중 시�
 먼저 식 latexmath:[\eqref{eq:ch7_reynolds}]의 레이놀즈 수송 정리가 실제 수치 계산에서 어떤 차이를 만드는지 <<lst-07-1>>의 1차원 그림자 경계 예제로 확인해 봅시다. 구간 latexmath:[ [0, 1\]] 위에서 위치 latexmath:[\theta \in (0, 1)] 오른쪽에만 빛이 드는 불연속 적분 latexmath:[I(\theta) = \int_{\theta}^{1} f(x)\,dx]의 정확한 미분은 latexmath:[\frac{dI}{d\theta} = -f(\theta)]입니다. 일반 자동미분은 기울기 latexmath:[0]을 돌려주지만, 레이놀즈 경계 항을 포함한 추정기는 정확한 기울기를 복원합니다.
 
 [[lst-07-1]]
-.1D 가시성 경계에서 일반 자동미분과 레이놀즈 수송 정리 경계 항의 기울기 비교
+.[개념 검증용] 1D 가시성 경계에서 일반 자동미분과 레이놀즈 수송 정리 경계 항의 기울기 비교
 [source,python]
 ----
 import torch
@@ -237,7 +246,7 @@ if __name__ == "__main__":
 이제 역렌더링 최적화가 실제로 어떻게 미지의 재질 색(알베도)과 광원 방향을 찾아내는지 <<lst-07-2>>의 PyTorch 예제로 직접 돌려 봅시다. 물리 기반 램버시안 BRDF는 반구 에너지 정규화 인자 latexmath:[\frac{1}{\pi}]를 포함하므로, 입사 조명 세기 latexmath:[L_i]가 주어질 때 표면 방사 휘도는 latexmath:[L_o = \frac{\rho}{\pi} L_i \max(\mathbf{n}\cdot\mathbf{l}, 0)]이 됩니다. 앞서 살펴본 **광원 세기와 알베도의 척도 모호성(Intensity–Albedo Scale Degeneracy)** 때문에, 단일 재질의 역추정에서는 광원 세기를 보정(예: latexmath:[L_i = \pi])해 고정하거나 다중 물체·반사 하이라이트 같은 추가 단서를 함께 써야 합니다.
 
 [[lst-07-2]]
-.물리 1/pi 정규화 램버시안 모델로 알베도와 광원 방향을 역추정하는 PyTorch 예제
+.[개념 검증용] 물리 1/pi 정규화 램버시안 모델로 알베도와 광원 방향을 역추정하는 PyTorch 예제
 [source,python]
 ----
 import math
@@ -294,7 +303,7 @@ if __name__ == "__main__":
 
 위 식에서 표면 법선이 한 방향만 있는 평면이었다면 알베도와 광원 방향을 분리하지 못했을 것입니다. 구 표면처럼 다양한 법선 방향(다중 관측)이 주어지고 광원 세기 척도(latexmath:[L_i = \pi])가 고정되었기 때문에 음영의 밝기 변화 패턴에서 광원 방향과 고유 색상이 깔끔하게 분리됩니다.
 
-=== 신경망 샘플링, 방사 휘도 캐싱(NRC), 그리고 해시 그리드
+=== [심화·선택] 신경망 샘플링, 방사 휘도 캐싱(NRC), 그리고 해시 그리드
 
 ==== 실시간 경로 추적을 가속하는 세 가지 축
 
@@ -386,7 +395,7 @@ NRC는 자기 자신의 예측값을 다음 프레임 학습의 목표로 삼는
 먼저 NIS가 좁은 천장 틈새로 들어오는 햇빛을 찾아내어 어떻게 분산을 획기적으로 낮추는지 <<lst-07-3>>으로 확인해 봅시다. 균등 샘플링과 식 latexmath:[\eqref{eq:ch7_nis_var_grad}]의 분산 최소화 원리로 학습된 신경망 중요도 분포 latexmath:[q_\phi(\varphi)]의 추정 분산을 직접 비교합니다. 이어서 <<lst-07-4>>에서는 2D 다중 해상도 해시 그리드와 소형 MLP, 그리고 EMA 타깃 및 상대 latexmath:[L_2] 손실을 결합한 온라인 방사 휘도 캐시(``HashGridNRC``)를 실제로 학습시켜 간접광 예측 오차가 줄어드는 과정을 확인합니다.
 
 [[lst-07-3]]
-.좁은 중정 천장 광원을 학습해 분산을 줄이는 1D 신경망 중요도 샘플링(NIS) 검증
+.[개념 검증용] 좁은 중정 천장 광원을 학습해 분산을 줄이는 1D 신경망 중요도 샘플링(NIS) 검증
 [source,python]
 ----
 import torch
@@ -446,7 +455,7 @@ if __name__ == "__main__":
 이어지는 <<lst-07-4>>는 실제 경로 추적 바운스를 모사하기 위해 2D 공간에서 정답 간접광(25%)과 EMA 타깃 예측(75%)을 혼합해 부트스트래핑하는 **간략화 토이 버전**입니다(실제 프로덕션 경로 추적기에서는 식 latexmath:[\eqref{eq:ch7_nrc_target}]처럼 1회 더 튕긴 광선의 다음 충돌점 latexmath:[\mathbf{x}_{k+1}]에서 타깃을 계산합니다).
 
 [[lst-07-4]]
-.PyTorch 다중 해상도 해시 그리드와 EMA 타깃, 상대 L2 손실을 결합한 온라인 NRC 캐시 학습
+.[원 논문 축약형] PyTorch 다중 해상도 해시 그리드와 교육용 TD/EMA 타깃·상대 L2 손실을 결합한 온라인 NRC 캐시 학습
 [source,python]
 ----
 import copy

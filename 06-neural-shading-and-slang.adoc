@@ -142,7 +142,7 @@ void TiledMatMul(uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID
 * **레이 트레이싱 호환 ``textureLod``:** ``dFdx/dFdy`` 화면 미분은 프래그먼트 셰이더의 latexmath:[2\times 2] 쿼드에서만 유효하며, 아래 경고 상자의 레이 트레이싱(SER) 히트 셰이더에서는 컴파일 오류나 정의되지 않은 동작을 일으킵니다. 따라서 프래그먼트에서는 쿼드 미분으로, 레이 트레이싱에서는 광선 미분(Ray Differential)으로 계산한 명시적 ``lod``를 받아 ``textureLod``를 호출하도록 설계합니다.
 
 [[lst-06-3]]
-.드라이버 변환 오프셋·2층 출력 투영·textureLod를 갖춘 Cooperative Vector MLP 셰이더
+.[프로덕션 참고 패턴] 드라이버 변환 오프셋·2층 출력 투영·textureLod를 갖춘 Cooperative Vector MLP 셰이더
 [source,c++]
 ----
 #extension GL_NV_cooperative_vector : enable
@@ -265,7 +265,7 @@ void computeAlbedoGradient(
 *(문법 검증 명령: `slangc diffuse_shade.slang -target spirv -entry computeAlbedoGradient -stage compute -o diffuse_shade.spv`)*
 
 [[lst-06-4]]
-.slangpy GPU 미분 학습 골격과 CPU/macOS용 PyTorch autograd 대조 실습
+.[개념 검증용] slangpy GPU 미분 학습 골격과 CPU/macOS용 PyTorch autograd 대조 실습
 [source,python]
 ----
 import torch
