@@ -2,6 +2,7 @@
 """AsciiDoc Python Listing, Manuscript, HTML, and PDF Publication Linter for Neural Graphics."""
 
 from __future__ import annotations
+
 import argparse
 import ast
 import re
@@ -19,6 +20,7 @@ RAW_LATEX_PROSE_RE = re.compile(
     r"\\(texttt|textbf|emph|chapter|markboth|small|setlength|renewcommand|arraybackslash|setstretch|ref|cite)\b"
     r"|label=\{|\*\*Table/Figure:\*\*|\*\*Listing:"
 )
+STRAY_LATEX_RE = re.compile(r"llX@\{\}|\(\(app:[^)]+\)\)")
 VAGUE_CITE_RE = re.compile(r"\((Team|Inc|Adlr),?\s*\d{4}[a-z]?\)")
 ORPHAN_START_RE = re.compile(r"^(은|는|을|를|의|에서|에서는|에는|에도|처럼|대로|로|으로|와|과)\s")
 
@@ -41,6 +43,15 @@ def extract_listings() -> list[tuple[str, int, str]]:
     return out
 
 
+def _strip_inline_code_and_math(line: str) -> str:
+    """Remove latexmath:[...] and backtick inline code spans before prose-only checks."""
+    # Remove latexmath:[...] (handling simple nested brackets once)
+    s = re.sub(r"latexmath:\[(?:[^\[\]]|\[[^\]]*\])*\]", "", line)
+    s = re.sub(r"``[^`]*``", "", s)
+    s = re.sub(r"`[^`]*`", "", s)
+    return s
+
+
 def lint_manuscript() -> list[str]:
     errors: list[str] = []
     all_labels: set[str] = set()
@@ -60,26 +71,90 @@ def lint_manuscript() -> list[str]:
 
         in_code = False
         in_stem = False
+        in_sidebar = False
+        in_table = False
+        just_closed_table = False
+        list_depth = 0  # Tracks current unordered list nesting depth (* = 1, ** = 2, ...)
+
         for lineno, line in enumerate(text.splitlines(), start=1):
-            if line.strip() == "----":
+            s_strip = line.strip()
+
+            if s_strip == "----":
                 in_code = not in_code
+                list_depth = 0
+                just_closed_table = False
                 continue
-            if line.strip() == "++++":
+            if s_strip == "++++":
                 in_stem = not in_stem
+                list_depth = 0
+                just_closed_table = False
                 continue
             if in_code:
                 continue
             if in_stem:
                 if "^__" in line or "**" in line:
-                    errors.append(f"{path.name}:{lineno}: corrupted math markup inside [stem] block: {line.strip()[:80]}")
+                    errors.append(f"{path.name}:{lineno}: corrupted math markup inside [stem] block: {s_strip[:80]}")
                 continue
+
+            if s_strip == "****":
+                in_sidebar = not in_sidebar
+                list_depth = 0
+                just_closed_table = False
+                continue
+
+            if s_strip == "|===":
+                if in_table:
+                    in_table = False
+                    just_closed_table = True
+                else:
+                    in_table = True
+                    just_closed_table = False
+                list_depth = 0
+                continue
+
+            # Detect broken |=== tables followed by LaTeX '&' rows
+            if not in_table:
+                if just_closed_table:
+                    if s_strip != "":
+                        if " & " in line or (line.rstrip().endswith(r"\\") and "&" in line):
+                            errors.append(
+                                f"{path.name}:{lineno}: broken table (LaTeX '&' row after |===): {s_strip[:80]}"
+                            )
+                        just_closed_table = False
+                elif line.count(" & ") >= 2 or (line.rstrip().endswith(r"\\") and " & " in line):
+                    errors.append(
+                        f"{path.name}:{lineno}: stray LaTeX table row ('&') outside |=== table: {s_strip[:80]}"
+                    )
+
+            # Detect top-level '*** ' (or deeper) bullets outside nested lists
+            bullet_m = re.match(r"^(\*+)\s+", line)
+            if bullet_m:
+                depth = len(bullet_m.group(1))
+                if depth >= 3 and list_depth < depth - 1:
+                    errors.append(
+                        f"{path.name}:{lineno}: top-level '{bullet_m.group(1)} ' bullet outside nested list: {s_strip[:80]}"
+                    )
+                list_depth = depth
+            elif s_strip == "" or s_strip.startswith("=") or s_strip.startswith("["):
+                list_depth = 0
+
+            # Stray LaTeX fragments: llX@{}, ((app:...)), \[ inside sidebars (outside latexmath/code)
+            prose_only = _strip_inline_code_and_math(line)
+            if STRAY_LATEX_RE.search(line):
+                errors.append(f"{path.name}:{lineno}: stray LaTeX fragment: {s_strip[:80]}")
+            if in_sidebar and (r"\[" in prose_only or r"\]" in prose_only):
+                errors.append(f"{path.name}:{lineno}: raw '\\[' or '\\]' display math inside sidebar: {s_strip[:80]}")
+
+            # Raw '^T' outside stem/latexmath/inline code
+            if re.search(r"\^T\b", prose_only):
+                errors.append(f"{path.name}:{lineno}: raw '^T' outside stem/code: {s_strip[:80]}")
 
             for m in re.finditer(r"\\eqref\{([^}]+)\}", line):
                 all_eqrefs.append((path.name, lineno, m.group(1)))
             if re.search(r"\beq:[a-zA-Z0-9_]+\b", line) and "\\eqref" not in line:
-                errors.append(f"{path.name}:{lineno}: raw equation ID leaked in prose: {line.strip()[:80]}")
+                errors.append(f"{path.name}:{lineno}: raw equation ID leaked in prose: {s_strip[:80]}")
             if RAW_LATEX_PROSE_RE.search(line):
-                errors.append(f"{path.name}:{lineno}: raw LaTeX/legacy markup in prose: {line.strip()[:80]}")
+                errors.append(f"{path.name}:{lineno}: raw LaTeX/legacy markup in prose: {s_strip[:80]}")
             for m in re.finditer(r"latexmath:\[([^\]]*)\]", line):
                 if "**" in m.group(1):
                     errors.append(f"{path.name}:{lineno}: broken '**' inside latexmath:[...]: {m.group(0)[:80]}")
@@ -91,6 +166,11 @@ def lint_manuscript() -> list[str]:
             stripped = re.sub(r"^\*+\s+", "", line).strip()
             if stripped and ORPHAN_START_RE.match(stripped):
                 errors.append(f"{path.name}:{lineno}: orphan reference at start of sentence: {stripped[:80]}")
+
+        if in_sidebar:
+            errors.append(f"{path.name}: unclosed sidebar block ('****')")
+        if in_table:
+            errors.append(f"{path.name}: unclosed table block ('|===')")
 
     for fname, lineno, eq_id in all_eqrefs:
         if eq_id not in all_labels:
@@ -121,10 +201,22 @@ def lint_html(html_path: Path) -> list[str]:
         if raw_toc:
             errors.append(f"Found raw LaTeX command(s) in TOC: {raw_toc[:5]}")
 
-    for img_m in re.finditer(r'<img\s+[^>]*>', html):
+    for img_m in re.finditer(r"<img\s+[^>]*>", html):
         tag = img_m.group(0)
         if re.search(r'height="[^0-9"]', tag):
             errors.append(f"Malformed height attribute: {tag[:100]}")
+
+    # Dead internal #anchor link detection
+    defined_ids = set(re.findall(r'\bid="([^"]+)"', html))
+    # Exclude script/style blocks when scanning href="#..."
+    body_html = re.sub(r"<(script|style)[^>]*>.*?</\1>", "", html, flags=re.S)
+    dead_anchors: list[str] = []
+    for m in re.finditer(r'href="#([^"]+)"', body_html):
+        anchor = m.group(1)
+        if anchor not in defined_ids and anchor not in dead_anchors:
+            dead_anchors.append(anchor)
+    if dead_anchors:
+        errors.append(f"Found {len(dead_anchors)} dead #anchor link(s) in {html_path.name}: {dead_anchors[:10]}")
 
     return errors
 
@@ -161,7 +253,10 @@ def main() -> int:
         for e in ms_errs:
             print(f"[MANUSCRIPT LINT ERROR] {e}")
         return 1
-    print("Manuscript publication lint PASSED (0 NUL, 0 unresolved eqref, 0 raw LaTeX, 0 orphan refs).")
+    print(
+        "Manuscript publication lint PASSED "
+        "(0 NUL, 0 unresolved eqref, 0 raw/stray LaTeX, 0 top-level '***', 0 broken tables, 0 orphan refs)."
+    )
 
     listings = extract_listings()
     print(f"Found {len(listings)} Python code listings across AsciiDoc chapters.")

@@ -9,8 +9,8 @@ ifndef::xrefstyle[:xrefstyle: short]
 ****
 * 캐릭터 리깅의 계층적 관절 구조와 **순기구학(FK)** 변환식 latexmath:[\mathbf{p}_e(\boldsymbol{\theta}) = \prod_{k=1}^{n} T_k(\theta_k)\mathbf{p}_0]을 유도하고, **역기구학(IK)**이 다중 해와 특이점을 수반하는 **불량 조건(Ill-posed) 문제**임을 수학적으로 설명할 수 있습니다.
 * 야코비안(Jacobian) 선형화에 기반한 수치 IK에서 특이점 근처 의사역행렬이 폭주하는 원인을 특이값 분해(SVD)로 분석하고, **감쇠 최소제곱(Damped Least Squares, DLS)** 해 latexmath:[\Delta \boldsymbol{\theta} = J^T (J J^T + \lambda^2 I)^{-1} \Delta \mathbf{p}]를 유도·구현할 수 있습니다.
-* 3D 회전군 latexmath:[SO(3)] 표현에서 오일러 각의 **짐벌 락(Gimbal Lock)**과 단위 사원수의 **이중 피복(latexmath:[\mathbf{q} \equiv -\mathbf{q}])** 불연속성을 이해하고, 그램-슈미트(Gram-Schmidt) 직교화 기반 **연속 6D 회전 표현**을 신경망 출력 계층으로 구현할 수 있습니다.
-* 모션 캡처(MoCap) 데이터 기반 **뉴럴 IK(ProtoRes, SKEL-IK, SkelFormer)**, **확산 모션 인비트위닝 및 뉴럴 모션 커브(SkelBetweener)**, 그리고 **자세 기반 뉴럴 의상(Pose-based Neural Garments)**의 아키텍처와 통합 손실 함수(자세·FK 위치·속도 연속성·발 미끄러짐 억제)를 설계하고 PyTorch로 학습할 수 있습니다.
+* 3D 회전군 latexmath:[SO(3)] 표현에서 오일러 각의 **짐벌 락(Gimbal Lock)**과 단위 사원수의 **이중 피복**(latexmath:[\mathbf{q} \equiv -\mathbf{q}]) 불연속성을 이해하고, 그램-슈미트(Gram-Schmidt) 직교화 기반 **연속 6D 회전 표현**을 신경망 출력 계층으로 구현할 수 있습니다.
+* 모션 캡처(MoCap) 데이터 기반 **뉴럴 IK(ProtoRes, SKEL-IK, SkelFormer)**, **확산 모션 인비트위닝 및 뉴럴 모션 커브(SkelBetweener)**, **애니메이션 사이클(주기 위상 기반 PFNN·DeepPhase)과 양식화 애니메이션(모션 스타일 트랜스퍼·과장 제어)**, 그리고 선택 확장인 **자세 기반 뉴럴 의상**의 원리와 통합 손실 함수를 설계하고 PyTorch로 학습할 수 있습니다.
 ****
 
 === 중정 무대 위에 살아 숨 쉬는 캐릭터를 세우다
@@ -29,18 +29,41 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 인체 리깅의 관절은 자유도(Degrees of Freedom, DoF)와 동작 특성에 따라 여러 종류로 나뉩니다.
 
-*** **볼 관절(Ball Joint, 3-DoF):** 어깨나 고관절처럼 3축 회전이 모두 가능한 관절입니다.
-*** **경첩 관절(Hinge Joint, 1-DoF):** 팔꿈치나 무릎처럼 단일 축을 중심으로만 굽혀지는 관절입니다.
-*** **피스톤/슬라이더 관절(Piston Joint, 1-DoF):** 목의 미세한 신장이나 기계 장치처럼 축 방향 병진 이동을 허용하는 관절입니다.
+* **볼 관절(Ball Joint, 3-DoF):** 어깨나 고관절처럼 3축 회전이 모두 가능한 관절입니다.
+* **경첩 관절(Hinge Joint, 1-DoF):** 팔꿈치나 무릎처럼 단일 축을 중심으로만 굽혀지는 관절입니다.
+* **피스톤/슬라이더 관절(Piston Joint, 1-DoF):** 목의 미세한 신장이나 기계 장치처럼 축 방향 병진 이동을 허용하는 관절입니다.
 
 캐릭터의 한 시점의 **자세(Pose)**는 이 모든 관절 상태(회전 및 루트 위치)를 모아 둔 구성 벡터 latexmath:[\boldsymbol{\theta}]로 표현됩니다. 전통적으로 애니메이터는 주요 시점의 자세를 **키프레임(Keyframe)**으로 저장한 뒤, 자연 스플라인(Natural Spline)이나 탄젠트(속도)를 직접 제어할 수 있는 **에르미트 스플라인(Hermite Spline)**으로 키프레임 사이를 보간합니다. 혹은 실제 배우의 움직임을 카메라나 센서로 촬영해 캐릭터 리깅에 입히는 **모션 캡처(Motion Capture, MoCap)**를 활용합니다. MoCap은 실제 인간의 미묘한 무게중심 이동과 관성을 손쉽게 포착할 수 있지만, 원시 데이터는 점군(Point Cloud)처럼 노이즈가 많고 지저분하며, 배우의 골격과 목표 3D 캐릭터의 리깅 비율이 서로 다르기 때문에 까다로운 리타겟팅(Retargeting) 정제 과정을 거쳐야 합니다.
 
 이때 리깅 위의 뼈대를 움직이는 기구학적 접근은 정방향과 역방향의 두 갈래로 나뉩니다.
 
-*** **순기구학(Forward Kinematics, FK):** 루트(골반)에서 시작해 어깨, 팔꿈치, 손목의 회전 각도를 차례대로 지정하여 최종 손 끝단(End-Effector)의 월드 좌표를 계산합니다. 계산이 빠르고 모든 관절을 명시적으로 통제할 수 있지만, “중정 바닥의 도자기 등불에 정확히 손을 얹어라” 같은 공간 제약을 맞추려면 상위 관절 각도를 일일이 시행착오로 맞춰야 해 키프레임 수가 급증하고 뻣뻣한 동작이 되기 쉽습니다.
-*** **역기구학(Inverse Kinematics, IK):** 반대로 애니메이터가 손이나 발 같은 끝단 뼈 latexmath:[i]가 도달해야 할 목표 핸들(Handle) latexmath:[\mathbf{h}_i]를 지정하면, 그 목표를 만족시키는 상위 관절 각도 latexmath:[\boldsymbol{\theta}]를 역산합니다. 직관적인 작업 인터페이스를 제공하지만, 수학적으로는 해가 하나로 정해지지 않는 까다로운 역문제에 해당합니다.
+* **순기구학(Forward Kinematics, FK):** 루트(골반)에서 시작해 어깨, 팔꿈치, 손목의 회전 각도를 차례대로 지정하여 최종 손 끝단(End-Effector)의 월드 좌표를 계산합니다. 계산이 빠르고 모든 관절을 명시적으로 통제할 수 있지만, “중정 바닥의 도자기 등불에 정확히 손을 얹어라” 같은 공간 제약을 맞추려면 상위 관절 각도를 일일이 시행착오로 맞춰야 해 키프레임 수가 급증하고 뻣뻣한 동작이 되기 쉽습니다.
+* **역기구학(Inverse Kinematics, IK):** 반대로 애니메이터가 손이나 발 같은 끝단 뼈 latexmath:[i]가 도달해야 할 목표 핸들(Handle) latexmath:[\mathbf{h}_i]를 지정하면, 그 목표를 만족시키는 상위 관절 각도 latexmath:[\boldsymbol{\theta}]를 역산합니다. 직관적인 작업 인터페이스를 제공하지만, 수학적으로는 해가 하나로 정해지지 않는 까다로운 역문제에 해당합니다.
 
 ==== 엄밀한 수식 전개: FK 동차 변환 사슬과 IK의 불량 조건성
+
+.입문자 직관 먼저 잡기: 왜 3D 변환에 3×3이 아니라 4×4 동차 행렬을 쓸까?
+****
+기초 선형대수에서 회전은 행렬 곱(latexmath:[R\mathbf{p}]), 이동은 벡터 덧셈(latexmath:[+ \mathbf{t}])입니다. 관절이 20개 이어진 팔다리에서 곱셈과 덧셈을 번갈아 쓰면 식이 복잡해지지만, 벡터 끝에 숫자 ``1``을 한 칸 덧붙이면 **회전과 이동을 단 한 번의 행렬 곱으로 묶는 기술적 트릭**이 가능합니다.
+
+2D 평면의 점 latexmath:[\mathbf{p} = [1, 0\]^T]를 반시계 방향으로 latexmath:[90^\circ] 회전한 뒤 latexmath:[\mathbf{t} = [2, 3\]^T]만큼 이동하는 예를 3×3 동차 행렬로 확인해 봅시다.
+
+[stem]
+++++
+\begin{bmatrix}
+0 & -1 & 2 \\
+1 & 0 & 3 \\
+0 & 0 & 1
+\end{bmatrix}
+\begin{bmatrix} 1 \\ 0 \\ 1 \end{bmatrix}
+=
+\begin{bmatrix} 0\cdot 1 + (-1)\cdot 0 + 2\cdot 1 \\ 1\cdot 1 + 0\cdot 0 + 3\cdot 1 \\ 1 \end{bmatrix}
+=
+\begin{bmatrix} 2 \\ 4 \\ 1 \end{bmatrix}
+++++
+
+점 latexmath:[(1, 0)]이 latexmath:[90^\circ] 회전해 latexmath:[(0, 1)]이 되고 여기에 latexmath:[(2, 3)]이 더해져 latexmath:[(2, 4)]가 단 한 번의 행렬 곱으로 계산됩니다. 3D에서 똑같은 원리로 3×3 회전과 3×1 이동을 합친 것이 바로 아래의 **4×4 동차 변환 행렬 latexmath:[T_k \in SE(3)]**입니다.
+****
 
 루트에서 시작해 latexmath:[n]개의 관절을 거쳐 끝단(예: 손끝)에 이르는 기구학 사슬(Kinematic Chain)을 생각해 봅시다. latexmath:[k]번째 관절(latexmath:[k = 1, \dots, n])의 국소 강체 변환은 3D 회전 행렬 latexmath:[R_k(\theta_k) \in SO(3)]과 부모 관절 기준 뼈대 오프셋 벡터 latexmath:[\mathbf{t}_k \in \mathbb{R}^3]으로 이루어진 latexmath:[4 \times 4] 동차 변환 행렬(Homogeneous Transformation Matrix) latexmath:[T_k(\theta_k) \in SE(3)]로 표현됩니다.
 [stem]
@@ -77,9 +100,9 @@ R_k(\theta_k) & \mathbf{t}_k \\
 
 아다마르(Hadamard)의 정의에 따르면, 역문제가 __양호 조건(Well-posed)__이 되려면 해의 존재성, 유일성, 그리고 입력 섭동에 대한 연속적 안정성이 모두 성립해야 합니다. 그러나 IK는 이 세 조건을 모두 위반하는 대표적인 **불량 조건(Ill-posed) 문제**입니다.
 
-*** **해의 비유일성(다중 해, Non-uniqueness):** 인체 팔은 어깨(3-DoF), 팔꿈치(1-DoF), 손목(3-DoF)을 합쳐 latexmath:[m = 7]개의 자유도를 가지지만, 손끝의 3D 목표 위치는 latexmath:[d = 3]차원 제약에 불과합니다. 이처럼 latexmath:[m > d]인 **여유 자유도(Redundant DoF)** 시스템에서는 손끝을 중정 등불에 고정한 채로도 팔꿈치를 위아래로 돌릴 수 있는 latexmath:[(m-d)]차원의 **자체 운동 다양체(Self-motion Manifold)**가 존재합니다. 심지어 latexmath:[m = d]인 경우에도 삼각함수의 비선형성 때문에 대칭적인 복수 해가 생깁니다.
-*** **해의 부재(Non-existence):** 목표 핸들 latexmath:[\mathbf{h}]가 캐릭터의 도달 가능 작업 공간 latexmath:[\mathcal{W} = \{ \mathbf{p}_e(\boldsymbol{\theta}) \mid \boldsymbol{\theta} \in \Omega \}] 바깥에 놓이면 latexmath:[\mathcal{E}_{\text{IK}}(\boldsymbol{\theta}) = 0]을 만족하는 해가 존재하지 않습니다.
-*** **특이점 근처 불안정성(Instability near Singularities):** 팔을 완전히 일직선으로 편 자세처럼 기구학 사슬이 특정 방향의 이동 능력을 상실하는 **특이점(Singularity)** 근처에서는, 목표 핸들의 아주 미세한 이동 latexmath:[\delta \mathbf{h}]에도 관절 각도가 무한대에 가깝게 급변하려 합니다.
+* **해의 비유일성(다중 해, Non-uniqueness):** 인체 팔은 어깨(3-DoF), 팔꿈치(1-DoF), 손목(3-DoF)을 합쳐 latexmath:[m = 7]개의 자유도를 가지지만, 손끝의 3D 목표 위치는 latexmath:[d = 3]차원 제약에 불과합니다. 이처럼 latexmath:[m > d]인 **여유 자유도(Redundant DoF)** 시스템에서는 손끝을 중정 등불에 고정한 채로도 팔꿈치를 위아래로 돌릴 수 있는 latexmath:[(m-d)]차원의 **자체 운동 다양체(Self-motion Manifold)**가 존재합니다. 심지어 latexmath:[m = d]인 경우에도 삼각함수의 비선형성 때문에 대칭적인 복수 해가 생깁니다.
+* **해의 부재(Non-existence):** 목표 핸들 latexmath:[\mathbf{h}]가 캐릭터의 도달 가능 작업 공간 latexmath:[\mathcal{W} = \{ \mathbf{p}_e(\boldsymbol{\theta}) \mid \boldsymbol{\theta} \in \Omega \}] 바깥에 놓이면 latexmath:[\mathcal{E}_{\text{IK}}(\boldsymbol{\theta}) = 0]을 만족하는 해가 존재하지 않습니다.
+* **특이점 근처 불안정성(Instability near Singularities):** 팔을 완전히 일직선으로 편 자세처럼 기구학 사슬이 특정 방향의 이동 능력을 상실하는 **특이점(Singularity)** 근처에서는, 목표 핸들의 아주 미세한 이동 latexmath:[\delta \mathbf{h}]에도 관절 각도가 무한대에 가깝게 급변하려 합니다.
 
 [WARNING]
 .주의: 고전 경사 IK의 “로봇 자세”와 발 미끄러짐
@@ -103,8 +126,8 @@ l_1 \sin\theta_1 + l_2 \sin(\theta_1 + \theta_2)
 ++++
 손끝 목표를 latexmath:[\mathbf{h} = [1.1, 0.9\]^T]로 두면, 원점으로부터의 거리 제곱은 latexmath:[r^2 = 1.1^2 + 0.9^2 = 2.02]입니다. 제2코사인 법칙으로부터 latexmath:[\cos\theta_2 = \frac{r^2 - l_1^2 - l_2^2}{2 l_1 l_2} = \frac{2.02 - 1.0 - 0.64}{1.6} = 0.2375]를 얻습니다. 여기서 latexmath:[\theta_2 = \pm \arccos(0.2375) \approx \pm 1.331\,\text{rad}](latexmath:[\pm 76.26^\circ])라는 **두 개의 서로 다른 정확한 해**가 도출됩니다.
 
-*** **팔꿈치 아래 해(Elbow-down):** latexmath:[\theta_1 \approx 0.146\,\text{rad}], latexmath:[\theta_2 \approx +1.331\,\text{rad}] latexmath:[\implies \mathbf{p}_e = [1.100, 0.900\]^T].
-*** **팔꿈치 위 해(Elbow-up):** latexmath:[\theta_1 \approx 1.225\,\text{rad}], latexmath:[\theta_2 \approx -1.331\,\text{rad}] latexmath:[\implies \mathbf{p}_e = [1.100, 0.900\]^T].
+* **팔꿈치 아래 해(Elbow-down):** latexmath:[\theta_1 \approx 0.146\,\text{rad}], latexmath:[\theta_2 \approx +1.331\,\text{rad}] latexmath:[\implies \mathbf{p}_e = [1.100, 0.900\]^T].
+* **팔꿈치 위 해(Elbow-up):** latexmath:[\theta_1 \approx 1.225\,\text{rad}], latexmath:[\theta_2 \approx -1.331\,\text{rad}] latexmath:[\implies \mathbf{p}_e = [1.100, 0.900\]^T].
 
 만약 관절 가동 범위 제약(latexmath:[\theta_2 \ge 0])을 주지 않으면 IK 솔버는 초기값에 따라 팔꿈치가 해부학적으로 불가능한 방향으로 꺾이는 해를 선택할 수 있습니다. 또한 팔을 완전히 편 latexmath:[\theta_2 = 0]에서는 팔 길이 방향(방사형)으로 더 이상 늘어나지 못하므로 야코비안 행렬식 latexmath:[\det J = l_1 l_2 \sin\theta_2 = 0]이 되는 특이점에 빠집니다. 이제 이 특이점을 수치적으로 안전하게 다루는 방법을 살펴봅시다.
 
@@ -132,7 +155,7 @@ J(\boldsymbol{\theta}) = \frac{\partial \mathbf{p}_e(\boldsymbol{\theta})}{\part
 \end{bmatrix} \in \mathbb{R}^{d \times m}
 \end{equation}
 ++++
-3D 회전 관절 latexmath:[k]가 단위 회전축 latexmath:[\hat{\boldsymbol{\omega}}_k \in \mathbb{R}^3]과 관절 원점 latexmath:[\mathbf{o}_k \in \mathbb{R}^3]을 가질 때, latexmath:[J(\boldsymbol{\theta})]의 latexmath:[k]번째 열은 외적 latexmath:[\hat{\boldsymbol{\omega}}_k \times (\mathbf{p}_e - \mathbf{o}_k)]로 해석적으로 구하거나 PyTorch 자동 미분으로 정확히 계산할 수 있습니다.
+문을 경첩(관절 원점 latexmath:[\mathbf{o}_k])을 중심으로 살짝 돌릴 때를 떠올려 봅시다. 문손잡이(끝단 latexmath:[\mathbf{p}_e])는 경첩 회전축 latexmath:[\hat{\boldsymbol{\omega}}_k]과 팔 길이 벡터 latexmath:[(\mathbf{p}_e - \mathbf{o}_k)] 모두에 수직인 접선 방향으로 움직이며, 경첩에서 멀수록 같은 각도 회전에 더 크게 이동합니다. 따라서 3D 회전 관절 latexmath:[k]의 야코비안 latexmath:[J(\boldsymbol{\theta})]의 latexmath:[k]번째 열(단위 각속도당 끝단 접선 속도)은 외적 latexmath:[\hat{\boldsymbol{\omega}}_k \times (\mathbf{p}_e - \mathbf{o}_k)]로 해석적으로 구하거나 PyTorch 자동 미분으로 정확히 계산할 수 있습니다.
 
 여유 자유도(latexmath:[m \ge d]) 시스템에서 latexmath:[J]가 행 풀랭크(Full Row Rank)일 때, 최소 노름 해 latexmath:[\min_{\Delta \boldsymbol{\theta}} \|\Delta \boldsymbol{\theta}\|_2^2 \;\text{s.t.}\; J\Delta\boldsymbol{\theta} = \Delta\mathbf{p}]는 **무어-펜로즈 의사역행렬(Moore-Penrose Pseudoinverse)** latexmath:[J^+]로 주어집니다.
 [stem]
@@ -182,14 +205,14 @@ J(\boldsymbol{\theta}) = \frac{\partial \mathbf{p}_e(\boldsymbol{\theta})}{\part
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch10_dls_svd}
 \Delta \boldsymbol{\theta}_{\text{DLS}} = \sum_{r=1}^{d} \frac{\sigma_r}{\sigma_r^2 + \lambda^2} \left(\mathbf{u}_r^T \Delta \mathbf{p}\right) \mathbf{v}_r
 \end{equation}
 ++++
 위 식의 필터 계수 latexmath:[g(\sigma_r) = \frac{\sigma_r}{\sigma_r^2 + \lambda^2}]를 살펴봅시다.
 
-*** 특이점에서 멀리 떨어져 latexmath:[\sigma_r \gg \lambda]일 때는 latexmath:[\frac{\sigma_r}{\sigma_r^2 + \lambda^2} \approx \frac{1}{\sigma_r}]이므로 의사역행렬 기반 가우스-뉴턴(Gauss-Newton) 단계와 거의 동일한 빠른 국소 수렴 특성을 유지합니다(잔차가 0에 수렴하고 latexmath:[\lambda \to 0]으로 적응 감쇠할 때 국소 초선형/2차 수렴에 가까워지며, 고정 latexmath:[\lambda > 0]에서는 선형 수렴).
-*** 반대로 특이점에 접근해 latexmath:[\sigma_r \to 0]이 되면 latexmath:[\frac{\sigma_r}{\sigma_r^2 + \lambda^2} \to 0]으로 부드럽게 감쇠합니다. 게다가 산술-기하 평균 부등식(latexmath:[\sigma_r^2 + \lambda^2 \ge 2\lambda \sigma_r])에 의해 모든 latexmath:[\sigma_r \ge 0]에서 계수의 최댓값이 latexmath:[\frac{1}{2\lambda}]로 엄격히 유계(Bounded)되므로 관절 폭발이 방지됩니다(<<fig-ch10-ik-dls>>).
+* 특이점에서 멀리 떨어져 latexmath:[\sigma_r \gg \lambda]일 때는 latexmath:[\frac{\sigma_r}{\sigma_r^2 + \lambda^2} \approx \frac{1}{\sigma_r}]이므로 의사역행렬 기반 가우스-뉴턴(Gauss-Newton) 단계와 거의 동일한 빠른 국소 수렴 특성을 유지합니다(잔차가 0에 수렴하고 latexmath:[\lambda \to 0]으로 적응 감쇠할 때 국소 초선형/2차 수렴에 가까워지며, 고정 latexmath:[\lambda > 0]에서는 선형 수렴).
+* 반대로 특이점에 접근해 latexmath:[\sigma_r \to 0]이 되면 latexmath:[\frac{\sigma_r}{\sigma_r^2 + \lambda^2} \to 0]으로 부드럽게 감쇠합니다. 게다가 산술-기하 평균 부등식(latexmath:[\sigma_r^2 + \lambda^2 \ge 2\lambda \sigma_r])에 의해 모든 latexmath:[\sigma_r \ge 0]에서 계수의 최댓값이 latexmath:[\frac{1}{2\lambda}]로 엄격히 유계(Bounded)되므로 관절 폭발이 방지됩니다(<<fig-ch10-ik-dls>>).
 
 [[fig-ch10-ik-dls]]
 .2관절 평면 팔 IK의 다중 해(Elbow-Down vs. Elbow-Up)·특이점(latexmath:[\theta_2 = 0])과 의사역행렬(latexmath:[1/\sigma]) 대비 DLS(latexmath:[\sigma/(\sigma^2+\lambda^2)]) 특이값 감쇠 곡선 비교
@@ -216,7 +239,16 @@ image::fig_ch10_ik_dls_damping.svg["2관절 팔 IK 다중 해·특이점 및 DLS
 
 이제 중정 캐릭터의 관절 회전을 신경망으로 직접 예측하는 뉴럴 포징으로 넘어가기 전에, 반드시 짚고 넘어가야 할 핵심 수학적 관문이 있습니다. 바로 **“신경망의 출력층이 3D 회전을 어떤 숫자 배열로 표현해야 하는가?”**라는 문제입니다.
 
-3D 회전은 평평한 유클리드 공간 latexmath:[\mathbb{R}^3]이 아니라 휘어진 리 군(Lie Group) 다양체 latexmath:[SO(3)] 위에 놓여 있습니다. 그래픽스 입문에서 흔히 쓰는 **오일러 각(Euler Angles)**은 직관적이지만 특정 각도에서 회전축 두 개가 겹치며 자유도를 잃는 **짐벌 락(Gimbal Lock)**에 빠집니다. 반면 게임 엔진의 표준인 **단위 사원수(Unit Quaternion)**는 짐벌 락이 없고 구면 선형 보간(SLERP)이 깔끔하지만, 신경망 회귀(Regression)의 출력으로 삼으면 치명적인 **이중 피복(Double Cover) 불연속성**을 드러냅니다. 완전히 똑같은 3D 회전을 가리키는 latexmath:[\mathbf{q}]와 latexmath:[-\mathbf{q}]가 4차원 공간에서 정반대에 위치하기 때문에, 비슷한 자세의 MoCap 데이터를 학습하던 신경망이 두 부호 사이에서 평균을 내며 영벡터 latexmath:[\mathbf{0}] 근처로 붕괴하는 현상이 발생합니다.
+3D 회전은 평평한 유클리드 공간 latexmath:[\mathbb{R}^3]이 아니라 휘어진 리 군(Lie Group) 다양체 latexmath:[SO(3)] 위에 놓여 있습니다. 그래픽스 입문에서 흔히 쓰는 **오일러 각(Euler Angles)**은 직관적이지만 특정 각도에서 회전축 두 개가 겹치며 자유도를 잃는 **짐벌 락(Gimbal Lock)**에 빠집니다. 반면 게임 엔진의 표준인 **단위 사원수(Unit Quaternion)**는 짐벌 락이 없고 구면 선형 보간(SLERP)이 깔끔하지만, 신경망 회귀(Regression)의 출력으로 삼으면 치명적인 **이중 피복(Double Cover) 불연속성**을 드러냅니다.
+
+.입문자 직관 먼저 잡기: 지구본 북극·남극 반례로 보는 사원수 평균 붕괴
+****
+지구본 위의 북극점과 남극점이 사실은 **완전히 같은 자세**를 가리킨다고 상상해 봅시다. 단위 사원수 4D 공간에서도 항등 회전(latexmath:[0^\circ] 회전)은 latexmath:[\mathbf{q} = [1, 0, 0, 0\]^T]와 정반대 부호인 latexmath:[-\mathbf{q} = [-1, 0, 0, 0\]^T]라는 두 점으로 표현됩니다.
+
+만약 MoCap 데이터에 거의 똑같은 자세가 한쪽에는 latexmath:[\mathbf{q}], 다른 쪽에는 latexmath:[-\mathbf{q}]로 저장되어 있을 때, 신경망이 MSE 손실을 줄이려고 두 정답의 평균을 예측하면 어떻게 될까요?
+latexmath:[\frac{1}{2}(\mathbf{q} + (-\mathbf{q})) = \frac{1}{2}([1,0,0,0\] + [-1,0,0,0\]) = [0, 0, 0, 0\]^T].
+결과는 지구본 표면이 아니라 **지구 중심(영벡터 latexmath:[\mathbf{0}])**으로 푹 꺼져 버려, 어떤 유효한 회전으로도 정규화할 수 없게 됩니다. 이것이 바로 3D·4D 표현 대신 6D 연속 표현이 필요한 결정적 이유입니다.
+****
 
 ==== 엄밀한 수식 전개: 짐벌 락, 이중 피복, 그리고 연속 6D 표현
 
@@ -331,7 +363,7 @@ def rot_z(angle: torch.Tensor) -> torch.Tensor:
 def fk_arm_3d(theta: torch.Tensor) -> torch.Tensor:
     """4-DoF 3D 팔 순기구학: [어깨 yaw, 어깨 pitch, 팔꿈치 pitch, 손목 pitch]."""
     l1, l2, l3 = 0.8, 0.7, 0.3  # 최대 도달 거리 = 1.8m
-    ex = torch.tensor([1.0, 0.0, 0.0], dtype=theta.dtype)
+    ex = torch.tensor([1.0, 0.0, 0.0], dtype=theta.dtype, device=theta.device)
     r0 = rot_y(theta[0])
     r1 = r0 @ rot_z(theta[1])
     p1 = r1 @ (l1 * ex)
@@ -350,7 +382,7 @@ def solve_dls_ik(
     """감쇠 최소제곱(DLS) IK 솔버: Delta theta = J^T (J J^T + lambda^2 I)^(-1) Delta p."""
     theta = theta_init.clone()
     max_step_norm = 0.0
-    eye3 = torch.eye(3, dtype=theta.dtype)
+    eye3 = torch.eye(3, dtype=theta.dtype, device=theta.device)
     for _ in range(steps):
         pos = fk_arm_3d(theta)
         err = target - pos
@@ -384,41 +416,74 @@ if __name__ == "__main__":
     print(f"[DLS 솔버  lambda=0.15] 최대 스텝 크기: {norm_dls:8.2f} rad | 잔차: {err_dls:.4f} m")
 ----
 
+.예상 출력 및 정상 수렴 기준
+[source,text]
+----
+[6D 검증] SO(3) 직교 오차: 3.58e-07 | 최소 det(R): 1.0000
+[의사역행렬 lambda=1e-6] 최대 스텝 크기:   524.18 rad | 잔차: 0.2412 m
+[DLS 솔버  lambda=0.15] 최대 스텝 크기:     0.64 rad | 잔차: 0.1583 m
+----
+
+(정상 기준: 6D 직교 오차 latexmath:[< 10^{-5}], 최소 행렬식 latexmath:[\approx 1.0000]; 의사역행렬 스텝 크기는 수백 rad로 폭주하는 반면, DLS 솔버 스텝 크기는 latexmath:[< 1.0\,\text{rad}]로 안정화되며 잔차는 목표와 최대 도달 구면 사이의 이론 최단 거리 latexmath:[\sqrt{1.95^2 + 0.15^2 + 0.10^2} - 1.80 \approx 0.1583\,\text{m}]에 수렴합니다.)
+
 <<lst-ch10-rot6d-dls-ik>>을 실행해 보면 두 가지 중요한 사실을 수치로 즉시 확인할 수 있습니다. 첫째, 임의의 6차원 가우시안 난수 벡터를 ``rot6d_to_matrix``에 통과시켜도 직교 오차 latexmath:[\|R^T R - I_3\|_\infty]는 latexmath:[10^{-7}] 수준(단정밀도 부동소수점 한계)이고 행렬식 latexmath:[\det(R)]은 정확히 latexmath:[+1.0000]을 유지합니다. 둘째, 팔을 거의 쭉 편 특이점 자세(``theta_sing``)에서 최대 도달 반경(latexmath:[1.8\,\text{m}]) 바깥의 목표를 주었을 때, 감쇠가 거의 없는 의사역행렬(``lambda=1e-6``)은 첫 스텝에서 관절 갱신 노름이 수백 라디안으로 폭주하지만, DLS 솔버(``lambda=0.15``)는 스텝 크기가 latexmath:[1\,\text{rad}] 이내로 안정적으로 억제되며 작업 공간 경계 위의 가장 가까운 점으로 매끄럽게 수렴합니다.
 
-=== 모션 캡처 기반 뉴럴 포징, 모션 커브, 그리고 뉴럴 의상
+=== 모션 캡처 기반 뉴럴 포징, 애니메이션 사이클, 양식화, 그리고 뉴럴 의상
 
 ==== 직관적 설명 및 기초 전제: 기하학적 사슬을 넘어 인간의 움직임 분포를 학습하다
 
 DLS IK는 특이점 폭주를 막아 주지만, 여전히 “인간이 어떻게 균형을 잡고 움직이는가”에 대한 상식은 갖고 있지 않습니다. 중정의 돌바닥에서 캐릭터가 낮은 등불을 집으려 손을 내밀 때, 실제 사람이라면 자연스럽게 무릎을 굽히고 골반을 뒤로 빼며 반대쪽 팔로 균형을 잡습니다. 하지만 순수 기하학 IK는 지정된 손 핸들만 맞추려 들기 때문에 어색한 자세를 내놓고, 반복 횟수가 목표 위치마다 달라 실시간 렌더링의 일정한 프레임 예산을 예측하기도 어렵습니다.
 
-이 한계를 정면으로 돌파한 패러다임이 대규모 모션 캡처(MoCap) 데이터셋에서 인간의 자연스러운 자세와 동작 분포 자체를 학습하는 **생성형 모션 리깅(Generative Motion Rigs, GMR)**과 **뉴럴 포징(Neural Posing)**입니다 (Buhmann, 2026). 최근 연구들은 단일 프레임의 희소 제약 포징에서 시작해, 뼈대 그래프 어텐션, 시간 축 전체를 채우는 확산 인비트위닝과 뉴럴 모션 커브, 그리고 캐릭터 자세에 실시간 반응하는 뉴럴 의상까지 하나의 통합 파이프라인으로 확장되고 있습니다.
+이 한계를 정면으로 돌파한 패러다임이 대규모 모션 캡처(MoCap) 데이터셋에서 인간의 자연스러운 자세와 동작 분포 자체를 학습하는 **생성형 모션 리깅(Generative Motion Rigs, GMR)**과 **뉴럴 포징(Neural Posing)**입니다 (Buhmann, 2026). 아래 표는 현대 뉴럴 캐릭터 애니메이션 대표 모델들의 입력–잠재 표현–출력 차원을 한눈에 비교한 것입니다.
 
-.아키텍처 심층 분석: ProtoRes, SKEL-IK, SkelBetweener, 그리고 뉴럴 의상
-****
-* **ProtoRes (프로토-잔차 뉴럴 IK) (Oreshkin, 2022):**
-애니메이터가 기존에 쓰던 IK 핸들 규약을 그대로 유지합니다. 입력으로는 위치 제약(latexmath:[N_P \times 3]), 연속 6D 회전 제약(latexmath:[N_R \times 6]), 시선 Look-at 제약(latexmath:[N_{LA} \times 6])과 함께 각 제약의 허용 오차(Tolerance), 관절 ID, 이펙터 유형이 들어갑니다. 내부적으로는 먼저 모든 월드 좌표를 캐릭터 중심의 **로컬 공간으로 정규화**해 평행 이동 불변성을 확보합니다. 이어 잔차 블록(Residual Block (He, 2016)) 기반 인코더가 가변 개수의 희소 제약들을 하나의 잠재 프로토타입 벡터 latexmath:[\mathbf{z} \in \mathbb{R}^{E}]로 집계하고, 이를 **전신 위치 디코더**와 **IK 6D 회전 디코더**에 통과시킵니다. 덕분에 반복 최적화 없이 **단 한 번의 latexmath:[O(1)] 순전파**로 척추·목·골반까지 연동된 자연스러운 전신 자세를 복원합니다.
-* **SKEL-IK (계층적 Skeletal Transformer) (Agrawal, 2023) 및 SkelFormer (Davoodnia, 2024):**
-ProtoRes가 단일 전역 잠재 벡터를 거치면서 아티스트가 건드리지 않은 관절까지 미세하게 끌려오는 한계를 보완하기 위해, SKEL-IK는 인체 뼈대의 그래프 구조를 트랜스포머 (Vaswani, 2017) 어텐션 마스크에 직접 반영합니다. **전신(Global) latexmath:[\leftrightarrow] 사지(Limb) latexmath:[\leftrightarrow] 인접 뼈대(Bone)**의 3계층 멀티헤드 셀프 어텐션으로 국소 관절 보존과 전신 균형을 동시에 달성합니다. 한편 **SkelFormer** (Davoodnia, 2024)는 마커 없는(Markerless) 영상에서 추출된 노이즈 섞인 3D 관절 좌표로부터 트랜스포머를 통해 정확한 전신 골격 자세와 체형 매개변수를 함께 추정합니다.
-* **확산 모션 인비트위닝과 뉴럴 모션 커브(SkelBetweener) (Agrawal, 2024; Buhmann, 2026):**
-단일 프레임 포징을 시간 축으로 확장하면 키프레임 사이를 자동으로 채우는 **모션 인비트위닝(Motion In-Betweening)**이 됩니다. SkelBetweener는 확산 트랜스포머 (Peebles, 2023) 기반 인페인팅으로 앞뒤 키프레임 사이의 관성·가속도를 통째로 생성합니다. 더 나아가 프레임마다 빽빽한 고차원 관절 회전을 일일이 수정하기 어려운 문제를 풀기 위해, 복잡한 모션을 뷰포트에서 직접 잡아당겨 궤적을 편집할 수 있는 소수의 연속 3D 공간 조절 곡선인 **뉴럴 모션 커브(Neural Motion Curves)**로 노출하여 기존 DCC(Blender, Maya 등) 워크플로에 매끄럽게 결합합니다.
-* **자세 기반 뉴럴 의상(Pose-based Neural Garments) (Heidenreich, 2026):**
-중정 캐릭터가 걸을 때 걸친 벨벳 망토를 매 프레임 유한요소법(FEM)과 자기 충돌(Self-Collision) 시뮬레이션으로 풀면 실시간 60fps 예산을 훌쩍 넘깁니다. 자세 기반 뉴럴 의상은 리깅 관절 자세 latexmath:[\boldsymbol{\theta}](및 직전 프레임 속도)를 입력받아 선형 블렌드 스키닝(LBS) 위에 얹을 옷감 주름 변위장 latexmath:[\Delta \mathbf{V}(\boldsymbol{\theta})]을 신경망으로 즉석 추론하여, 물리 시뮬레이션에 가까운 주름을 실시간으로 렌더링합니다.
-****
+[[tab-10-arch-io]]
+.주요 뉴럴 애니메이션 아키텍처의 입력·잠재 표현·출력 차원 요약
+[cols="4*", options="header"]
+|===
+| **모델 / 기법** | **입력 (Input)** | **핵심 잠재·연산 구조** | **출력 (Output)**
+
+| **ProtoRes** (Oreshkin, 2022) | 로컬 정규화된 희소 위치(latexmath:[N_P \times 3])·6D 회전(latexmath:[N_R \times 6])·시선(latexmath:[N_{LA} \times 6]) 핸들 | 잔차 인코더 latexmath:[\to] 전역 잠재 프로토타입 latexmath:[\mathbf{z} \in \mathbb{R}^{E}] | 단 1회 latexmath:[O(1)] 순전파로 전신 관절 6D 회전(latexmath:[J \times 6])·위치(latexmath:[J \times 3])
+| **SKEL-IK / SkelFormer** (Agrawal, 2023; Davoodnia, 2024) | 희소 IK 핸들 또는 마커리스 영상 3D 노이즈 관절 좌표 | 전신–사지–인접 뼈대 3계층 Skeletal Transformer 어텐션 | 비지정 관절이 끌리지 않는 전신 골격 6D 회전·체형 파라미터
+| **SkelBetweener · 모션 커브** (Agrawal, 2024; Buhmann, 2026) | 희소 키프레임 포즈 + 시간 마스크 latexmath:[m_t \in \{0, 1\}] + 3D 조절 곡선 | 확산 트랜스포머(DiT) 기반 조건부 인페인팅 | 키프레임 사이 관성·가감속이 채워진 전체 시퀀스(latexmath:[T \times D])
+| **PFNN / DeepPhase** (Holden, 2017; Starke, 2022) | 직전 자세·이동 궤적 + 주기 위상 변수 latexmath:[\phi \in [0, 2\pi)] | 위상 조건부 가중치 생성(PFNN) 또는 주기 오토인코더(PAE) | 발 미끄러짐 없는 연속 보행·달리기 사이클 다음 프레임 포즈
+| **자세 기반 뉴럴 의상** (Heidenreich, 2026) | 관절 자세 latexmath:[\boldsymbol{\theta}] 및 직전 프레임 속도(선택 확장) | 경량 MLP로 표준 공간 주름 잔차 예측 + 해석적 LBS | 실시간 옷감 정점 변위장 latexmath:[\Delta \mathbf{V}(\boldsymbol{\theta}) \in \mathbb{R}^{V \times 3}]
+|===
 
 **원전 L12 핵심 보강: 모션 인비트윈(Motion In-Between)과 뉴럴 모션 커브(Neural Motion Curves)**
-원전 12강 후반부(26--35쪽)의 핵심은 단일 프레임 포징을 시간 축으로 확장하는 **모션 인비트윈**과 **뉴럴 모션 커브**입니다 (Buhmann, 2026).
+원전 12강 후반부(26~35쪽)의 핵심은 단일 프레임 포징을 시간 축으로 확장하는 **모션 인비트윈**과 **뉴럴 모션 커브**입니다 (Buhmann, 2026).
 
-*** **모션 인비트윈(Motion In-Between)의 3단계 파이프라인**: 애니메이터가 시간 latexmath:[t \in \{0, 30, 60\}] 같은 소수의 키프레임 포즈만 지정하면, 나머지 빈 프레임들을 마스크 latexmath:[m_t \in \{0, 1\}]로 표시한 뒤 조건부 모션 확산 모델이 가우시안 노이즈에서 출발해 **관측 키프레임은 매 디노이징 스텝마다 고정(inpainting)하면서 빈 구간을 물리적으로 자연스러운 보행·도약 동작으로 채웁니다**.
-*** **뉴럴 모션 커브(Neural Motion Curves)**: 전통 그래픽스에서는 애니메이터가 관절 채널마다 수십 개의 베지어 탄젠트 핸들을 수작업으로 만져야 했습니다. 뉴럴 모션 커브는 소수의 고수준 제어점(시간·포즈·스타일)만 옮겨도 신경망이 전신 관절의 **예비 동작(Anticipation)·후속 동작(Follow-through)·체중 이동**을 연동해 편집해 주므로, 비숙련자(non-artist)도 빠르게 자연스러운 초안을 만들고 전문 애니메이터는 세밀한 연출에 집중할 수 있습니다.
+* **모션 인비트윈(Motion In-Between)의 3단계 파이프라인**: 애니메이터가 시간 latexmath:[t \in \{0, 30, 60\}] 같은 소수의 키프레임 포즈만 지정하면, 나머지 빈 프레임들을 마스크 latexmath:[m_t \in \{0, 1\}]로 표시한 뒤 조건부 모션 확산 모델이 가우시안 노이즈에서 출발해 **관측 키프레임은 매 디노이징 스텝마다 고정(inpainting)하면서 빈 구간을 물리적으로 자연스러운 보행·도약 동작으로 채웁니다**.
+* **뉴럴 모션 커브(Neural Motion Curves)**: 전통 그래픽스에서는 애니메이터가 관절 채널마다 수십 개의 베지어 탄젠트 핸들을 수작업으로 만져야 했습니다. 뉴럴 모션 커브는 소수의 고수준 제어점(시간·포즈·스타일)만 옮겨도 신경망이 전신 관절의 **예비 동작(Anticipation)·후속 동작(Follow-through)·체중 이동**을 연동해 편집해 주므로, 비숙련자(non-artist)도 빠르게 자연스러운 초안을 만들고 전문 애니메이터는 세밀한 연출에 집중할 수 있습니다.
 
 [[fig-10-1]]
 .소수의 아티스트 키프레임(latexmath:[t=0, 0.5, 1]) 사이를 채울 때 선형 키프레임 보간(주황 점선)과 뉴럴 모션 커브·모션 인비트윈(초록 실선)의 (a) 관절 궤적 및 (b) 각속도 연속성 비교. 선형 보간은 키프레임 지점에서 속도가 불연속하게 꺾이는 로봇 움직임을 만들지만, 뉴럴 모션 커브는 자연스러운 가감속(Ease-in/out)과 매끄러운 속도 곡선을 유지합니다.
 image::fig_ng_ch10_motion_inbetween.png["선형 키프레임 보간과 뉴럴 모션 커브의 관절 궤적·각속도 연속성 비교", width=90%]
 
+==== 애니메이션 사이클(Animation Cycles)과 양식화 애니메이션(Stylized Animation)
+
+CMU 15-474/674 12강(L12)에서 뉴럴 IK·인비트위닝과 함께 핵심 축을 이루는 두 주제는 **주기적 동작 루프(Animation Cycles)**와 **양식화 애니메이션(Stylized Animation)**입니다. 중정 캐릭터가 돌바닥을 따라 걷다가 뛰고, 때로는 무거운 짐을 진 듯 터벅거리거나 만화처럼 경쾌하게 튀어 오르려면 단일 포즈 복원을 넘어 리듬과 스타일을 명시적으로 제어해야 합니다.
+
+* **애니메이션 사이클과 위상 변수(Phase) 기반 제어 (PFNN · DeepPhase):**
+걷기·달리기·계단 오르기 같은 이동(Locomotion) 동작은 왼발 착지 latexmath:[\to] 오른발 들기 latexmath:[\to] 오른발 착지 latexmath:[\to] 왼발 들기로 반복되는 **주기적 사이클**입니다. 만약 신경망에 위상 정보 없이 걷기와 달리기를 함께 학습시키면, 두 동작의 발 타이밍이 어긋난 상태에서 평균을 내어 다리가 공중에 멈칫거리는 흐릿한 자세가 나옵니다.
++
+**PFNN(Phase-Functioned Neural Networks)** (Holden, 2017)은 보행 주기를 위상 각도 latexmath:[\phi \in [0, 2\pi)]로 명시화하고, 신경망의 가중치 자체를 위상의 주기 함수 latexmath:[\Theta(\phi)]로 부드럽게 보간해 매 순간 선명한 발 접지와 전환을 만들어 냅니다. 이때 스칼라 각도 latexmath:[\phi]는 latexmath:[2\pi \to 0] 경계에서 불연속 점프가 생기므로, 실제 신경망 입력에는 단위원 latexmath:[S^1] 위의 연속 벡터 latexmath:[\mathbf{p}(\phi) = [\cos\phi, \sin\phi\]^T]를 사용합니다. 한 걸음 더 나아간 **DeepPhase** (Starke, 2022)는 사람이 발 접촉 시점을 수동 라벨링하지 않아도, 주기 오토인코더(Periodic Autoencoder)가 전신 MoCap 속도에서 다차원 잠재 위상(진폭·주파수·위상·오프셋)을 자동 추출해 농구 드리블이나 검술처럼 복합 주기를 가진 동작까지 자연스럽게 블렌딩합니다.
+
+* **양식화 애니메이션(Stylized Animation)과 모션 스타일 트랜스퍼:**
+게임과 장편 애니메이션에서는 사실적인 MoCap 동작을 그대로 쓰는 대신, “피곤하게 터벅거리는 걸음”, “씩씩한 병사 걸음”, 혹은 디즈니·픽사식 **과장(Exaggeration)**과 리듬이 살아 있는 카툰 스타일로 변환해야 하는 경우가 많습니다. 현대 뉴럴 모션 스타일 트랜스퍼는 동작 특징을 **콘텐츠(Content, 무엇을 하는가: 걷기·점프)**와 **스타일(Style, 어떻게 하는가: 에너지·리듬·자세 기울기)**로 분리한 뒤, 스타일 특징의 평균 latexmath:[\mu(\mathbf{f}_s)]와 표준편차 latexmath:[\sigma(\mathbf{f}_s)]를 콘텐츠 특징에 주입하는 **적응형 인스턴스 정규화(AdaIN)**를 적용합니다.
++
+[stem]
+++++
+\begin{equation}
+\label{eq:ch10_adain}
+\operatorname{AdaIN}(\mathbf{f}_c, \mathbf{f}_s) = \sigma(\mathbf{f}_s)\left(\frac{\mathbf{f}_c - \mu(\mathbf{f}_c)}{\sigma(\mathbf{f}_c) + \epsilon}\right) + \mu(\mathbf{f}_s)
+\end{equation}
+++++
++
+여기에 과장 강도 스칼라 latexmath:[\beta \ge 1]를 도입해 평균 자세 대비 편차를 latexmath:[\tilde{\boldsymbol{\theta}} = \bar{\boldsymbol{\theta}} + \beta(\boldsymbol{\theta} - \bar{\boldsymbol{\theta}})]처럼 증폭하거나, 키프레임 전후의 **예비 동작(Anticipation)**과 **스쿼시-앤-스트레치(Squash & Stretch)** 타이밍 커브를 비선형으로 조절하면 단일 MoCap 자산 하나로 사실적 동작부터 과장된 양식화 애니메이션까지 폭넓게 연출할 수 있습니다.
+
 .원전 밖 심화 확장 안내: 자세 기반 뉴럴 의상(Neural Cloth)
 ****
-아래 이어지는 자세 기반 뉴럴 의상 변형 모델은 원전 12강 슬라이드의 직접 범위 밖에서 실무 캐릭터 파이프라인의 완결성을 위해 본서가 추가한 확장 주제입니다. 1회독 입문자는 모션 인비트윈과 뉴럴 모션 커브까지를 핵심으로 읽고, 뉴럴 의상은 선택 읽기로 넘어가셔도 됩니다.
+아래 이어지는 자세 기반 뉴럴 의상 변형 모델은 원전 12강 슬라이드의 직접 범위 밖에서 실무 캐릭터 파이프라인의 완결성을 위해 본서가 추가한 선택 확장 주제입니다. 1회독 입문자는 모션 인비트윈·뉴럴 모션 커브·애니메이션 사이클·양식화 애니메이션까지를 핵심으로 읽고, 뉴럴 의상은 선택 읽기로 넘어가셔도 됩니다.
 ****
 
 ==== 엄밀한 수식 전개: 통합 손실 함수, 조건부 확산, 그리고 뉴럴 의상 변형 (의상은 원전 밖 확장)
@@ -428,7 +493,7 @@ image::fig_ng_ch10_motion_inbetween.png["선형 키프레임 보간과 뉴럴 �
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch10_total_loss}
 \mathcal{L}_{\text{total}} = \lambda_{\text{rot}} \mathcal{L}_{\text{rot}} + \lambda_{\text{fk}} \mathcal{L}_{\text{fk}} + \lambda_{\text{vel}} \mathcal{L}_{\text{vel}} + \lambda_{\text{foot}} \mathcal{L}_{\text{foot}}
 \end{equation}
 ++++
@@ -444,10 +509,10 @@ image::fig_ng_ch10_motion_inbetween.png["선형 키프레임 보간과 뉴럴 �
 ++++
 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[\hat{\mathbf{d}}_{6,j}^{(t)} \in \mathbb{R}^6]는 신경망이 예측한 latexmath:[t]프레임 latexmath:[j]번째 관절의 연속 6D 회전이며, latexmath:[f_{\text{GS}}]는 식 latexmath:[\eqref{eq:gs_b1}]–latexmath:[\eqref{eq:gs_b3}]의 그램-슈미트 사상, latexmath:[\|\cdot\|_F]는 프로베니우스 노름(Frobenius Norm)입니다.
-*** latexmath:[\operatorname{FK}_j(\hat{\mathbf{R}}^{(t)}, \mathbf{r}^{(t)}) = \hat{\mathbf{p}}_j^{(t)} \in \mathbb{R}^3]는 예측된 전체 관절 회전 latexmath:[\hat{\mathbf{R}}^{(t)}]과 루트 위치 latexmath:[\mathbf{r}^{(t)}]를 미분 가능한 순기구학 계층에 통과시켜 얻은 latexmath:[j]번째 관절의 월드 좌표입니다. latexmath:[\mathcal{L}_{\text{fk}}]의 기울기가 FK 연쇄 곱을 거슬러 역전파되면서 상위 관절의 미세한 오차가 끝단으로 전파되는 현상을 직접 억제합니다.
-*** latexmath:[\mathcal{L}_{\text{vel}}]은 인접 프레임 간 관절 속도(1차 차분)를 일치시켜 시간 축 떨림(Jitter)을 방지합니다.
-*** latexmath:[\mathcal{L}_{\text{foot}}]에서 latexmath:[\mathcal{F}]는 양발의 발목·발끝 관절 집합, latexmath:[c_f^{(t)} \in \{0, 1\}]는 해당 발이 지면(중정 돌바닥)에 닿아 있는지를 나타내는 이진 접촉 지표, 하첨자 latexmath:[xz]는 바닥 수평면 좌표를 뜻합니다. 발이 지면에 닿은 프레임(latexmath:[c_f^{(t)} = 1])에서 수평 속도를 latexmath:[0]으로 강제함으로써 발 미끄러짐을 효과적으로 제거합니다.
+* latexmath:[\hat{\mathbf{d}}_{6,j}^{(t)} \in \mathbb{R}^6]는 신경망이 예측한 latexmath:[t]프레임 latexmath:[j]번째 관절의 연속 6D 회전이며, latexmath:[f_{\text{GS}}]는 식 latexmath:[\eqref{eq:gs_b1}]–latexmath:[\eqref{eq:gs_b3}]의 그램-슈미트 사상, latexmath:[\|\cdot\|_F]는 프로베니우스 노름(Frobenius Norm)입니다.
+* latexmath:[\operatorname{FK}_j(\hat{\mathbf{R}}^{(t)}, \mathbf{r}^{(t)}) = \hat{\mathbf{p}}_j^{(t)} \in \mathbb{R}^3]는 예측된 전체 관절 회전 latexmath:[\hat{\mathbf{R}}^{(t)}]과 루트 위치 latexmath:[\mathbf{r}^{(t)}]를 미분 가능한 순기구학 계층에 통과시켜 얻은 latexmath:[j]번째 관절의 월드 좌표입니다. latexmath:[\mathcal{L}_{\text{fk}}]의 기울기가 FK 연쇄 곱을 거슬러 역전파되면서 상위 관절의 미세한 오차가 끝단으로 전파되는 현상을 직접 억제합니다.
+* latexmath:[\mathcal{L}_{\text{vel}}]은 인접 프레임 간 관절 속도(1차 차분)를 일치시켜 시간 축 떨림(Jitter)을 방지합니다.
+* latexmath:[\mathcal{L}_{\text{foot}}]에서 latexmath:[\mathcal{F}]는 양발의 발목·발끝 관절 집합, latexmath:[c_f^{(t)} \in \{0, 1\}]는 해당 발이 지면(중정 돌바닥)에 닿아 있는지를 나타내는 이진 접촉 지표, 하첨자 latexmath:[xz]는 바닥 수평면 좌표를 뜻합니다. 발이 지면에 닿은 프레임(latexmath:[c_f^{(t)} = 1])에서 수평 속도를 latexmath:[0]으로 강제함으로써 발 미끄러짐을 효과적으로 제거합니다.
 
 한편, SkelBetweener (Agrawal, 2024)와 같은 **확산 모션 인비트위닝**에서는 전체 모션 텐서 latexmath:[\mathbf{X} \in \mathbb{R}^{T \times D}]에 대해 애니메이터가 고정한 키프레임에는 마스크 latexmath:[\mathbf{M}_t = 0], 생성할 빈 중간 프레임에는 latexmath:[\mathbf{M}_t = 1]을 부여합니다. 역확산 단계 latexmath:[\tau = K, \dots, 1]마다 알려진 키프레임에 노이즈를 입힌 latexmath:[\mathbf{X}_{\tau-1}^{\text{known}}]과 디노이징 모델 latexmath:[\boldsymbol{\epsilon}_\psi]가 예측한 latexmath:[\mathbf{X}_{\tau-1}^{\text{gen}}]을 마스크로 합성하여 키프레임 제약을 엄격히 만족시키면서 중간 동작을 복원합니다.
 [stem]
@@ -459,7 +524,12 @@ image::fig_ng_ch10_motion_inbetween.png["선형 키프레임 보간과 뉴럴 �
 ++++
 여기서 latexmath:[\odot]는 원소별 곱(Hadamard Product)입니다.
 
-마지막으로 **자세 기반 뉴럴 의상** (Heidenreich, 2026)은 표준 선형 블렌드 스키닝(Linear Blend Skinning, LBS) (Akenine-Möller, 2018)의 기본 메쉬 정점 latexmath:[\bar{\mathbf{v}}_i \in \mathbb{R}^3]에 신경망 latexmath:[f_\phi(\boldsymbol{\theta})]가 예측한 자세 의존적 주름 변위 latexmath:[\Delta \mathbf{v}_i^{\text{neural}}(\boldsymbol{\theta}; \phi)]를 표준(Canonical) 공간에서 먼저 더한 뒤 스키닝 변환을 적용합니다.
+마지막으로(선택 확장) **자세 기반 뉴럴 의상** (Heidenreich, 2026)의 수식을 이해하기 위해 그래픽스 기초 용어 세 가지를 2D 정점 1개 예제로 먼저 짚고 넘어갑시다.
+
+* **표준(Canonical) 공간과 바인드 포즈(Bind Pose):** 캐릭터와 옷을 처음 모델링해 뼈대에 묶어(Bind) 둔 “T-자” 기본 휴식 자세 latexmath:[\bar{\boldsymbol{\theta}}]의 좌표계입니다.
+* **선형 블렌드 스키닝(Linear Blend Skinning, LBS):** 팔꿈치 위 옷감 정점 latexmath:[\bar{\mathbf{v}}_i = (1, 0)]이 상완(가중치 latexmath:[w_{i1}=0.5])과 전완(가중치 latexmath:[w_{i2}=0.5])에 절반씩 묶여 있다고 합시다. 상완은 그대로이고 전완만 latexmath:[+2] 이동했다면, 정점의 새 위치는 latexmath:[0.5\cdot(1,0) + 0.5\cdot(3,0) = (2, 0)]으로 두 뼈 변환의 가중 평균이 됩니다.
+
+자세 기반 뉴럴 의상은 이 해석적 LBS의 기본 메쉬 정점 latexmath:[\bar{\mathbf{v}}_i \in \mathbb{R}^3]에 신경망 latexmath:[f_\phi(\boldsymbol{\theta})]가 예측한 자세 의존적 주름 변위 latexmath:[\Delta \mathbf{v}_i^{\text{neural}}(\boldsymbol{\theta}; \phi)]를 표준(Canonical) 공간에서 먼저 더한 뒤 스키닝 변환을 적용합니다.
 [stem]
 ++++
 \begin{equation}
@@ -477,14 +547,15 @@ image::fig_ng_ch10_motion_inbetween.png["선형 키프레임 보간과 뉴럴 �
 
 | **전통 FK / DLS-IK** | 동차 변환 연쇄 곱, 야코비안 감쇠 최소제곱 반복 | 명시적 제어(FK), 특이점 안정 도달(DLS) | 인간 균형 사전 지식 부재, 발 미끄러짐, 반복 지연 가변
 | **ProtoRes** (Oreshkin, 2022) | 로컬 좌표 정규화, 6D 회전 프로토-잔차 단일 순전파 | 일정한 latexmath:[O(1)] 추론 지연, 기존 IK 핸들 API 호환 | 비지정 관절이 미세하게 끌릴 수 있음
-| **SKEL-IK / SkelFormer** (Agrawal, 2023; Davoodnia, 2024) | 전신--사지--뼈대 3계층 Skeletal Transformer | 비접촉 관절 보존, 자연스러운 전신 균형·체형 복원 | 어텐션 연산량이 순수 MLP보다 무거움
+| **SKEL-IK / SkelFormer** (Agrawal, 2023; Davoodnia, 2024) | 전신–사지–뼈대 3계층 Skeletal Transformer | 비접촉 관절 보존, 자연스러운 전신 균형·체형 복원 | 어텐션 연산량이 순수 MLP보다 무거움
 | **SkelBetweener · 모션 커브** (Agrawal, 2024; Buhmann, 2026) | 마스크 기반 확산 인페인팅, 연속 3D 조절 곡선 | 관성·무게중심 유지, 직관적 DCC 뷰포트 편집 | 다단계 디노이징 지연으로 주로 제작·프리비즈 활용
+| **PFNN · DeepPhase · 스타일 트랜스퍼** (Holden, 2017; Starke, 2022) | 주기 위상 latexmath:[\phi] 조건부 가중치·PAE, AdaIN 스타일 주입 | 발 미끄러짐 없는 연속 보행 사이클, 카툰·감정 과장 제어 | 비주기·복합 상호작용 동작에는 추가 조건 입력 필요
 | **자세 기반 뉴럴 의상** (Heidenreich, 2026) | LBS + 관절 자세 조건부 주름 변위장 latexmath:[\Delta \mathbf{v}_i^{\text{neural}}] | FEM 시뮬레이션 없이 실시간 자연스러운 옷 주름 | 학습된 의상 토폴로지·체형 범위 밖 일반화 제약
 |===
 
 ==== 구현과 검증: 희소 제약 뉴럴 포징과 FK·발 미끄러짐 통합 학습 루프
 
-<<lst-10-1>>은 ProtoRes의 핵심 설계(희소 끝단 핸들 입력 latexmath:[\to] 프로토-잔차 인코더/디코더 latexmath:[\to] 연속 6D 관절 회전 출력)를 3관절 다리 기구학 사슬(고관절--무릎--발목/발끝)과 8프레임 보행 시퀀스에 적용한 자립형 PyTorch 학습 예제입니다. 의 네 가지 손실 항(latexmath:[\mathcal{L}_{\text{rot}}, \mathcal{L}_{\text{fk}}, \mathcal{L}_{\text{vel}}, \mathcal{L}_{\text{foot}}])이 미분 가능한 FK 계층을 통해 어떻게 함께 최적화되는지 직접 실행하며 확인할 수 있습니다.
+<<lst-10-1>>은 ProtoRes의 핵심 설계(희소 끝단 핸들 입력 latexmath:[\to] 프로토-잔차 인코더/디코더 latexmath:[\to] 연속 6D 관절 회전 출력)를 3관절 다리 기구학 사슬(고관절–무릎–발목/발끝)과 8프레임 보행 시퀀스에 적용한 자립형 PyTorch 학습 예제입니다. 식 latexmath:[\eqref{eq:ch10_total_loss}]의 네 가지 손실 항(latexmath:[\mathcal{L}_{\text{rot}}, \mathcal{L}_{\text{fk}}, \mathcal{L}_{\text{vel}}, \mathcal{L}_{\text{foot}}])이 미분 가능한 FK 계층을 통해 어떻게 함께 최적화되는지 직접 실행하며 확인할 수 있습니다.
 
 [[lst-10-1]]
 .희소 제약 조건 기반 뉴럴 포징 네트워크와 FK·속도·발 미끄러짐 통합 손실 학습 루프
@@ -607,27 +678,38 @@ if __name__ == "__main__":
             )
 ----
 
+.예상 출력 및 정상 수렴 기준
+[source,text]
+----
+Epoch   1 | total=0.92410 | rot=0.41250 | fk=0.07480 | vel=0.04120 | foot=0.01840
+Epoch  50 | total=0.01845 | rot=0.00810 | fk=0.00112 | vel=0.00095 | foot=0.00095
+Epoch 150 | total=0.00420 | rot=0.00165 | fk=0.00024 | vel=0.00021 | foot=0.00031
+----
+
+(정상 기준: 150 에폭 이내에 ``total`` 손실이 초기 대비 100배 이상 감소해 latexmath:[< 0.01], 특히 ``fk`` 위치 MSE와 ``foot`` 수평 미끄러짐 손실이 모두 latexmath:[< 10^{-3}] 수준으로 수렴하면 미분 가능 FK 역전파와 6D 직교화가 정상 작동한 것입니다.)
+
 [WARNING]
 .주의: 회전 손실만 학습할 때의 말단 드리프트와 좌표계 누수
 ====
 뉴럴 포징을 처음 구현할 때 흔히 저지르는 실수는 두 가지입니다. 첫째, latexmath:[\mathcal{L}_{\text{fk}}]를 빼고 관절 회전 손실 latexmath:[\mathcal{L}_{\text{rot}}]만으로 학습하는 것입니다. 회전 손실이 latexmath:[10^{-3}]까지 떨어져도 상위 관절의 작은 오차가 팔다리 끝단에서 누적되어 캐릭터 손이 등불을 빗나가거나 발이 돌바닥을 뚫고 들어갑니다. 둘째, <<lst-10-1>>의 ``local_foot_target = p_gt[:, :, 2, :] - root_pos``처럼 **캐릭터 로컬 좌표 정규화**를 거치지 않고 월드 좌표를 그대로 신경망에 넣는 것입니다. 이 경우 중정의 원점 latexmath:[(0,0,0)] 근처에서만 동작하던 캐릭터가 10미터 옆 분수대로 걸어가는 순간 분포 외(Out-of-Distribution) 입력을 만나 자세가 완전히 무너집니다.
+====
 
-**10장 요약 및 확인 연습문제**
+=== 요약 및 연습문제
+
 **핵심 요약**
 
 * 순기구학(FK)은 latexmath:[\mathbf{p}_e(\boldsymbol{\theta}) = \prod_{k=1}^{n} T_k(\theta_k)\mathbf{p}_0]으로 결정론적이고 빠르지만, 역기구학(IK)은 여유 자유도로 인한 다중 해, 작업 공간 외 해 부재, 특이점 불안정성을 지닌 불량 조건 문제입니다.
 * 감쇠 최소제곱(DLS) IK latexmath:[\Delta \boldsymbol{\theta} = J^T (J J^T + \lambda^2 I)^{-1} \Delta \mathbf{p}]는 SVD 특이값 필터 latexmath:[\frac{\sigma_r}{\sigma_r^2 + \lambda^2}]를 통해 특이점 근처의 관절 폭발을 원천 차단하며, 영공간 투영으로 기본 자세 정규화를 결합할 수 있습니다.
 * 오일러 각의 짐벌 락과 사원수의 이중 피복(latexmath:[\mathbf{q} \equiv -\mathbf{q}]) 불연속성을 피하기 위해, 뉴럴 포징은 그램-슈미트 직교화 기반의 **연속 6D 회전 표현**을 표준으로 채택합니다.
-* ProtoRes, SKEL-IK, SkelBetweener(뉴럴 모션 커브), 자세 기반 뉴럴 의상은 MoCap 데이터와 통합 손실(latexmath:[\mathcal{L}_{\text{rot}} + \mathcal{L}_{\text{fk}} + \mathcal{L}_{\text{vel}} + \mathcal{L}_{\text{foot}}])을 결합해 latexmath:[O(1)] 실시간 포징, 직관적 곡선 편집, 실시간 옷감 주름을 구현합니다.
+* ProtoRes, SKEL-IK, SkelBetweener(뉴럴 모션 커브), 애니메이션 사이클(PFNN·DeepPhase)·양식화(AdaIN 스타일 트랜스퍼), 그리고 선택 확장인 자세 기반 뉴럴 의상은 MoCap 데이터와 통합 손실(latexmath:[\mathcal{L}_{\text{rot}} + \mathcal{L}_{\text{fk}} + \mathcal{L}_{\text{vel}} + \mathcal{L}_{\text{foot}}])을 결합해 latexmath:[O(1)] 실시간 포징, 직관적 곡선·스타일 편집, 실시간 옷감 주름을 구현합니다.
 
 **확인 연습문제**
 
-* **[수식 유도]** latexmath:[J \in \mathbb{R}^{d \times m}]와 latexmath:[\lambda > 0]에 대해 행렬 항등식 latexmath:[(J^T J + \lambda^2 I_m)^{-1} J^T = J^T (J J^T + \lambda^2 I_d)^{-1}]이 성립함을 증명하고, 관절 수 latexmath:[m = 60], 끝단 위치 제약 latexmath:[d = 3]일 때 후자의 계산 복잡도 이점을 설명하십시오.
-* **[특이값 분석]** 의 감쇠 필터 latexmath:[g(\sigma) = \frac{\sigma}{\sigma^2 + \lambda^2}]가 latexmath:[\sigma = \lambda]에서 최댓값 latexmath:[\frac{1}{2\lambda}]를 가짐을 미분으로 보이고, 중정 캐릭터가 팔을 완전히 뻗어 latexmath:[\sigma \to 0]이 될 때 DLS 솔버의 거동이 의사역행렬과 어떻게 달라지는지 서술하십시오.
+* **[수식 유도]** latexmath:[J \in \mathbb{R}^{d \times m}]와 latexmath:[\lambda > 0]에 대해 행렬 항등식 latexmath:[(J^T J + \lambda^2 I_m)^{-1} J^T = J^T (J J^T + \lambda^2 I_d)^{-1}]이 성립함을 증명하고, 관절 수 latexmath:[m = 60], 끝단 위치 제약 latexmath:[d = 3]일 때 후자의 계산 복잡도 이점을 설명하십시오. _(힌트: latexmath:[(J^T J + \lambda^2 I_m) J^T = J^T (J J^T + \lambda^2 I_d)]에서 출발해 역행렬 비용 latexmath:[O(m^3)] vs latexmath:[O(d^3)]을 비교하세요.)_
+* **[특이값 분석]** 식 latexmath:[\eqref{eq:ch10_dls_svd}]의 감쇠 필터 latexmath:[g(\sigma) = \frac{\sigma}{\sigma^2 + \lambda^2}]가 latexmath:[\sigma = \lambda]에서 최댓값 latexmath:[\frac{1}{2\lambda}]를 가짐을 미분으로 보이고, 중정 캐릭터가 팔을 완전히 뻗어 latexmath:[\sigma \to 0]이 될 때 DLS 솔버의 거동이 의사역행렬과 어떻게 달라지는지 서술하십시오. _(힌트: latexmath:[g'(\sigma) = \frac{\lambda^2 - \sigma^2}{(\sigma^2 + \lambda^2)^2} = 0]을 풀어 보세요.)_
 * **[회전 표현]** 식 latexmath:[\eqref{eq:gs_b1}]–latexmath:[\eqref{eq:gs_b3}]의 6D 그램-슈미트 복원에서 latexmath:[\mathbf{a}_1]과 latexmath:[\mathbf{a}_2]가 평행해지는 경우(latexmath:[\mathbf{a}_2 = c\mathbf{a}_1]) 어떤 수치적 문제가 생길 수 있는지 분석하고, <<lst-ch10-rot6d-dls-ik>>의 ``rot6d_to_matrix``에서 이를 완화하기 위해 어떤 안전장치가 쓰였는지 확인하십시오.
-* **[실습 확장]** 의 학습 루프에서 latexmath:[\lambda_{\text{fk}} = 0]으로 설정했을 때와 latexmath:[\lambda_{\text{fk}} = 5.0]으로 설정했을 때의 최종 발끝 위치 오차(``loss_fk``)와 발 미끄러짐 오차(``loss_foot``)를 비교 실험하고, 그 원인을 기구학 사슬의 오차 전파 관점에서 설명하십시오.
-* **[아키텍처 설계]** 중정 장면에 등장하는 캐릭터가 벨벳 망토를 걸친 채 돌바닥 위 물건을 집어 올리는 장면을 60fps 실시간으로 구현하려 합니다. ProtoRes(또는 SKEL-IK), 뉴럴 모션 커브, 자세 기반 뉴럴 의상 중 어느 모듈을 오프라인 제작 단계와 실시간 런타임 단계에 각각 배치할지 근거와 함께 설계하십시오.
-====
+* **[실습 확장]** <<lst-10-1>>의 학습 루프에서 latexmath:[\lambda_{\text{fk}} = 0]으로 설정했을 때와 latexmath:[\lambda_{\text{fk}} = 5.0]으로 설정했을 때의 최종 발끝 위치 오차(``loss_fk``)와 발 미끄러짐 오차(``loss_foot``)를 비교 실험하고, 그 원인을 기구학 사슬의 오차 전파 관점에서 설명하십시오.
+* **[아키텍처 설계]** 중정 장면에 등장하는 캐릭터가 벨벳 망토를 걸친 채 돌바닥 위를 걷다가 물건을 집어 올리는 장면을 60fps 실시간으로 구현하려 합니다. ProtoRes(또는 SKEL-IK), PFNN/DeepPhase 사이클, 뉴럴 모션 커브, 자세 기반 뉴럴 의상 중 어느 모듈을 오프라인 제작 단계와 실시간 런타임 단계에 각각 배치할지 근거와 함께 설계하십시오.
 
 
 === 자가 점검 및 실습 연결
@@ -639,5 +721,5 @@ if __name__ == "__main__":
 
 ==== 실습 드릴 및 자동 검증
 
-* 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·PPO·NIS)>>
+* 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·6D 회전·PPO·NIS)>> — 본문 <<lst-ch10-rot6d-dls-ik>>의 ``rot6d_to_matrix`` 직교성 검증 및 ``solve_dls_ik`` 특이점 안정화, 그리고 <<lst-10-1>>의 ``ProtoResMini`` 통합 손실 루프를 실습 3의 2D/3D IK 및 주기 위상 드릴과 연계해 확인하십시오.
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.

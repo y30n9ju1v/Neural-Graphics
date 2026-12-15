@@ -38,10 +38,20 @@ ifndef::xrefstyle[:xrefstyle: short]
 ++++
 여기서 latexmath:[\sim]는 동차 좌표의 스케일 동치를 의미하며, 최종 2D 픽셀 좌표는 latexmath:[\tilde{\mathbf{u}}_2]의 첫 두 성분을 세 번째 성분(목표 카메라 기준 깊이 latexmath:[z_2])으로 나누어 얻습니다. 식 latexmath:[\eqref{eq:ibr_reprojection}]에서 보듯 평행이동 latexmath:[\mathbf{t}_{21} \neq \mathbf{0}]이 존재할 때 화면 이동량은 깊이 latexmath:[z_1]에 반비례하는 **시차(Parallax)**를 일으킵니다.
 
+.손계산으로 보는 카메라 행렬 latexmath:[K]와 깊이 의존 시차
+****
+초점거리 latexmath:[f_x = f_y = 500\,\mathrm{px}], 영상 중심(주점) latexmath:[(c_x, c_y) = (320, 240)]인 카메라의 내부 행렬은 다음과 같습니다.
+[stem]
+++++
+K = \begin{pmatrix} 500 & 0 & 320 \\ 0 & 500 & 240 \\ 0 & 0 & 1 \end{pmatrix}
+++++
+카메라 앞 3D 점 latexmath:[(x, y, z) = (1, 0, 2)]를 투영하면 latexmath:[K(1, 0, 2)^T = (1140, 480, 2)^T]이고, 세 번째 성분(깊이 latexmath:[z=2])으로 나누면 픽셀 좌표 latexmath:[(u, v) = (570, 240)]이 됩니다. 만약 카메라가 오른쪽으로 latexmath:[0.5\,\mathrm{m}] 이동하면 깊이 latexmath:[z=2\,\mathrm{m}]인 가까운 기둥은 화면에서 latexmath:[500 \times (0.5/2) = 125\,\mathrm{px}] 움직이는 반면, 깊이 latexmath:[z=10\,\mathrm{m}]인 먼 벽은 겨우 latexmath:[25\,\mathrm{px}]만 움직입니다. 이것이 깊이 버퍼 없이는 3D 시점을 바꿀 수 없는 이유입니다.
+****
+
 그럼에도 단일 사진 워핑에는 두 가지 치명적인 아티팩트가 남습니다.
 
-*** **과소 샘플링(Under-Sampled Source):** 원래 사진에서 비스듬히 작게 찍혔던 면을 정면에서 확대해 보면 야코비안 행렬식 latexmath:[|\det(\partial \mathbf{u}_2 / \partial \mathbf{u}_1)| > 1]이 되어 픽셀 정보가 부족해지고 뭉개집니다.
-*** **가림 해제(Disocclusion):** 원래 시점에서 기둥 뒤에 숨어 있던 배경이 새 시점에서 드러날 때, 채울 픽셀이 없어 구멍이 생깁니다 (Chaurasia, 2013).
+* **과소 샘플링(Under-Sampled Source):** 원래 사진에서 비스듬히 작게 찍혔던 면을 정면에서 확대해 보면 야코비안 행렬식 latexmath:[|\det(\partial \mathbf{u}_2 / \partial \mathbf{u}_1)| > 1](원본 1픽셀이 새 화면에서 1픽셀보다 넓은 면적으로 늘어남)이 되어 픽셀 정보가 부족해지고 뭉개집니다.
+* **가림 해제(Disocclusion):** 원래 시점에서 기둥 뒤에 숨어 있던 배경이 새 시점에서 드러날 때, 채울 픽셀이 없어 구멍이 생깁니다 (Chaurasia, 2013).
 
 이 구멍을 메우는 가장 근본적인 방법은 “더 많은 시점의 사진을 찍어 섞는 것(View Interpolation)”입니다. 카메라의 위치와 렌즈 정보(캘리브레이션)를 알면 시점 1의 샘플을 시점 3의 좌표계로 정확히 변환할 수 있고, 모를 때는 스마트폰 가속도계나 옵티컬 플로우, 특징점 매칭으로 상대 위치를 추정합니다. Google Street View나 Microsoft Photosynth가 바로 이 IBR 계보의 대표적인 성과입니다.
 
@@ -70,6 +80,14 @@ F_\Theta : (\mathbf{x}, \mathbf{d}) \longmapsto (\mathbf{c}, \sigma)
 
 만약 3D 좌표 latexmath:[\mathbf{x}]를 그대로 표준 ReLU MLP에 넣으면 어떻게 될까요? 놀랍게도 결과 이미지는 초점이 나간 것처럼 뿌옇게 뭉개집니다. 그 이유는 심층 신경망이 저주파 함수는 매우 빠르게 학습하지만 고주파 디테일은 극도로 느리게 학습하는 **스펙트럼 편향(Spectral Bias)** 때문입니다.
 
+.입문자 직관 먼저 잡기: 굵은 자(latexmath:[L=1])와 미세 눈금 자(latexmath:[L=10])
+****
+서로 아주 가까운 두 좌표 latexmath:[p = 0.50]과 latexmath:[q = 0.51]을 생각해 봅시다. 숫자 차이는 고작 ``0.01``이라 표준 MLP는 두 점을 거의 같은 입력으로 취급합니다.
+
+* **굵은 눈금 자(latexmath:[L=1]):** 주기 함수 1개만 쓰면 정규화된 내적(코사인 유사도)이 latexmath:[\cos(\pi \cdot 0.01) \approx 0.9995]로, 두 점이 여전히 99.95% 똑같아 보입니다.
+* **미세 눈금 자(latexmath:[L=10]):** latexmath:[2^0\pi, 2^1\pi, \dots, 2^9\pi]까지 빠른 주파수 눈금을 함께 재면 정규화된 평균 내적이 latexmath:[\frac{1}{10}\sum_{k=0}^{9}\cos(2^k\pi \cdot 0.01) \approx 0.3190]으로 뚝 떨어집니다. 고주파 눈금 덕분에 인접한 두 점이 고차원 공간에서 확연히 다른 벡터로 벌어져 MLP가 벽돌 틈새를 날카롭게 구별할 수 있게 됩니다.
+****
+
 이 현상을 엄밀하게 이해하려면 **신경 탄젠트 커널(Neural Tangent Kernel, NTK)** 관점을 살펴볼 필요가 있습니다. 무한히 넓은 MLP를 경사 하강법으로 학습할 때, 학습 오차의 주파수 성분별 수렴 속도는 NTK 행렬 latexmath:[K_{\text{NTK}}(\mathbf{x}, \mathbf{x}') = \nabla_\Theta F_\Theta(\mathbf{x})^T \nabla_\Theta F_\Theta(\mathbf{x}')]의 고유값 latexmath:[\lambda_k]에 비례합니다. 표준 ReLU MLP를 저차원 좌표 입력에 직접 적용할 때, 입력이 초구 latexmath:[\mathbb{S}^{d-1}] 위에 균일하게 분포하는 이상적 분석 조건에서 NTK의 구면 조화 고유값은 주파수 latexmath:[k]에 대해 latexmath:[\lambda_k = \mathcal{O}(k^{-d})]처럼 다항식 속도로 빠르게 감쇠합니다 (Bietti & Mairal, 2019; Tancik et al., 2020). 이로 인해 경사 하강법의 주파수별 오차 latexmath:[(1 - \eta \lambda_k)^t]는 벽돌 틈새나 나뭇잎 같은 고주파 디테일에서 극도로 느리게 줄어듭니다.
 
 NeRF는 이를 해결하기 위해 입력 스칼라 latexmath:[p \in [-1, 1\]]를 고차원 주기 함수 공간으로 사상하는 **푸리에 위치 인코딩(Fourier Positional Encoding)** latexmath:[\gamma : \mathbb{R} \to \mathbb{R}^{2L}]을 도입했습니다.
@@ -93,14 +111,14 @@ NeRF는 이를 해결하기 위해 입력 스칼라 latexmath:[p \in [-1, 1\]]�
 ++++
 식 latexmath:[\eqref{eq:nerf_ntk_stationary}]가 보여 주는 수학적 의미는 매우 명쾌합니다.
 
-*** **평행이동 불변(Stationary) 커널 유도:** 인코딩 내적이 오직 좌표 차이 latexmath:[(p - q)]에만 의존하는 합성 커널 latexmath:[k_\gamma(p - q)]로 바뀝니다.
-*** **고주파 고유값 대역폭 확장:** latexmath:[2^k \pi]로 기하급수적으로 커지는 주파수 항들이 입력 좌표를 고차원 초구 위에 감아 놓음으로써, 합성 NTK latexmath:[K_{\text{NTK}}(\gamma(\mathbf{x}), \gamma(\mathbf{x}'))]의 고주파 스펙트럼 감쇠를 크게 완화합니다 (Tancik, 2020). 직관적으로는 latexmath:[L]이 커질수록 커널의 국소 폭이 좁아져 MLP가 날카로운 경계와 미세 텍스처를 더 빠르게 학습할 수 있게 됩니다(단, 실제 고유값 분포는 입력 도메인·네트워크 깊이·데이터 분포에 따라 달라지며, 지나치게 큰 latexmath:[L]은 과적합과 노이즈를 유발할 수 있습니다).
+* **평행이동 불변(Stationary) 커널 유도:** 인코딩 내적이 오직 좌표 차이 latexmath:[(p - q)]에만 의존하는 합성 커널 latexmath:[k_\gamma(p - q)]로 바뀝니다.
+* **고주파 고유값 대역폭 확장:** latexmath:[2^k \pi]로 기하급수적으로 커지는 주파수 항들이 입력 좌표를 고차원 초구 위에 감아 놓음으로써, 합성 NTK latexmath:[K_{\text{NTK}}(\gamma(\mathbf{x}), \gamma(\mathbf{x}'))]의 고주파 스펙트럼 감쇠를 크게 완화합니다 (Tancik, 2020). 직관적으로는 latexmath:[L]이 커질수록 커널의 국소 폭이 좁아져 MLP가 날카로운 경계와 미세 텍스처를 더 빠르게 학습할 수 있게 됩니다(단, 실제 고유값 분포는 입력 도메인·네트워크 깊이·데이터 분포에 따라 달라지며, 지나치게 큰 latexmath:[L]은 과적합과 노이즈를 유발할 수 있습니다).
 
 ==== 엄밀한 수식 전개 2: 연속 볼륨 렌더링 적분과 이산 알파 합성
 
 이제 카메라 원점 latexmath:[\mathbf{o} \in \mathbb{R}^3]에서 픽셀을 통과하는 광선 latexmath:[\mathbf{r}(t) = \mathbf{o} + t\mathbf{d}]를 따라 최종 픽셀 색 latexmath:[C(\mathbf{r})]을 계산하는 물리 모델을 유도해 봅시다.
 
-광선이 거리 latexmath:[t]에서 미소 구간 latexmath:[dt]를 지날 때 입자에 부딪혀 흡수·산란될 확률은 latexmath:[\sigma(\mathbf{r}(t))\,dt]입니다. 따라서 광선이 근거리 평면 latexmath:[t_n]에서 출발해 거리 latexmath:[t]까지 아무 입자에도 가로막히지 않고 살아남을 확률인 **누적 투과율(Accumulated Transmittance)** latexmath:[T(t)]는 다음 미분방정식(Beer--Lambert 법칙)을 따릅니다.
+광선이 거리 latexmath:[t]에서 미소 구간 latexmath:[dt]를 지날 때 입자에 부딪혀 흡수·산란될 확률은 latexmath:[\sigma(\mathbf{r}(t))\,dt]입니다. 따라서 광선이 근거리 평면 latexmath:[t_n]에서 출발해 거리 latexmath:[t]까지 아무 입자에도 가로막히지 않고 살아남을 확률인 **누적 투과율(Accumulated Transmittance)** latexmath:[T(t)]는 다음 미분방정식(Beer–Lambert 법칙)을 따릅니다.
 [stem]
 ++++
 \begin{equation}
@@ -126,10 +144,19 @@ C(\mathbf{r}) = \int_{t_n}^{t_f} T(t)\,\sigma(\mathbf{r}(t))\,\mathbf{c}(\mathbf
 ++++
 여기서 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[t_n, t_f \in \mathbb{R}_{>0}]: 광선 적분의 근거리(Near) 및 원거리(Far) 경계 거리.
-*** latexmath:[\sigma(\mathbf{r}(t)) \ge 0]: 위치 latexmath:[\mathbf{r}(t)]에서의 미분 불투명도(부피 밀도).
-*** latexmath:[\mathbf{c}(\mathbf{r}(t), \mathbf{d}) \in [0,1\]^3]: 위치 latexmath:[\mathbf{r}(t)]에서 방향 latexmath:[\mathbf{d}]로 방출되는 RGB 색상.
-*** latexmath:[T(t) \in (0, 1\]]: latexmath:[t_n]부터 latexmath:[t]까지 광선이 가려지지 않고 통과할 누적 투과율.
+* latexmath:[t_n, t_f \in \mathbb{R}_{>0}]: 광선 적분의 근거리(Near) 및 원거리(Far) 경계 거리.
+* latexmath:[\sigma(\mathbf{r}(t)) \ge 0]: 위치 latexmath:[\mathbf{r}(t)]에서의 미분 불투명도(부피 밀도).
+* latexmath:[\mathbf{c}(\mathbf{r}(t), \mathbf{d}) \in [0,1\]^3]: 위치 latexmath:[\mathbf{r}(t)]에서 방향 latexmath:[\mathbf{d}]로 방출되는 RGB 색상.
+* latexmath:[T(t) \in (0, 1\]]: latexmath:[t_n]부터 latexmath:[t]까지 광선이 가려지지 않고 통과할 누적 투과율.
+
+.2-복셀 손계산으로 먼저 보는 볼륨 렌더링 직관
+****
+광선이 길이 latexmath:[\delta = 0.5]인 두 구간(1번: 밀도 latexmath:[\sigma_1 = 1], 빨강 ``(1, 0, 0)`` / 2번: 밀도 latexmath:[\sigma_2 = 2], 파랑 ``(0, 0, 1)``)을 통과한다고 합시다.
+
+* **1번 구간:** 불투명도 latexmath:[\alpha_1 = 1 - e^{-1 \times 0.5} \approx 0.393], 도달 투과율 latexmath:[T_1 = 1.0], 기여 가중치 latexmath:[w_1 = T_1 \alpha_1 = 0.393].
+* **2번 구간:** 앞 구간을 통과한 투과율 latexmath:[T_2 = 1 - \alpha_1 = 0.607], 불투명도 latexmath:[\alpha_2 = 1 - e^{-2 \times 0.5} \approx 0.632], 기여 가중치 latexmath:[w_2 = 0.607 \times 0.632 \approx 0.383].
+* **최종 픽셀 색:** latexmath:[\hat{C} = 0.393(1, 0, 0) + 0.383(0, 0, 1) = (0.393, 0, 0.383)]이며, 남은 투과율 latexmath:[T_3 = 0.607 \times (1 - 0.632) \approx 0.223]은 뒤쪽 배경으로 빠져나갑니다.
+****
 
 컴퓨터는 연속 적분 latexmath:[\eqref{eq:volume_rendering_continuous}]을 해석적으로 풀 수 없으므로, latexmath:[ [t_n, t_f\]]를 latexmath:[N]개의 구간 latexmath:[ [t_i, t_{i+1}\]] (길이 latexmath:[\delta_i = t_{i+1} - t_i])로 나누고 각 구간 안에서 밀도 latexmath:[\sigma_i]와 색상 latexmath:[\mathbf{c}_i]가 상수라고 가정하는 **구간 상수 구적법(Piecewise-Constant Quadrature)**을 적용합니다. 먼저 latexmath:[i]번째 구간 끝까지의 투과율은 지수 법칙에 의해 곱으로 분해됩니다.
 [stem]
@@ -160,7 +187,13 @@ T_i = T(t_i) = \exp\!\left( -\sum_{j=1}^{i-1} \sigma_j \delta_j \right) = \prod_
 ++++
 여기서 latexmath:[\alpha_i \in [0, 1)]는 latexmath:[i]번째 구간의 불투명도이고, latexmath:[w_i = T_i \alpha_i]는 해당 샘플이 최종 픽셀 색에 기여하는 가중치입니다. 식 latexmath:[\eqref{eq:volume_rendering_discrete}]은 모든 연산이 매끄럽게 미분 가능하므로, 실제 사진 픽셀 색 latexmath:[C_{\text{gt}}(\mathbf{r})]와의 제곱 오차 latexmath:[\mathcal{L} = \sum_{\mathbf{r} \in \mathcal{R}} \|\hat{C}(\mathbf{r}) - C_{\text{gt}}(\mathbf{r})\|_2^2]를 역전파하면 3D 장면이 스스로 선명하게 깎여 나갑니다.
 
-여기에 빈 허공에 광선 샘플을 낭비하지 않도록 **계층적 중요도 샘플링(Hierarchical Importance Sampling)**이 더해집니다. 먼저 거친 네트워크(Coarse, latexmath:[N_c]개 샘플)로 가중치 latexmath:[w_i]를 계산한 뒤, 이를 정규화하여 구간별 확률 밀도 함수(PDF) latexmath:[\hat{w}_i = w_i / \sum_{j=1}^{N_c} w_j]를 만듭니다. 그다음 이 분포의 누적 분포 함수(CDF)에 역변환 샘플링(Inverse Transform Sampling)을 적용해 물체 표면 근처에 latexmath:[N_f]개의 정밀 샘플을 집중 배치하고, 총 latexmath:[N_c + N_f]개 샘플로 정밀 네트워크(Fine)를 평가합니다. 또한 야외 관광지 사진처럼 날씨·조명이 제각각이고 지나가는 행인이 섞인 실제 사진 모음에서도, 정적 장면과 일시적 방해 요소(Transient Features)를 분리해 복원하는 **NeRF in the Wild** (Martin-Brualla et al., 2021)로 확장되었습니다. 이로써 광선 발사 latexmath:[\to] 위치 인코딩 latexmath:[\to] 분리된 MLP latexmath:[\to] 볼륨 적분 latexmath:[\to] 역전파로 이어지는 NeRF 전체 파이프라인이 완성됩니다.
+여기에 빈 허공에 광선 샘플을 낭비하지 않도록 **계층적 중요도 샘플링(Hierarchical Importance Sampling)**이 더해집니다. 구체적인 3단계 절차는 다음과 같습니다.
+
+* **1단계 (PDF 정규화):** 거친 네트워크(Coarse, latexmath:[N_c]개 균등 샘플)로 얻은 가중치 latexmath:[w_i]를 합이 1이 되도록 나누어 구간별 확률 밀도 latexmath:[\hat{w}_i = w_i / \sum_{j=1}^{N_c} w_j]를 만듭니다. 물체 표면이 있는 구간에서 latexmath:[\hat{w}_i]가 높게 솟아오릅니다.
+* **2단계 (CDF 누적):** 확률 밀도를 앞에서부터 누적해 단조 증가하는 누적 분포 함수(CDF) latexmath:[F_k = \sum_{i=1}^{k} \hat{w}_i]를 구성합니다.
+* **3단계 (역변환 샘플링):** 균등 난수 latexmath:[u \sim \mathcal{U}(0, 1)]을 뽑아 latexmath:[F_k \le u < F_{k+1}]인 구간을 찾아 선형 보간하면, 새 샘플 latexmath:[N_f]개가 자동으로 밀도가 높은 물체 표면 근처에 집중 배치됩니다. 마지막으로 총 latexmath:[N_c + N_f]개 샘플을 합쳐 정밀 네트워크(Fine)를 평가합니다.
+
+이후 NeRF는 실전 한계를 돌파하며 세 갈래로 빠르게 진화했습니다. 야외 관광지 사진처럼 날씨·조명이 제각각이고 행인이 섞인 사진 모음에서 정적 장면과 일시적 방해 요소를 분리하는 **NeRF in the Wild** (Martin-Brualla et al., 2021), 픽셀당 무한히 가는 1개의 광선 대신 픽셀 넓이를 반영하는 **원뿔(Cone Tracing)**을 쏘아 3D 가우시안의 **적분 위치 인코딩(IPE)**으로 원거리 앨리어싱을 해결한 **Mip-NeRF**, 그리고 <<ch-07-inverse-nrc, 7장>>에서 구현한 **다중 해상도 해시 그리드**를 NeRF의 위치 인코딩 자리에 결합해 학습 시간을 수 시간에서 수 초~수 분으로 단축한 **Instant-NGP** (Müller, 2022)가 대표적입니다. 이로써 광선 발사 latexmath:[\to] 위치 인코딩 latexmath:[\to] 분리된 MLP latexmath:[\to] 볼륨 적분 latexmath:[\to] 역전파로 이어지는 NeRF 전체 파이프라인이 완성됩니다.
 
 [[fig-ch08-nerf-volume]]
 .NeRF의 5D 연속 장면 표현, 푸리에 위치 인코딩, 분리형 MLP 및 미분 가능 이산 볼륨 렌더링 파이프라인
@@ -224,6 +257,100 @@ if __name__ == "__main__":
     print(f"dL/dsigma: {sigmas.grad[0].round(decimals=4).tolist()}")
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+위치 인코딩 출력 shape: (1, 60)
+최종 RGB: [0.66, 0.293, 0.283] | 가중치 합: 0.933
+dL/dsigma: [0.1636, 0.1453, -0.0235, 0.0112]
+----
+3번째 불투명 벽(``sigma=5.0``)이 붉은 색을 띠어 최종 RGB가 ``[0.66, 0.293, 0.283]`` 부근이 되고, 목표 색 ``[0.9, 0.2, 0.1]``에 가까워지도록 3번째 벽 밀도의 기울기가 음수(밀도를 더 높이는 방향)로 계산되면 정상입니다.
+
+이어서 <<lst-08-1b>>는 위 두 함수(``positional_encoding``과 ``volume_render_rays``)에 초소형 MLP를 연결해 **위치 인코딩 latexmath:[\to] MLP latexmath:[\to] 볼륨 적분 latexmath:[\to] 역전파**로 이어지는 완전한 초미니 NeRF 학습 루프를 실행하는 예제입니다. 2개의 가상 시점 광선이 목표 색상과 일치하도록 3D 공간의 밀도·색상 필드가 스스로 최적화됩니다.
+
+[[lst-08-1b]]
+.위치 인코딩·MLP·볼륨 적분·역전파를 결합한 초미니 NeRF 학습 루프
+[source,python]
+----
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+def _pe(x: torch.Tensor, num_freqs: int) -> torch.Tensor:
+    freqs = (2.0 ** torch.arange(num_freqs, device=x.device, dtype=x.dtype)) * math.pi
+    angles = x.unsqueeze(-1) * freqs
+    return torch.stack([torch.sin(angles), torch.cos(angles)], dim=-1).flatten(start_dim=-3)
+
+def _vol_render(
+    sigmas: torch.Tensor, colors: torch.Tensor, deltas: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor]:
+    alphas = 1.0 - torch.exp(-torch.relu(sigmas) * deltas)
+    one_minus = torch.clamp(1.0 - alphas, min=1e-10)
+    trans = torch.cumprod(torch.cat([torch.ones_like(alphas[:, :1]), one_minus[:, :-1]], dim=-1), dim=-1)
+    weights = trans * alphas
+    return (weights.unsqueeze(-1) * colors).sum(dim=1), weights
+
+class TinyNeRF(nn.Module):
+    """3D 위치 인코딩 -> 2층 MLP -> (부피 밀도 sigma, RGB 색상 c)."""
+    def __init__(self, num_freqs: int = 4, hidden: int = 32) -> None:
+        super().__init__()
+        self.num_freqs = num_freqs
+        in_dim = 3 * 2 * num_freqs
+        self.net = nn.Sequential(
+            nn.Linear(in_dim, hidden), nn.ReLU(),
+            nn.Linear(hidden, hidden), nn.ReLU(),
+            nn.Linear(hidden, 4),
+        )
+
+    def forward(self, pts: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        enc = _pe(pts, self.num_freqs)
+        out = self.net(enc)
+        sigma = F.softplus(out[..., 0])
+        color = torch.sigmoid(out[..., 1:4])
+        return sigma, color
+
+if __name__ == "__main__":
+    torch.manual_seed(7)
+    nerf = TinyNeRF(num_freqs=4, hidden=32)
+    opt = torch.optim.Adam(nerf.parameters(), lr=2e-2)
+
+    # 2개의 광선(각각 16개 구간 샘플)과 목표 관측 색상(벽돌 빨강 / 그늘 파랑)
+    t_vals = torch.linspace(0.5, 2.5, 16)
+    deltas = torch.full((2, 16), float(t_vals[1] - t_vals[0]))
+    origins = torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+    dirs = torch.tensor([[0.0, 0.0, 1.0], [-0.3, 0.1, 0.95]])
+    dirs = F.normalize(dirs, dim=-1)
+    pts = origins[:, None, :] + t_vals[None, :, None] * dirs[:, None, :]  # (2, 16, 3)
+    target_rgb = torch.tensor([[0.82, 0.28, 0.18], [0.22, 0.35, 0.65]])
+
+    with torch.no_grad():
+        s0, c0 = nerf(pts)
+        rgb0, _ = _vol_render(s0, c0, deltas)
+        mse0 = float(F.mse_loss(rgb0, target_rgb).item())
+
+    for _ in range(150):
+        opt.zero_grad()
+        sigmas, colors = nerf(pts)
+        pred_rgb, _ = _vol_render(sigmas, colors, deltas)
+        loss = F.mse_loss(pred_rgb, target_rgb)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        s1, c1 = nerf(pts)
+        rgb1, _ = _vol_render(s1, c1, deltas)
+        mse1 = float(F.mse_loss(rgb1, target_rgb).item())
+    print(f"TinyNeRF MSE: 학습 전 {mse0:.4f} -> 학습 후 {mse1:.6f}")
+----
+
+.예상 출력 및 정상 기준
+[source,text]
+----
+TinyNeRF MSE: 학습 전 0.0894 -> 학습 후 0.000004
+----
+150스텝 후 광선 재구성 MSE가 ``1e-4`` 이하로 떨어지면 위치 인코딩·MLP·볼륨 적분 역전파 루프가 정상 수렴한 것입니다.
+
 === 3D 가우시안 스플래팅(3DGS): 실시간 래스터화의 귀환
 
 ==== 광선 행진의 병목과 명시적 3D 타원체
@@ -237,7 +364,7 @@ NeRF는 놀라운 화질을 보여 주었지만, 화면의 픽셀 하나를 그�
 3DGS의 전체 파이프라인은 네 단계의 엄밀한 수학적 장치로 구성됩니다.
 
 **1. SfM(Structure from Motion) 초기화와 3D 가우시안 정의**
-입력 사진들에서 128차원 **SIFT** 특징점을 뽑고, 이미지 쌍마다 latexmath:[3 \times 3] 기본 행렬(Fundamental Matrix, 랭크 2)로 기하학적 검증을 거쳐 매칭 트랙을 묶어 희소(Sparse) 3D 포인트 클라우드를 만듭니다. 이 점들이 초기 3D 가우시안들의 중심 위치 latexmath:[\boldsymbol{\mu} \in \mathbb{R}^3]가 됩니다. 월드 공간의 임의의 점 latexmath:[\mathbf{x} \in \mathbb{R}^3]에서 하나의 3D 가우시안(비정규화 밀도 함수)은 다음과 같이 정의됩니다.
+입력 사진들에서 128차원 **SIFT**(크기·회전·조명 변화에 강인한 지역 특징 서술자) 특징점을 뽑고, 이미지 쌍마다 latexmath:[3 \times 3] 기본 행렬(Fundamental Matrix, 랭크 2 — 두 시점의 에피폴라 기하 제약을 검증하는 행렬)로 기하학적 검증을 거쳐 매칭 트랙을 묶어 희소(Sparse) 3D 포인트 클라우드를 만듭니다. 이 점들이 초기 3D 가우시안들의 중심 위치 latexmath:[\boldsymbol{\mu} \in \mathbb{R}^3]가 됩니다. 월드 공간의 임의의 점 latexmath:[\mathbf{x} \in \mathbb{R}^3]에서 하나의 3D 가우시안(비정규화 밀도 함수)은 다음과 같이 정의됩니다.
 [stem]
 ++++
 \begin{equation}
@@ -248,6 +375,8 @@ G(\mathbf{x}) = \exp\!\left( -\frac{1}{2} (\mathbf{x} - \boldsymbol{\mu})^T \bol
 여기서 latexmath:[\boldsymbol{\mu} \in \mathbb{R}^3]는 가우시안의 3D 중심 위치이고, latexmath:[\boldsymbol{\Sigma} \in \mathbb{R}^{3\times 3}]는 타원체의 세 축 방향과 크기를 결정하는 대칭 **양의 준정부호(Positive Semi-Definite, PSD)** 공분산 행렬입니다.
 
 **2. PSD 보장을 위한 공분산 분해 latexmath:[\boldsymbol{\Sigma} = R S S^T R^T]**
+2D에서 직관적으로 이해해 봅시다. 단위 원(반지름 1)을 가로로 2배, 세로로 0.5배 늘리는 대각 행렬 latexmath:[S = \mathrm{diag}(2, 0.5)]를 곱하면 축에 정렬된 납작한 타원이 되고, 여기에 45° 회전 행렬 latexmath:[R]을 곱하면 대각선으로 기울어진 타원이 됩니다. 이 변환을 공분산으로 쓴 것이 바로 latexmath:[\boldsymbol{\Sigma} = R S S^T R^T]입니다.
+
 만약 경사 하강법으로 latexmath:[3\times 3] 행렬 latexmath:[\boldsymbol{\Sigma}]의 9개 원소를 직접 업데이트하면, 학습 도중 대칭성이 깨지거나 고유값이 음수가 되어 반지름이 허수가 되는(PSD 조건 위반) 불상사가 발생합니다. 이를 원천 차단하기 위해 3DGS는 공분산 행렬을 회전 행렬 latexmath:[R \in SO(3)]와 대각 스케일 행렬 latexmath:[S = \mathrm{diag}(s_x, s_y, s_z)]로 분해합니다.
 [stem]
 ++++
@@ -268,7 +397,7 @@ G(\mathbf{x}) = \exp\!\left( -\frac{1}{2} (\mathbf{x} - \boldsymbol{\mu})^T \bol
 **3. 2D EWA 야코비안 투영 latexmath:[\boldsymbol{\Sigma}' = J W \boldsymbol{\Sigma} W^T J^T]**
 3D 가우시안을 카메라로 투영하는 과정은 두 단계로 나뉩니다. 먼저 월드-투-카메라 뷰 변환 행렬 latexmath:[W \in \mathbb{R}^{3\times 3}](회전 성분)을 적용해 가우시안을 카메라 좌표계로 옮깁니다. 이 변환은 아핀(선형)이므로 가우시안의 형태가 보존되며 중심은 latexmath:[\mathbf{t} = (t_x, t_y, t_z)^T]가 됩니다.
 
-문제는 그다음 단계인 **원근 투영(Perspective Projection)** latexmath:[\phi(\mathbf{t}) = (f_x \frac{t_x}{t_z} + c_x,\; f_y \frac{t_y}{t_z} + c_y,\; \|\mathbf{t}\|_2)^T]가 비선형 변환이라는 점입니다. 비선형 변환을 거친 3D 가우시안은 더 이상 정확한 가우시안이 아닙니다. 3DGS는 Zwicker 등의 **EWA(Elliptical Weighted Average) 볼륨 스플래팅** (Zwicker, 2001)을 따라 가우시안 중심 latexmath:[\mathbf{t}] 근방에서 원근 투영 latexmath:[\phi]를 1차 테일러 전개(국소 아핀 근사)하는 야코비안 행렬 latexmath:[J = \frac{\partial \phi}{\partial \mathbf{t}}\big|_{\mathbf{t}}]를 사용합니다.
+문제는 그다음 단계인 **원근 투영(Perspective Projection)** latexmath:[\phi(\mathbf{t}) = (f_x \frac{t_x}{t_z} + c_x,\; f_y \frac{t_y}{t_z} + c_y,\; \|\mathbf{t}\|_2)^T]가 비선형 변환이라는 점입니다. 비선형 변환을 거친 3D 가우시안은 더 이상 정확한 가우시안이 아닙니다. 3DGS는 Zwicker 등의 **EWA(Elliptical Weighted Average) 볼륨 스플래팅** (Zwicker, 2001)을 따라 가우시안 중심 latexmath:[\mathbf{t}] 근방에서 원근 투영 latexmath:[\phi]를 1차 테일러 전개(국소 아핀 근사)하는 야코비안 행렬 latexmath:[J = \frac{\partial \phi}{\partial \mathbf{t}}\big|_{\mathbf{t}}]를 사용합니다. 예를 들어 1행은 화면 가로 좌표 latexmath:[u = f_x \frac{t_x}{t_z} + c_x]를 latexmath:[(t_x, t_y, t_z)]로 각각 편미분한 latexmath:[\left(\frac{\partial u}{\partial t_x}, \frac{\partial u}{\partial t_y}, \frac{\partial u}{\partial t_z}\right) = \left(\frac{f_x}{t_z},\; 0,\; -\frac{f_x t_x}{t_z^2}\right)]이며, 3행은 카메라 원점에서의 거리 latexmath:[\|\mathbf{t}\|_2 = \sqrt{t_x^2 + t_y^2 + t_z^2}]를 편미분한 단위 방향 벡터입니다.
 [stem]
 ++++
 \begin{equation}
@@ -289,7 +418,7 @@ J =
 \label{eq:3dgs_ewa_proj}
 \end{equation}
 ++++
-식 latexmath:[\eqref{eq:3dgs_ewa_proj}]의 latexmath:[3\times 3] 행렬에서 3번째 행과 3번째 열(깊이 축)을 생략하고 좌상단 latexmath:[2\times 2] 부분 행렬 latexmath:[\boldsymbol{\Sigma}'_{2\times 2}]만 취하면 화면 공간의 2D 가우시안 공분산이 됩니다. 실전 구현에서는 가우시안이 1픽셀보다 작아져 생기는 앨리어싱과 역행렬 특이점을 막기 위해 대각 성분에 저역 통과 필터 항 latexmath:[+0.3\,I_2]를 더해 latexmath:[\tilde{\boldsymbol{\Sigma}}'_{2\times 2} = \boldsymbol{\Sigma}'_{2\times 2} + 0.3\,I_2]로 안정화합니다.
+식 latexmath:[\eqref{eq:3dgs_ewa_proj}]의 latexmath:[3\times 3] 행렬에서 3번째 행과 3번째 열(광선 방향의 깊이 분산 축)은 화면 위의 2D 타원 모양에는 관여하지 않으므로, 이를 생략하고 좌상단 latexmath:[2\times 2] 부분 행렬 latexmath:[\boldsymbol{\Sigma}'_{2\times 2}]만 취하면 화면 공간의 2D 가우시안 공분산이 됩니다. 실전 구현에서는 가우시안이 1픽셀보다 작아져 생기는 앨리어싱과 역행렬 특이점을 막기 위해 대각 성분에 저역 통과 필터 항 latexmath:[+0.3\,I_2]를 더해 latexmath:[\tilde{\boldsymbol{\Sigma}}'_{2\times 2} = \boldsymbol{\Sigma}'_{2\times 2} + 0.3\,I_2]로 안정화합니다.
 
 **4. 구면 조화 함수(SH), 타일 기수 정렬, 그리고 앞에서 뒤로 알파 블렌딩**
 각 가우시안은 시선 방향 latexmath:[\mathbf{d} \in \mathbb{S}^2]에 따른 비등방성 반사를 표현하기 위해 최대 차수 latexmath:[L_{\text{sh}} = 3]의 **구면 조화 함수(Spherical Harmonics, SH)** 계수 latexmath:[\mathbf{k}_\ell^m \in \mathbb{R}^3] (총 latexmath:[(L_{\text{sh}}+1)^2 = 16]개 기저, RGB 합계 48개 계수)를 저장합니다.
@@ -300,9 +429,9 @@ J =
 
 \end{equation}
 ++++
-여기서 latexmath:[Y_\ell^m(\mathbf{d})]는 실수 구면 조화 기저 함수이며, latexmath:[\ell=0] 항은 시점 무관 기본 색(DC 성분)을, latexmath:[\ell=1,2,3] 항은 방향성 광택을 담당합니다.
+여기서 latexmath:[Y_\ell^m(\mathbf{d})]는 실수 구면 조화 기저 함수입니다. 0차 기저 latexmath:[Y_0^0 = \frac{1}{2\sqrt{\pi}} \approx 0.2821]는 방향에 무관한 상수항으로 물체의 기본 색(DC 성분)을 표현하고, latexmath:[\ell=1,2,3] 항은 각도에 따른 광택 변화를 표현합니다. 끝에 `+ 0.5`` 오프셋을 더하는 이유는, 학습 시작 시 SH 계수를 0 근처로 초기화했을 때 모든 가우시안이 검은색(``0``)이 아니라 중간 회색(``0.5`)에서 출발해 기울기가 고르게 흐르도록 하기 위함입니다.
 
-렌더링 단계에서는 화면을 latexmath:[16 \times 16] 타일로 나누고, 각 타일과 겹치는 가우시안에 대해 64비트 키(``tile_id `` depth})로 초고속 **GPU 기수 정렬(Radix Sort)**을 수행합니다. 픽셀 좌표 latexmath:[\mathbf{p} \in \mathbb{R}^2]에서 깊이 순으로 정렬된 latexmath:[i]번째 가우시안의 유효 불투명도 latexmath:[\alpha_i(\mathbf{p})]는 학습된 불투명도 latexmath:[o_i = \mathrm{sigmoid}(\tilde{o}_i)]와 2D 가우시안 가중치의 곱으로 계산됩니다.
+렌더링 단계에서는 화면을 latexmath:[16 \times 16] 타일로 나누고, 각 타일과 겹치는 가우시안에 대해 64비트 키(``tile_id | depth``)로 초고속 **GPU 기수 정렬(Radix Sort)**을 수행합니다. 픽셀 좌표 latexmath:[\mathbf{p} \in \mathbb{R}^2]에서 깊이 순으로 정렬된 latexmath:[i]번째 가우시안의 유효 불투명도 latexmath:[\alpha_i(\mathbf{p})]는 학습된 불투명도 latexmath:[o_i = \mathrm{sigmoid}(\tilde{o}_i)]와 2D 가우시안 가중치의 곱으로 계산됩니다.
 [stem]
 ++++
 \begin{equation}
@@ -352,12 +481,12 @@ image::fig_ch08_3dgs_projection.svg["3DGS 공분산 투영 및 타일 래스터�
 ****
 
 **실전 전처리: SfM(COLMAP)에서 3DGS 초기 가우시안까지의 파이프라인**
-3DGS 학습은 빈 공간에서 무작위로 출발하지 않고, 다중 시점 사진에서 카메라 자세와 희소 3D 점군을 복원하는 **SfM(Structure-from-Motion, 대표적으로 COLMAP)** 결과를 초기값으로 삼습니다. 실제 데이터 준비는 다음 6단계로 흘러갑니다:
+3DGS 학습은 빈 공간에서 무작위로 출발하지 않고, 다중 시점 사진에서 카메라 자세와 희소 3D 점군을 복원하는 **SfM(Structure-from-Motion, 대표적으로 COLMAP)** 결과를 초기값으로 삼습니다(<<fig-ch08-3dgs-sfm-pipeline>>). 실제 데이터 준비는 다음 6단계로 흘러갑니다:
 **(1) 특징점 추출(SIFT)** latexmath:[\to] **(2) 이미지 쌍 매칭** latexmath:[\to] **(3) RANSAC 기반 기하 검증(에피폴라 제약)** latexmath:[\to] **(4) 다중 시점 트랙(Track) 구성** latexmath:[\to] **(5) 증분 카메라 자세 추정 및 번들 조정(Bundle Adjustment)** latexmath:[\to] **(6) 3D 삼각측량(``points3D.ply``, ``cameras.bin``, ``images.bin``)**. 3DGS는 이렇게 얻은 희소 점군 좌표를 각 가우시안의 초기 중심 latexmath:[\boldsymbol{\mu}_i]로, 인접 3개 점의 평균 거리를 초기 등방성 스케일 latexmath:[\mathbf{s}_i]로 초기화한 뒤, 학습 도중 위치 기울기가 큰 영역에서 **Clone(복제)·Split(분할)·Prune(불투명도 낮은 점 제거)**으로 밀도를 동적으로 제어합니다.
 
-
-
-__COLMAP SfM 전처리에서 3DGS 가우시안 초기화, 타일 래스터화, 그리고 Clone/Split/Prune 적응 밀도 제어로 이어지는 전체 파이프라인.__
+[[fig-ch08-3dgs-sfm-pipeline]]
+.COLMAP SfM 전처리에서 3DGS 가우시안 초기화, 타일 래스터화, 그리고 Clone/Split/Prune 적응 밀도 제어로 이어지는 전체 파이프라인
+image::fig_ng_ch08_3dgs_raster_pipeline.svg["COLMAP SfM 전처리에서 3DGS 가우시안 초기화, 타일 래스터화, 적응 밀도 제어 파이프라인", width=95%]
 
 ==== PyTorch 구현과 수치 검증
 
@@ -417,6 +546,14 @@ if __name__ == "__main__":
     print(f"2D 투영 공분산 고유값(픽셀^2): {eig2d.detach().round(decimals=2).tolist()}")
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+3D 공분산 고유값(모두 > 0): [0.0183, 0.1353, 0.3679]
+2D 투영 공분산 고유값(픽셀^2): [2681.53, 14717.83]
+----
+3D 공분산 고유값은 정확히 latexmath:[\exp(2\tilde{s}_k) = [e^{-4}, e^{-2}, e^{-1}\]]과 일치하며, 3D·2D 공분산의 모든 고유값이 엄격히 양수(``> 0``, PSD 보장)이면 정상입니다.
+
 이어서 <<lst-08-2>>는 2D 화면에 투영되어 깊이 순으로 정렬된 가우시안 스플랫들을 **앞에서 뒤로(Front-to-Back)** 합성하는 Python 예제입니다. 이때 입력 ``splats``는 아직 알파가 곱해지지 않은 **비사전 곱셈(Straight-Alpha) RGB**와 불투명도 latexmath:[\alpha]를 받으며, 누적 과정에서 즉시 latexmath:[\alpha \cdot \mathbf{c}]로 사전 곱셈(Premultiplied) 형태로 변환해 더합니다. (반면 입력 색상이 이미 latexmath:[\mathbf{c}' = \alpha \mathbf{c}]로 사전 곱셈되어 있다면, ``transmittance * rgb_premult``처럼 latexmath:[\alpha]를 중복 곱하지 않아야 어두운 테두리 아티팩트를 막을 수 있습니다.)
 
 [[lst-08-2]]
@@ -456,6 +593,13 @@ if __name__ == "__main__":
     )
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+F2B: [0.6, 0.0, 0.2] | B2F: [0.6, 0.0, 0.2]
+----
+앞에서 뒤로(``F2B``)와 뒤에서 앞으로(``B2F``) 결과가 ``[0.6, 0.0, 0.2]``로 소수 셋째 자리까지 완벽히 일치해야 정상입니다.
+
 === 요약 및 연습문제
 
 **핵심 요약**
@@ -466,16 +610,16 @@ if __name__ == "__main__":
 
 **연습문제**
 
-* **(알파 블렌딩과 조기 종료)** 앞쪽 가우시안 latexmath:[B](latexmath:[\alpha_B = 0.6], 색 latexmath:[(1, 0, 0)])와 뒤쪽 가우시안 latexmath:[A](latexmath:[\alpha_A = 0.5], 색 latexmath:[(0, 0, 1)])를 뒤에서 앞으로 공식 latexmath:[C' = B' + (1 - \alpha_B)A']로 계산한 결과와 <<lst-08-2>>의 앞에서 뒤로 출력이 정확히 일치함을 손으로 확인하고, 왜 GPU 타일 렌더러는 앞에서 뒤로 순서를 선호하는지 설명해 보세요.
-* **(공분산과 팝핑)** 3DGS가 latexmath:[3\times 3] 공분산 행렬 latexmath:[\boldsymbol{\Sigma}]를 직접 최적화하지 않고 latexmath:[R S S^T R^T]로 분해해 양의 준정부호(PSD)를 보장하는 수학적 이유를 식 latexmath:[\eqref{eq:3dgs_psd_proof}]를 이용해 설명하고, 카메라 회전 시 나타나는 “팝핑” 아티팩트의 원인을 정리해 봅시다.
-* **(볼륨 렌더링과 푸리에 인코딩)** 연속 볼륨 렌더링 식 latexmath:[\eqref{eq:volume_rendering_continuous}]에서 구간 상수 가정을 통해 이산 공식 latexmath:[\eqref{eq:volume_rendering_discrete}]을 직접 유도해 보고, <<lst-08-1>>에서 ``num_freqs``를 latexmath:[L=1]에서 latexmath:[L=10]으로 바꿀 때 인코딩 내적 latexmath:[\gamma(p)^T \gamma(q)]의 형태가 어떻게 날카로워지는지 수치적으로 확인해 보세요.
+* **(알파 블렌딩과 조기 종료)** 앞쪽 가우시안 latexmath:[B](latexmath:[\alpha_B = 0.6], 색 latexmath:[(1, 0, 0)])와 뒤쪽 가우시안 latexmath:[A](latexmath:[\alpha_A = 0.5], 색 latexmath:[(0, 0, 1)])를 뒤에서 앞으로 공식 latexmath:[C' = B' + (1 - \alpha_B)A']로 계산한 결과와 <<lst-08-2>>의 앞에서 뒤로 출력이 정확히 일치함을 손으로 확인하고, 왜 GPU 타일 렌더러는 앞에서 뒤로 순서를 선호하는지 설명해 보세요. (힌트: latexmath:[B'=(0.6,0,0)], latexmath:[(1-0.6)A' = 0.4 \times (0,0,0.5) = (0,0,0.2)]이며, 앞쪽에서 투과율 latexmath:[T < 10^{-4}]가 되면 뒤쪽 스플랫을 건너뛸 수 있습니다.)
+* **(공분산과 팝핑)** 3DGS가 latexmath:[3\times 3] 공분산 행렬 latexmath:[\boldsymbol{\Sigma}]를 직접 최적화하지 않고 latexmath:[R S S^T R^T]로 분해해 양의 준정부호(PSD)를 보장하는 수학적 이유를 식 latexmath:[\eqref{eq:3dgs_psd_proof}]를 이용해 설명하고, 카메라 회전 시 나타나는 “팝핑” 아티팩트의 원인을 정리해 봅시다. (힌트: 임의의 벡터 latexmath:[\mathbf{v}]에 대해 제곱 노름 latexmath:[\|S^TR^T\mathbf{v}\|_2^2 \ge 0]이 항상 성립함을 확인하고, 픽셀별 교차 깊이가 아닌 타일별 중심 깊이 정렬의 한계를 떠올려 보세요.)
+* **(볼륨 렌더링과 푸리에 인코딩)** 연속 볼륨 렌더링 식 latexmath:[\eqref{eq:volume_rendering_continuous}]에서 구간 상수 가정을 통해 이산 공식 latexmath:[\eqref{eq:volume_rendering_discrete}]을 직접 유도해 보고, <<lst-08-1>>에서 ``num_freqs``를 latexmath:[L=1]에서 latexmath:[L=10]으로 바꿀 때 인코딩 내적 latexmath:[\gamma(p)^T \gamma(q)]의 형태가 어떻게 날카로워지는지 수치적으로 확인해 보세요. (힌트: ``p=0.50, q=0.51``일 때 정규화 내적이 ``0.9995``에서 ``0.3190``으로 급감합니다.)
 
 
 === 자가 점검 및 실습 연결
 
 ==== 핵심 개념 점검
 
-. NeRF의 볼륨 적분·계층적 샘플링과 3DGS의 공분산 분해(Σ = R S S^T R^T)·EWA 야코비안 투영의 속도·메모리 트레이드오프를 비교하십시오.
+. NeRF의 볼륨 적분·계층적 샘플링과 3DGS의 공분산 분해(latexmath:[\boldsymbol{\Sigma} = R S S^T R^T])·EWA 야코비안 투영의 속도·메모리 트레이드오프를 비교하십시오.
 . 이 장에서 다룬 핵심 수식이나 알고리즘이 전통 그래픽스 파이프라인의 어떤 병목(메모리·분산·프레임 예산·표현력)을 해결하는지 백지에 한 단락으로 요약해 보십시오.
 
 ==== 실습 드릴 및 자동 검증

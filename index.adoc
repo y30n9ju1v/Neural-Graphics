@@ -30,7 +30,7 @@ v1.0-beta, 2026-12-12
 :source-highlighter: rouge
 :copyright: CC BY-NC-SA 4.0 (본문·도표) / MIT License (예제 코드)
 :description: CMU 15-474/674 Neural Graphics 커리큘럼을 이론과 PyTorch 실습으로 완주하기 위한 한국어 비공식 독학 동반서
-:keywords: Neural Graphics, CMU 15-474, Neural Texture Compression, DLSS, Neural Shading, Slang, Inverse Rendering, NeRF, 3DGS, Neural Materials, IK, RL, NIS
+:keywords: Neural Graphics, CMU 15-474, Neural Texture Compression, Denoising, DLSS, Frame Interpolation, Compute Shaders, Neural Shading, Slang, Inverse Rendering, NeRF, 3DGS, Neural Materials, Character Animation, Animation Cycles, Stylized Animation, IK, RL, NIS, Neural Production
 
 // ============================================================================
 // 앞부분 (Front Matter — 장 번호 제외)

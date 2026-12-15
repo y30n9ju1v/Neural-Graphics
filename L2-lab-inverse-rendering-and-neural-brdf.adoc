@@ -5,21 +5,40 @@ ifndef::xrefstyle[:xrefstyle: short]
 [[lab-02-inverse-and-brdf]]
 == [실습 2] 미분 가능한 역렌더링, 3DGS 투영, 그리고 뉴럴 BRDF 구현
 
-=== 실습 목표
+=== 실습 목표 및 환경 준비
 
-3부(<<ch-07-inverse-nrc, 7장>>–<<ch-09-materials, 9장>>)의 핵심인 역렌더링, 3D 가우시안 투영, 그리고 물리 제약을 만족하는 뉴럴 BRDF를 직접 구현합니다.
+3부(<<ch-07-inverse-nrc, 7장>>–<<ch-09-materials, 9장>>)의 핵심인 미분 가능한 역렌더링, 3D 가우시안 스플래팅(3DGS) 투영과 NeRF 볼륨 적분, 그리고 물리 제약을 만족하는 뉴럴 BRDF를 PyTorch로 직접 구현하고 수치 불변량을 검증합니다.
 
-* **과제 2-1 (미분 가능한 역렌더링):** 관측된 2D 셰이딩 이미지로부터 미지의 점광원 방향과 표면 알베도를 경사하강법으로 역추정합니다.
-* **과제 2-2 (물리 제약 뉴럴 BRDF):** 입사 방향 latexmath:[\boldsymbol{\omega}_i]와 출사 방향 latexmath:[\boldsymbol{\omega}_o]를 대칭 입력으로 인코딩해 **헬름홀츠 상반성(latexmath:[f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o) = f_r(\boldsymbol{\omega}_o, \boldsymbol{\omega}_i)])**과 **비음수성(latexmath:[f_r \ge 0])**을 구조적으로 보장하는 소형 뉴럴 BRDF를 구현합니다.
+* **과제 2-1 (미분 가능한 역렌더링 — <<ch-07-inverse-nrc, 7장>>):** 관측된 2D 셰이딩 이미지로부터 미지의 점광원 방향과 표면 알베도를 경사하강법으로 역추정합니다.
+* **과제 2-2 (물리 제약 뉴럴 BRDF — <<ch-09-materials, 9장>>):** 입사 방향 latexmath:[\boldsymbol{\omega}_i]와 출사 방향 latexmath:[\boldsymbol{\omega}_o]를 대칭 입력으로 인코딩해 **헬름홀츠 상반성(latexmath:[f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o) = f_r(\boldsymbol{\omega}_o, \boldsymbol{\omega}_i)])**과 **비음수성(latexmath:[f_r \ge 0])**을 구조적으로 보장하는 소형 뉴럴 BRDF를 구현합니다.
+* **과제 2-3 (3DGS EWA 공분산 투영·알파 블렌딩과 미니 NeRF 볼륨 적분 — <<ch-08-nerf-3dgs, 8장>>):** 3D 공분산 latexmath:[\boldsymbol{\Sigma} = R S S^\top R^\top]의 양의 정부호성(positive-definiteness)을 유지한 채 EWA 야코비안으로 2D 화면 타원을 투영·블렌딩하고, NeRF 광선 볼륨 렌더링 적분과의 연결을 검증합니다.
+
+[TIP]
+.실습 실행 전 가상환경 활성화
+====
+터미널에서 프로젝트 가상환경을 활성화한 뒤 실행하십시오(macOS/Linux: ``source .venv/bin/activate``, Windows: ``.venv\Scripts\Activate.ps1``). GPU(CUDA 또는 Apple Silicon MPS)가 있는 환경에서도 입력 텐서와 동일한 디바이스에서 실행되도록 모든 내부 파라미터에 ``device``와 ``dtype``을 명시합니다.
+====
 
 === 과제 2-1: 미분 가능한 람베르트 역렌더링
+
+.입문자 직관 먼저 잡기: 뒷면 차폐, 시그모이드 제약, 그리고 스케일 모호성
+****
+1. **``ndotl >= 0`` 클램핑의 기하적 의미:** 표면 법선 latexmath:[\mathbf{n}]과 광원 방향 latexmath:[\hat{\mathbf{l}}]의 내적 latexmath:[\mathbf{n}\cdot\hat{\mathbf{l}} = \cos\theta]는 빛이 표면에 수직으로 들어올 때 ``1``, 비스듬할수록 작아지며, **빛이 물체 뒤쪽에서 들어올 때는 음수**가 됩니다. 음수 빛은 물리적으로 존재하지 않으므로 ``torch.clamp(..., min=0.0)``으로 뒷면 차폐(self-shadowing)를 처리합니다.
+2. **왜 ``torch.sigmoid(albedo_param)``을 쓰나요?** 물리적 알베도(반사율)는 반드시 latexmath:[\rho \in [0, 1\]] 범위에 있어야 합니다. 최적화 변수 ``albedo_param``을 제약 없는 실수(latexmath:[-\infty, +\infty])로 두고 순전파에서 ``sigmoid``를 통과시키면 경사하강법 도중 알베도가 음수나 ``1`` 초과 값으로 이탈하지 않습니다.
+3. **스케일 모호성(Scale Ambiguity)과 ``l_hat`` 정규화의 관계:** 람베르트 밝기 식은 latexmath:[L = \rho \cdot I_{\text{light}} \cdot \max(\mathbf{n}\cdot\hat{\mathbf{l}}, 0)]입니다. 만약 알베도 latexmath:[\rho]와 광원 세기 latexmath:[I_{\text{light}}]를 동시에 자유 변수로 두면, latexmath:[(2\rho, 0.5\,I_{\text{light}})] 조합도 완전히 같은 픽셀 밝기를 만들어 정답이 하나로 결정되지 않습니다. 아래 코드가 ``l_hat = F.normalize(light_dir, dim=-1)``로 광원 벡터 길이를 ``1``(즉, latexmath:[I_{\text{light}} = 1])로 고정하는 이유가 바로 이 모호성을 제거하기 위함입니다.
+****
 
 [source,python]
 ----
 import torch
 import torch.nn.functional as F
 
-def render_lambert_sphere(normals: torch.Tensor, mask: torch.Tensor, albedo: torch.Tensor, light_dir: torch.Tensor) -> torch.Tensor:
+def render_lambert_sphere(
+    normals: torch.Tensor,
+    mask: torch.Tensor,
+    albedo: torch.Tensor,
+    light_dir: torch.Tensor,
+) -> torch.Tensor:
     """
     normals: [H, W, 3] 단위 법선, mask: [H, W, 1], albedo: [3], light_dir: [3]
     returns: rendered RGB [H, W, 3]
@@ -28,24 +47,61 @@ def render_lambert_sphere(normals: torch.Tensor, mask: torch.Tensor, albedo: tor
     ndotl = torch.clamp((normals * l_hat).sum(dim=-1, keepdim=True), min=0.0)
     return mask * ndotl * albedo.view(1, 1, 3)
 
-def inverse_render_demo(normals: torch.Tensor, mask: torch.Tensor, target_img: torch.Tensor, steps: int = 200):
-    """관측 이미지로부터 알베도와 광원 방향을 역추정합니다."""
-    albedo_param = torch.tensor([0.5, 0.5, 0.5], requires_grad=True)
-    light_param = torch.tensor([0.0, 0.0, 1.0], requires_grad=True)
-    opt = torch.optim.Adam([albedo_param, light_param], lr=0.05)
+def inverse_render_demo(
+    normals: torch.Tensor,
+    mask: torch.Tensor,
+    target_img: torch.Tensor,
+    steps: int = 200,
+    lr: float = 0.05,
+):
+    """관측 이미지로부터 알베도와 단위 광원 방향을 역추정합니다(입력 텐서와 동일 device/dtype 유지)."""
+    albedo_param = torch.zeros(3, device=normals.device, dtype=normals.dtype, requires_grad=True)
+    light_param = torch.tensor([0.0, 0.0, 1.0], device=normals.device, dtype=normals.dtype, requires_grad=True)
+    opt = torch.optim.Adam([albedo_param, light_param], lr=lr)
 
+    loss_val = 0.0
     for _ in range(steps):
         opt.zero_grad()
         pred = render_lambert_sphere(normals, mask, torch.sigmoid(albedo_param), light_param)
         loss = F.mse_loss(pred, target_img)
         loss.backward()
         opt.step()
-    return torch.sigmoid(albedo_param).detach(), F.normalize(light_param.detach(), dim=-1)
+        loss_val = loss.item()
+    return torch.sigmoid(albedo_param).detach(), F.normalize(light_param.detach(), dim=-1), loss_val
+
+if __name__ == "__main__":
+    ys, xs = torch.meshgrid(torch.linspace(-1.0, 1.0, 32), torch.linspace(-1.0, 1.0, 32), indexing="ij")
+    r2 = xs ** 2 + ys ** 2
+    mask = (r2 <= 0.9).float().unsqueeze(-1)
+    zs = torch.sqrt(torch.clamp(1.0 - r2, min=1e-6))
+    normals = F.normalize(torch.stack([xs, ys, zs], dim=-1), dim=-1)
+
+    gt_albedo = torch.tensor([0.80, 0.30, 0.20])
+    gt_light = F.normalize(torch.tensor([0.40, -0.30, 0.85]), dim=-1)
+    target_img = render_lambert_sphere(normals, mask, gt_albedo, gt_light)
+
+    est_albedo, est_light, final_mse = inverse_render_demo(normals, mask, target_img, steps=200, lr=0.05)
+    cos_sim = F.cosine_similarity(est_light.unsqueeze(0), gt_light.unsqueeze(0)).item()
+    print(f"[Inverse Render] Final MSE={final_mse:.2e}")
+    print(f"  GT  albedo={gt_albedo.tolist()} | Est albedo={[round(v, 3) for v in est_albedo.tolist()]}")
+    print(f"  Light cosine similarity={cos_sim:.6f}")
 ----
+
+* **예상 출력 및 정상 수렴 기준:** ``Final MSE < 1e-4``(통상 ``1e-6 ~ 1e-5`` 수준)로 수렴하며, 추정 알베도가 ``[0.80, 0.30, 0.20]``에 소수점 둘째 자리까지 일치하고 광원 방향 코사인 유사도(``cos_sim``)가 ``0.9999`` 이상이어야 정상입니다.
 
 === 과제 2-2: 헬름홀츠 상반성을 구조적으로 보장하는 뉴럴 BRDF
 
-입사 방향 latexmath:[\boldsymbol{\omega}_i]와 출사 방향 latexmath:[\boldsymbol{\omega}_o]의 순서를 바꾸어도 출력을 동일하게 만들려면, 네트워크 입력을 **대칭 특징**(예: 합 latexmath:[\boldsymbol{\omega}_i + \boldsymbol{\omega}_o]와 원소곱 latexmath:[\boldsymbol{\omega}_i \odot \boldsymbol{\omega}_o], 또는 하프 벡터 latexmath:[\mathbf{h}]와 차이각)으로 구성하고 출력에 ``Softplus``를 적용합니다.
+.입문자 직관 먼저 잡기: 국소 접선 공간, 헬름홀츠 상반성, 그리고 대칭 특징 손계산
+****
+* **국소 접선 공간과 입사·출사 방향:** 표면 위의 한 점을 기준으로 법선이 latexmath:[\mathbf{n} = (0, 0, 1)]이 되도록 회전한 좌표계가 **국소 접선 공간(local tangent space)**입니다. 이 좌표계에서 광원을 향한 단위 벡터가 입사 방향 latexmath:[\boldsymbol{\omega}_i], 카메라를 향한 단위 벡터가 출사 방향 latexmath:[\boldsymbol{\omega}_o]입니다.
+* **헬름홀츠 상반성(Helmholtz Reciprocity):** 빛의 경로는 가역적이므로, 광원과 카메라의 위치를 서로 맞바꾸어도 반사 비율은 정확히 같아야 합니다(latexmath:[f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o) = f_r(\boldsymbol{\omega}_o, \boldsymbol{\omega}_i)]).
+* **대칭 특징 ``[wi + wo, wi * wo]`` 손계산 예제:**
+  * 예: ``wi = (0.5, 0.0, 0.866)``, ``wo = (-0.5, 0.0, 0.866)``일 때,
+    * 합: ``wi + wo = (0.0, 0.0, 1.732)``
+    * 원소곱: ``wi * wo = (-0.25, 0.0, 0.750)``
+  * 이제 ``wi``와 ``wo``를 맞바꾸어 ``wo + wi``와 ``wo * wi``를 계산해도 덧셈과 곱셈의 교환법칙 덕분에 **6차원 입력 벡터가 비트 단위까지 완전히 동일**합니다. 따라서 뒤에 어떤 MLP를 붙여도 상반성이 수학적으로 100% 보장됩니다.
+* **Rusinkiewicz ``(h, d)`` 좌표계(확장 실험 예고):** 하프 벡터 latexmath:[\mathbf{h} = \text{normalize}(\boldsymbol{\omega}_i + \boldsymbol{\omega}_o)]와 차이 벡터 latexmath:[\mathbf{d}]로 표현하는 고전 재질 좌표계로, 거울 같은 날카로운 하이라이트가 latexmath:[\mathbf{h} \approx \mathbf{n}] 근처에 정렬되어 MLP가 광택 재질을 훨씬 쉽게 학습합니다.
+****
 
 [source,python]
 ----
@@ -68,24 +124,173 @@ class ReciprocalNeuralBRDF(nn.Module):
         """wi, wo: [..., 3] 국소 접선 공간 단위 방향 -> RGB BRDF [..., 3] >= 0."""
         sym_feat = torch.cat([wi + wo, wi * wo], dim=-1)
         return F.softplus(self.mlp(sym_feat))
+
+if __name__ == "__main__":
+    torch.manual_seed(42)
+    brdf = ReciprocalNeuralBRDF(hidden=32)
+
+    # 반구(z > 0) 위 무작위 방향 쌍 생성 및 간단한 Phong-유사 타깃 학습
+    def sample_hemisphere(n: int) -> torch.Tensor:
+        v = torch.randn(n, 3)
+        v[:, 2] = v[:, 2].abs() + 0.05
+        return F.normalize(v, dim=-1)
+
+    wi = sample_hemisphere(512)
+    wo = sample_hemisphere(512)
+    h = F.normalize(wi + wo, dim=-1)
+    # 상반성을 만족하는 합성 타깃 BRDF (확산 0.25/pi + 광택 0.5 * (n·h)^16)
+    target = (0.08 + 0.5 * (h[:, 2:3].clamp(min=0.0) ** 16)) * torch.tensor([[0.9, 0.6, 0.4]])
+
+    opt = torch.optim.Adam(brdf.parameters(), lr=1e-2)
+    for _ in range(150):
+        opt.zero_grad()
+        loss = F.mse_loss(brdf(wi, wo), target)
+        loss.backward()
+        opt.step()
+
+    with torch.no_grad():
+        f_io = brdf(wi, wo)
+        f_oi = brdf(wo, wi)
+        rec_err = (f_io - f_oi).abs().max().item()
+        min_val = f_io.min().item()
+    print(f"[Neural BRDF] Fit MSE={loss.item():.2e} | max|f(wi,wo)-f(wo,wi)|={rec_err:.1e} | min(f)={min_val:.4f}")
 ----
+
+* **예상 출력 및 정상 수렴 기준:** ``Fit MSE < 1e-3``, 헬름홀츠 상반성 오차 ``max|f(wi,wo)-f(wo,wi)| < 1e-6``(사실상 ``0.0``), 최솟값 ``min(f) >= 0.0``을 만족합니다.
+
+=== 과제 2-3: 3DGS EWA 공분산 투영·알파 블렌딩과 미니 NeRF 볼륨 적분 (<<ch-08-nerf-3dgs, 8장>>)
+
+.입문자 직관 먼저 잡기: 3D 타원체의 2D 투영과 반투명 유리판 겹치기
+****
+1. **왜 공분산을 latexmath:[\boldsymbol{\Sigma} = R S S^\top R^\top]로 분해할까요?** 3D 가우시안의 모양 행렬 latexmath:[\boldsymbol{\Sigma}]는 반드시 대칭이고 양의 정부호(고윳값이 모두 양수)여야 올바른 3D 타원체가 됩니다. 경사하강법으로 9개 원소를 직접 바꾸면 조건이 깨지기 쉬우므로, 회전 행렬 latexmath:[R]과 양수 스케일 대각행렬 latexmath:[S = \text{diag}(s_x, s_y, s_z)]를 학습해 곱하면 어떤 업데이트 후에도 항상 양의 정부호 행렬이 유지됩니다.
+2. **EWA 야코비안 투영과 ``+ 0.3 I`` 저역 통과 필터:** 카메라 공간의 3D 가우시안을 원근 투영(latexmath:[u = f_x x / z, v = f_y y / z])하는 국소 선형 근사 행렬이 야코비안 latexmath:[J]입니다. 투영된 2D 공분산은 latexmath:[\boldsymbol{\Sigma}_{2\text{D}} = (J W \boldsymbol{\Sigma} W^\top J^\top)_{2\times 2} + 0.3 I_2]이며, ``+ 0.3 I_2``를 더해 가우시안이 1픽셀보다 작아져 깜빡이는 에일리어싱을 방지합니다.
+3. **알파 블렌딩과 NeRF 볼륨 적분의 공통점:** 앞쪽에서 뒤쪽(front-to-back)으로 반투명 유리판을 겹칠 때 latexmath:[i]번째 조각까지 도달하는 잔여 투과율은 latexmath:[T_i = \prod_{j < i}(1 - \alpha_j)]이며 최종 색상은 latexmath:[C = \sum_i T_i \alpha_i \mathbf{c}_i]입니다. 3DGS는 각 스플랫의 2D 가우시안 가중치로 latexmath:[\alpha_i]를 계산하고, NeRF는 광선 구간 밀도 latexmath:[\sigma_i]와 간격 latexmath:[\delta_i]로부터 latexmath:[\alpha_i = 1 - \exp(-\sigma_i \delta_i)]를 계산합니다.
+****
+
+[source,python]
+----
+import math
+import torch
+
+def project_3dgs_covariance(
+    means_cam: torch.Tensor,
+    scales: torch.Tensor,
+    rot_mats: torch.Tensor,
+    fx: float = 64.0,
+    fy: float = 64.0,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """
+    3D 가우시안(카메라 공간)의 공분산 Sigma = R S S^T R^T를 EWA 야코비안으로 2D 투영합니다.
+    means_cam: [N, 3] (z > 0), scales: [N, 3] > 0, rot_mats: [N, 3, 3]
+    returns: cov2d [N, 2, 2], radius_px [N] (3-sigma 투영 반경)
+    """
+    N = means_cam.shape[0]
+    S = torch.diag_embed(scales)                                        # [N, 3, 3]
+    M = rot_mats @ S
+    cov3d = M @ M.transpose(-1, -2)                                     # 대칭 양의 정부호
+
+    x, y, z = means_cam[:, 0], means_cam[:, 1], means_cam[:, 2].clamp(min=0.1)
+    J = torch.zeros(N, 2, 3, device=means_cam.device, dtype=means_cam.dtype)
+    J[:, 0, 0] = fx / z
+    J[:, 0, 2] = -fx * x / (z * z)
+    J[:, 1, 1] = fy / z
+    J[:, 1, 2] = -fy * y / (z * z)
+
+    I2 = torch.eye(2, device=means_cam.device, dtype=means_cam.dtype).unsqueeze(0)
+    cov2d = J @ cov3d @ J.transpose(-1, -2) + 0.3 * I2                  # 저역 통과 필터(+0.3 I)
+
+    # 2x2 대칭 행렬의 최대 고윳값으로 3-sigma 화면 반경 계산
+    mid = 0.5 * (cov2d[:, 0, 0] + cov2d[:, 1, 1])
+    det = cov2d[:, 0, 0] * cov2d[:, 1, 1] - cov2d[:, 0, 1] * cov2d[:, 1, 0]
+    disc = torch.clamp(mid * mid - det, min=1e-6)
+    lambda_max = mid + torch.sqrt(disc)
+    radius_px = torch.ceil(3.0 * torch.sqrt(lambda_max))
+    return cov2d, radius_px
+
+def alpha_blend_front_to_back(colors: torch.Tensor, alphas: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """depth 정렬된 colors [N, 3], alphas [N]에 대해 C = sum_i T_i * alpha_i * c_i를 계산합니다."""
+    one_minus_a = (1.0 - alphas.clamp(0.0, 0.9999))
+    # T_0 = 1, T_i = prod_{j < i} (1 - alpha_j)
+    T = torch.cumprod(torch.cat([torch.ones(1, device=alphas.device, dtype=alphas.dtype), one_minus_a[:-1]]), dim=0)
+    weights = T * alphas
+    rgb = (weights.unsqueeze(-1) * colors).sum(dim=0)
+    return rgb, weights
+
+def mini_nerf_volume_render(sigmas: torch.Tensor, deltas: torch.Tensor, colors: torch.Tensor) -> torch.Tensor:
+    """1개 광선 위 구간별 밀도 sigma [M], 간격 delta [M], 색상 colors [M, 3]의 볼륨 적분."""
+    alphas = 1.0 - torch.exp(-sigmas.clamp(min=0.0) * deltas)
+    rgb, _ = alpha_blend_front_to_back(colors, alphas)
+    return rgb
+
+if __name__ == "__main__":
+    # 1) 3DGS 공분산 투영 불변량 검증 (양의 정부호성 및 유한 3-sigma 반경)
+    means = torch.tensor([[0.0, 0.0, 2.0], [0.4, -0.2, 3.0], [-0.3, 0.25, 4.0]])
+    scales = torch.tensor([[0.12, 0.08, 0.10], [0.20, 0.15, 0.10], [0.18, 0.18, 0.12]])
+    rot = torch.eye(3).unsqueeze(0).repeat(3, 1, 1)
+    cov2d, radii = project_3dgs_covariance(means, scales, rot, fx=64.0, fy=64.0)
+    dets = cov2d[:, 0, 0] * cov2d[:, 1, 1] - cov2d[:, 0, 1] * cov2d[:, 1, 0]
+    traces = cov2d[:, 0, 0] + cov2d[:, 1, 1]
+    assert (dets > 0).all() and (traces > 0).all() and torch.isfinite(radii).all()
+
+    # 2) Front-to-back 알파 블렌딩 검증 (깊이 정렬된 3개 스플랫)
+    splat_colors = torch.tensor([[1.0, 0.2, 0.2], [0.2, 1.0, 0.2], [0.2, 0.2, 1.0]])
+    splat_alphas = torch.tensor([0.5, 0.5, 0.5])
+    blended_rgb, w = alpha_blend_front_to_back(splat_colors, splat_alphas)
+
+    # 3) 미니 1D NeRF 볼륨 적분 (2-복셀 손계산 대조: sigma=[1.0, 2.0], delta=0.5)
+    nerf_rgb = mini_nerf_volume_render(
+        sigmas=torch.tensor([1.0, 2.0]),
+        deltas=torch.tensor([0.5, 0.5]),
+        colors=torch.tensor([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]),
+    )
+    print(f"[3DGS Projection] min_det={dets.min().item():.4f} > 0 | radii_px={radii.tolist()}")
+    print(f"[Alpha Blending]  weights={[round(x, 3) for x in w.tolist()]} (sum={w.sum().item():.3f}) | RGB={[round(x, 3) for x in blended_rgb.tolist()]}")
+    print(f"[Mini-NeRF Ray]   RGB={[round(x, 3) for x in nerf_rgb.tolist()]}")
+----
+
+* **예상 출력 및 정상 수렴 기준:**
+  * ``min_det > 0`` 및 ``radii_px``가 모두 유한한 양수(예: ``[12.0, 13.0, 9.0]``)로 나와야 2D 공분산 양의 정부호성과 투영 반경 불변량을 통과합니다.
+  * ``splat_alphas = [0.5, 0.5, 0.5]``일 때 투과율 가중치는 정확히 ``[0.5, 0.25, 0.125]``(합 ``0.875``)이며, NeRF 2-복셀 적분은 latexmath:[\alpha_1 = 1 - e^{-0.5} \approx 0.393], latexmath:[T_2 \alpha_2 = e^{-0.5}(1 - e^{-1}) \approx 0.383]이므로 ``RGB ≈ [0.393, 0.0, 0.383]``이 출력됩니다.
 
 === 검증 드릴 및 오류 진단
 
 ==== 실습 드릴 및 자동 검증
 
-``python examples/verify_all_drills.py --lab 2``를 실행해 다음 불변량을 검증하십시오.
+가상환경을 활성화한 뒤 ``python examples/verify_all_drills.py --lab 2``를 실행해 다음 불변량을 검증하십시오.
 
 . **역렌더링 수렴 검증:** 합성 람베르트 구 이미지에서 미지의 광원 방향과 알베도를 역추정했을 때 MSE가 ``1e-4`` 이하로 수렴하는지 확인합니다.
 . **뉴럴 BRDF 물리 불변량 검증:** 임의의 반구 방향 쌍 ``(wi, wo)``에 대해 ``max(|f(wi, wo) - f(wo, wi)|) < 1e-6``(상반성)과 ``min(f(wi, wo)) >= 0``(비음수성)을 확인합니다.
+. **3DGS 공분산 투영 및 볼륨 블렌딩 검증:** 과제 2-3 스크립트를 실행해 모든 투영된 2D 공분산의 행렬식 ``det > 0``, 대각합 ``trace > 0``, 투과율 가중치 합 ``sum(w) <= 1.0``을 확인합니다.
 
 [WARNING]
 .주요 오류 진단
 ====
-* **알베도와 광원 세기가 서로 얽혀(scale ambiguity) 수렴 값이 달라짐:** 단일 이미지에서는 알베도를 2배 키우고 광원 세기를 절반으로 줄여도 픽셀 밝기가 같습니다. 광원 세기를 단위 크기로 고정하거나 다중 조명 관측을 사용해야 분리가 가능합니다.
-* **뉴럴 BRDF 반구 적분이 1을 초과해 경로 추적에서 화면이 하얗게 폭발함:** 출력에 에너지 보존 정규화(반구 몬테카를로 적분 ``∫ f_r (n·wi) dwi <= 1`` 페널티)를 반드시 포함하십시오.
+* **알베도와 광원 세기가 서로 얽혀(scale ambiguity) 수렴 값이 달라짐:** 단일 이미지에서는 latexmath:[L = \rho \cdot I_{\text{light}} \cdot \max(\mathbf{n}\cdot\hat{\mathbf{l}}, 0)]에서 알베도를 2배 키우고 광원 세기를 절반으로 줄여도 픽셀 밝기가 같습니다. 본 실습처럼 ``F.normalize``로 광원 세기를 단위 크기로 고정하거나 다중 조명 관측을 사용해야 분리가 가능합니다.
+* **뉴럴 BRDF 반구 적분이 1을 초과해 경로 추적에서 화면이 하얗게 폭발함:** 출력에 에너지 보존 정규화(반구 몬테카를로 적분 latexmath:[\int_{\Omega} f_r(\boldsymbol{\omega}_i, \boldsymbol{\omega}_o)(\mathbf{n}\cdot\boldsymbol{\omega}_i)\,d\boldsymbol{\omega}_i \le 1] 페널티, 여기서 latexmath:[d\boldsymbol{\omega}_i]는 반구 위 입체각 미소 요소)를 반드시 포함하십시오.
+* **3DGS 투영 시 타원 반경이 ``NaN``이 되거나 픽셀이 깜빡임:** 카메라 뒤쪽(``z <= 0``) 가우시안을 컬링하지 않았거나, 2D 공분산에 ``+ 0.3 I`` 저역 통과 필터를 빠뜨려 행렬식이 음수/0에 가까워졌을 때 발생합니다.
 ====
 
-==== 확장 실험
+==== 확장 실험 (스켈레톤 코드 포함)
 
 * **하프 벡터 매개변수화 비교:** 대칭 특징 ``[wi + wo, wi * wo]`` 대신 Rusinkiewicz 좌표계(하프 벡터 ``h``와 차이 벡터 ``d``)로 입력을 바꿔 거친 재질과 광택 재질의 근사 오차를 비교하십시오.
+
+[source,python]
+----
+import torch
+import torch.nn.functional as F
+
+def encode_rusinkiewicz_hd(wi: torch.Tensor, wo: torch.Tensor) -> torch.Tensor:
+    """입사/출사 방향 [..., 3]을 대칭 Rusinkiewicz 특징(하프 벡터 h, 내적 cos_theta_d)으로 변환합니다."""
+    h = F.normalize(wi + wo, dim=-1, eps=1e-6)
+    cos_theta_d = (wi * h).sum(dim=-1, keepdim=True).clamp(0.0, 1.0)     # wi·h == wo·h (대칭!)
+    cos_theta_h = h[..., 2:3].clamp(0.0, 1.0)                           # n·h (n = [0,0,1])
+    return torch.cat([h, cos_theta_h, cos_theta_d], dim=-1)             # [..., 5]
+
+if __name__ == "__main__":
+    wi = F.normalize(torch.tensor([[0.5, 0.0, 0.866], [0.2, 0.4, 0.894]]), dim=-1)
+    wo = F.normalize(torch.tensor([[-0.5, 0.0, 0.866], [-0.3, 0.1, 0.949]]), dim=-1)
+    err = (encode_rusinkiewicz_hd(wi, wo) - encode_rusinkiewicz_hd(wo, wi)).abs().max().item()
+    print(f"[Rusinkiewicz Feature] symmetry error={err:.1e}")
+----
+
+* **예상 출력:** ``symmetry error=0.0e+00``으로 대칭성을 확인한 뒤, 과제 2-2의 ``ReciprocalNeuralBRDF`` 입력층을 5차원으로 바꾸어 광택 지수(예: ``(n·h)^64``)가 높은 재질에서 MSE를 비교해 보십시오.

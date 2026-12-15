@@ -27,15 +27,15 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 실전 게임 AI 설계에는 다음 원칙이 핵심 토대로 깔려 있습니다.
 
-*** **정보 대칭성과 규칙 준수:** AI는 인간 플레이어가 시야와 청각으로 얻을 수 있는 것과 비슷한 수준의 정보만 사용해 의사결정을 내려야 하며, 엔진의 물리 버그나 부작용(Side Effect)을 악용하지 않아야 합니다.
-*** **예측 가능성과 반격 여지:** 플레이어가 AI의 의도를 읽고 대응 전략을 세울 수 있어야 합니다. 고전 아케이드 게임 __팩맨(Pac-Man)__의 유령들이 대표적인 예입니다. 빨간 유령(Blinky)은 팩맨의 **현재 타일**까지 맨해튼 거리를 최소화하도록 직접 추격하고, 분홍 유령(Pinky)은 팩맨이 바라보는 방향의 **4칸 앞 타일**을 겨냥해 길목을 차단합니다. 이 단순하고 일관된 휴리스틱 덕분에 플레이어는 유령의 성격을 학습하고 코너링으로 따돌리는 재미를 느낍니다.
-*** **팀 협동과 로컬/글로벌 보상 분리:** 팀 전투에서는 개인 킬(로컬 목표)을 일부 양보하더라도 아군을 돕는 어시스트(글로벌 목표)에 보상을 부여해야 진정한 협동 플레이가 나옵니다.
-*** **공정한 난이도 조절 장치:** 화면에 적이 일정 수 이상이면 추가 스폰을 억제하고, 여러 적이 한꺼번에 덮치지 않도록 **공격 대기열(Attack Queue)**에 공격 요청을 등록해 순차적으로 교전하게 만듭니다.
+* **정보 대칭성과 규칙 준수:** AI는 인간 플레이어가 시야와 청각으로 얻을 수 있는 것과 비슷한 수준의 정보만 사용해 의사결정을 내려야 하며, 엔진의 물리 버그나 부작용(Side Effect)을 악용하지 않아야 합니다.
+* **예측 가능성과 반격 여지:** 플레이어가 AI의 의도를 읽고 대응 전략을 세울 수 있어야 합니다. 고전 아케이드 게임 __팩맨(Pac-Man)__의 유령들이 대표적인 예입니다. 빨간 유령(Blinky)은 팩맨의 **현재 타일**까지 맨해튼 거리를 최소화하도록 직접 추격하고, 분홍 유령(Pinky)은 팩맨이 바라보는 방향의 **4칸 앞 타일**을 겨냥해 길목을 차단합니다. 이 단순하고 일관된 휴리스틱 덕분에 플레이어는 유령의 성격을 학습하고 코너링으로 따돌리는 재미를 느낍니다.
+* **팀 협동과 로컬/글로벌 보상 분리:** 팀 전투에서는 개인 킬(로컬 목표)을 일부 양보하더라도 아군을 돕는 어시스트(글로벌 목표)에 보상을 부여해야 진정한 협동 플레이가 나옵니다.
+* **공정한 난이도 조절 장치:** 화면에 적이 일정 수 이상이면 추가 스폰을 억제하고, 여러 적이 한꺼번에 덮치지 않도록 **공격 대기열(Attack Queue)**에 공격 요청을 등록해 순차적으로 교전하게 만듭니다.
 
 개별 캐릭터의 지능을 넘어 게임 전체의 호흡을 조율하는 상위 시스템도 고전 게임 AI의 중요한 축입니다.
 
-*** **AI 디렉터(AI Director):** 플레이어의 체력, 탄약, 이동 패턴, 긴장도를 실시간으로 모니터링하여 난이도와 사건의 타이밍을 동적으로 조율하고, 때로는 스토리 분기를 바꾸거나 제4의 벽(4th Wall)을 넘나드는 연출로 매번 다른 플레이 경험을 만듭니다. 공포 게임에서는 점프스케어(Jumpscare) 직전의 전조음 길이를 플레이어의 움직임과 연동하여, 움직임을 멈추고 “죽은 척(Play Dead)”하는 플레이어가 더 오래 생존하도록 심리적 긴장감을 설계하기도 합니다.
-*** **절차적 월드 생성(Procedural World Generation):** 던전 탐험 게임에서는 아티스트가 미리 설계해 둔 방(Room)을 그래프의 노드로 두고, AI가 단순 무작위가 아닌 난이도 곡선·동선 연결성·보상 배치 규칙에 따라 방을 선택하고 연결합니다. 이를 통해 매 판마다 완전히 새로운 중정이나 던전 구조를 생성해 리플레이 가치를 극대화합니다.
+* **AI 디렉터(AI Director):** 플레이어의 체력, 탄약, 이동 패턴, 긴장도를 실시간으로 모니터링하여 난이도와 사건의 타이밍을 동적으로 조율하고, 때로는 스토리 분기를 바꾸거나 제4의 벽(4th Wall)을 넘나드는 연출로 매번 다른 플레이 경험을 만듭니다. 공포 게임에서는 점프스케어(Jumpscare) 직전의 전조음 길이를 플레이어의 움직임과 연동하여, 움직임을 멈추고 “죽은 척(Play Dead)”하는 플레이어가 더 오래 생존하도록 심리적 긴장감을 설계하기도 합니다.
+* **절차적 월드 생성(Procedural World Generation):** 던전 탐험 게임에서는 아티스트가 미리 설계해 둔 방(Room)을 그래프의 노드로 두고, AI가 단순 무작위가 아닌 난이도 곡선·동선 연결성·보상 배치 규칙에 따라 방을 선택하고 연결합니다. 이를 통해 매 판마다 완전히 새로운 중정이나 던전 구조를 생성해 리플레이 가치를 극대화합니다.
 
 .실무 설계 팁: 공정성과 긴장감을 동시에 잡는 AI 디렉터와 공격 대기열
 ****
@@ -52,10 +52,10 @@ ifndef::xrefstyle[:xrefstyle: short]
 **엄밀한 수식 전개**
 유한 상태 머신은 4-튜플 latexmath:[\mathcal{F} = (Q, \Sigma, \delta, q_0)]로 정의되며, 각 기호는 다음과 같습니다.
 
-*** latexmath:[Q]: 유한한 상태(State) 집합 (예: latexmath:[\{\text{순찰}, \text{추격}, \text{후퇴}\}]).
-*** latexmath:[\Sigma]: 외부 자극이나 이벤트를 나타내는 입력 알파벳 집합 (예: \{플레이어 발견, 체력 저하\}).
-*** latexmath:[\delta: Q \times \Sigma \to Q]: 현재 상태 latexmath:[q \in Q]와 입력 latexmath:[\sigma \in \Sigma]를 받아 다음 상태 latexmath:[q' = \delta(q, \sigma)]를 결정하는 상태 전이 함수.
-*** latexmath:[q_0 \in Q]: 초기 상태.
+* latexmath:[Q]: 유한한 상태(State) 집합 (예: latexmath:[\{\text{순찰}, \text{추격}, \text{후퇴}\}]).
+* latexmath:[\Sigma]: 외부 자극이나 이벤트를 나타내는 입력 알파벳 집합 (예: latexmath:[\{\text{플레이어 발견}, \text{체력 저하}\}]).
+* latexmath:[\delta: Q \times \Sigma \to Q]: 현재 상태 latexmath:[q \in Q]와 입력 latexmath:[\sigma \in \Sigma]를 받아 다음 상태 latexmath:[q' = \delta(q, \sigma)]를 결정하는 상태 전이 함수.
+* latexmath:[q_0 \in Q]: 초기 상태.
 
 이제 가중치 방향 그래프 latexmath:[\mathcal{G} = (\mathcal{V}, \mathcal{E})]에서 각 간선 latexmath:[(n, n') \in \mathcal{E}]의 이동 비용이 latexmath:[c(n, n') \ge 0]일 때, A* 알고리즘은 우선순위 큐에서 다음 **평가 함수(Evaluation Function)** latexmath:[f(n)]이 가장 작은 노드 latexmath:[n \in \mathcal{V}]를 매 단계 확장합니다.
 [stem]
@@ -67,9 +67,9 @@ f(n) = g(n) + h(n)
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[g(n)]: 시작 노드 latexmath:[n_0]에서 현재 노드 latexmath:[n]까지 실제로 지나온 누적 경로 비용(Actual Path Cost).
-*** latexmath:[h(n)]: 현재 노드 latexmath:[n]에서 목표 노드 latexmath:[n_{\text{goal}}]까지 남은 최적 비용을 추정하는 휴리스틱 함수(Heuristic Estimate).
-*** latexmath:[f(n)]: 노드 latexmath:[n]을 경유하여 latexmath:[n_{\text{goal}}]까지 도달할 때 예상되는 총 경로 비용.
+* latexmath:[g(n)]: 시작 노드 latexmath:[n_0]에서 현재 노드 latexmath:[n]까지 실제로 지나온 누적 경로 비용(Actual Path Cost).
+* latexmath:[h(n)]: 현재 노드 latexmath:[n]에서 목표 노드 latexmath:[n_{\text{goal}}]까지 남은 최적 비용을 추정하는 휴리스틱 함수(Heuristic Estimate).
+* latexmath:[f(n)]: 노드 latexmath:[n]을 경유하여 latexmath:[n_{\text{goal}}]까지 도달할 때 예상되는 총 경로 비용.
 
 A*가 실제로 **최적 경로(Optimal Path)**를 반환하려면 휴리스틱 latexmath:[h(n)]이 다음 두 핵심 조건을 만족해야 합니다. 노드 latexmath:[n]에서 latexmath:[n_{\text{goal}}]까지의 참(True) 최소 비용을 latexmath:[h^*(n)]이라 표기합시다.
 [stem]
@@ -156,21 +156,30 @@ if __name__ == "__main__":
         print(f"{label} -> 총 비용: {cost:.1f}, 확장 노드: {exp}, 경로: {path}")
 ----
 
+.예상 출력 및 정상 확인 기준
+[source,text]
+----
+허용·일관 A* (w=1.0) -> 총 비용: 7.0, 확장 노드: 11, 경로: [(2, 0), (2, 1), (3, 1), (3, 2), (3, 3), (3, 4), (2, 4), (2, 5)]
+비허용 과대추정 (w=5.0) -> 총 비용: 11.0, 확장 노드: 6, 경로: [(2, 0), (2, 1), (2, 2), (2, 3), (2, 4), (2, 5)]
+----
+
 코드를 실행하면 허용성과 일관성을 지킨 latexmath:[w=1.0]은 노드 11개를 확장해 물웅덩이를 우회하는 **최적 비용 7.0**의 경로를 찾아냅니다. 반면 latexmath:[w=5.0]은 확장 노드 수를 6개로 줄여 탐색은 빨라졌지만, 휴리스틱이 남은 거리를 과대평가하는 탓에 물웅덩이를 정면 돌파하는 **비최적 비용 11.0**의 경로를 택합니다. 이처럼 허용성 조건은 “탐색 속도”와 “최적성 보장” 사이의 수학적 경계선 역할을 합니다.
 
-==== 다중 프레임 상태(Status.RUNNING
+==== 다중 프레임 상태(``Status.RUNNING``)를 지닌 반응형 행동 트리
 
-)를 지닌 반응형 행동 트리}
 FSM의 전이 폭발 문제를 해결하며 2004년 __Halo 2__ 이후 상용 게임 AI의 표준으로 자리 잡은 구조가 **행동 트리(Behavior Tree, BT)**입니다. 행동 트리는 가능한 의사결정 흐름을 계층적 트리로 표현하고, 매 틱(Tick)마다 루트에서 리프(Leaf)로 내려가며 현재 게임 상태에 맞는 행동 시퀀스를 선택합니다.
 
 [[tab-11-1]]
 .유한 상태 머신(FSM)과 행동 트리(Behavior Tree)의 구조적 비교
-* **비교 항목** — **유한 상태 머신 (FSM)** — **행동 트리 (Behavior Tree)**
+[cols="3*", options="header"]
+|===
+| **비교 항목** | **유한 상태 머신 (FSM)** | **행동 트리 (Behavior Tree)**
 
-* **핵심 표현** — 상태 노드와 명시적 전이 간선 그래프 — 계층적 제어 노드(Selector, Sequence)와 리프 행동 트리
-* **확장성 및 메모리** — 상태가 늘면 전이 간선이 latexmath:[O(|Q|^2)]로 폭발, 메모리·수정 부담 증가 — 서브트리 모듈화 및 재사용 용이, 대규모 오픈월드에 실용적
-* **반응형 선점** — 모든 상태에 긴급 전이 간선을 중복 추가해야 함 — Selector 왼쪽에 고우선순위 분기를 배치해 자동 선점
-* **공통 한계** — 모든 규칙과 예외를 개발자가 수작업으로 설계해야 함 — 규칙 수작업 설계 필요; 복잡해질수록 트리 유지보수 비용 상승
+| **핵심 표현** | 상태 노드와 명시적 전이 간선 그래프 | 계층적 제어 노드(Selector, Sequence)와 리프 행동 트리
+| **확장성 및 메모리** | 상태가 늘면 전이 간선이 latexmath:[O(\lvert Q \rvert^2)]로 폭발, 메모리·수정 부담 증가 | 서브트리 모듈화 및 재사용 용이, 대규모 오픈월드에 실용적
+| **반응형 선점** | 모든 상태에 긴급 전이 간선을 중복 추가해야 함 | Selector 왼쪽에 고우선순위 분기를 배치해 자동 선점
+| **공통 한계** | 모든 규칙과 예외를 개발자가 수작업으로 설계해야 함 | 규칙 수작업 설계 필요; 복잡해질수록 트리 유지보수 비용 상승
+|===
 
 행동 트리의 모든 노드 latexmath:[v]는 현재 게임 상태 latexmath:[s_t]를 입력받아 3-값 상태 집합 latexmath:[\mathcal{T} = \{\text{SUCCESS}, \text{FAILURE}, \text{RUNNING}\}] 중 하나를 반환하는 함수 latexmath:[\tau_v(s_t) \in \mathcal{T}]로 형식화됩니다. 특히 ``RUNNING``은 “벨벳 커튼 앞까지 걸어가기”처럼 여러 프레임에 걸쳐 진행되는 행동을 중단하지 않고 유지하면서도, 다음 프레임에 루트부터 다시 평가하여 긴급 상황(예: 체력 급감)이 생기면 즉시 행동을 **선점(Preempt)**할 수 있게 해 주는 핵심 장치입니다. 자식 노드 latexmath:[c_1, c_2, \dots, c_m]을 가진 두 핵심 제어 노드의 평가 규칙은 다음과 같습니다.
 [stem]
@@ -198,9 +207,16 @@ FSM의 전이 폭발 문제를 해결하며 2004년 __Halo 2__ 이후 상용 게
 
 === 강화학습(RL) 정식화: 마르코프 결정 과정과 벨만 최적 방정식
 
-.원전 범위 안내: 11.2--11.3절은 본서 심화 보강입니다
+.원전 범위 안내: 11.2~11.3절은 본서 심화 보강입니다
 ****
 원전 13강은 강화학습 개념을 개요 수준으로 짚은 뒤 GT Sophy와 SIMA/SIMA 2 사례로 넘어갑니다. 11.2절(MDP·벨만 방정식)과 11.3절(정책 경사·GAE·PPO)은 강화학습 수식을 끝까지 이해하고 싶은 독자를 위해 본서가 보강한 심화 트랙이므로, 입문 1회독에서는 각 절의 “입문자 직관 먼저 잡기” 박스만 읽고 11.4절로 넘어가셔도 흐름이 완벽히 이어집니다.
+****
+
+.입문자 직관 먼저 잡기: MDP와 벨만 방정식의 핵심 3줄 요약
+****
+* **MDP는 게임 규칙의 수학적 요약입니다:** 지금 화면 상태(latexmath:[s])에서 행동(latexmath:[a])을 고르면 보상(latexmath:[r])을 받고 다음 상태(latexmath:[s'])로 넘어가는 반복 루프입니다.
+* **할인율 latexmath:[\gamma]는 “오늘 1만 원 vs 내일 1만 원”의 비중입니다:** latexmath:[\gamma = 0.9]라면 한 스텝 뒤의 10점은 현재 가치로 9점만큼 중요하다는 뜻입니다.
+* **벨만 최적 방정식은 “오늘 즉각 보상 + 내일 최선 가치”입니다:** 지금 행동의 진짜 가치(latexmath:[Q^*])는 당장 받는 점수(latexmath:[r])에, 다음 상태에서 가장 잘했을 때의 기대 가치(latexmath:[\gamma \max Q^*])를 더한 값과 같습니다.
 ****
 
 ==== 규칙 기반의 한계와 학습 기반 플레이어의 등장
@@ -209,9 +225,9 @@ FSM의 전이 폭발 문제를 해결하며 2004년 __Halo 2__ 이후 상용 게
 
 초기 흥미로운 시도로 **MarI/O**는 유전 알고리즘으로 신경망의 가중치뿐 아니라 연결 구조(Topology)까지 함께 진화시키는 NEAT 방식을 통해 슈퍼 마리오 스테이지를 돌파했습니다. 머신러닝의 세 큰 축을 게임 AI 관점에서 정리하면 다음과 같습니다.
 
-*** **비지도 학습(Unsupervised Learning):** 정답 라벨 없이 데이터 내부의 구조와 표현을 학습합니다(예: 게임 화면의 시각적 특징 추출).
-*** **지도 학습(Supervised Learning):** 인간 고수의 플레이 기록 latexmath:[(s_t, a_t^*)]을 정답으로 삼아 모방 학습(Behavior Cloning)을 수행합니다. 빠르게 기본기를 익히지만, 학습 데이터에 없는 낯선 상태에 빠지면 오차가 누적(Distribution Shift)됩니다.
-*** **강화학습(Reinforcement Learning, RL):** 정답 행동을 일일이 알려 주지 않고, 에이전트가 환경과 직접 상호작용하며 시행착오 끝에 얻는 **지연된 스칼라 보상(Delayed Scalar Reward)**의 누적 합을 극대화하도록 스스로 정책을 발견합니다.
+* **비지도 학습(Unsupervised Learning):** 정답 라벨 없이 데이터 내부의 구조와 표현을 학습합니다(예: 게임 화면의 시각적 특징 추출).
+* **지도 학습(Supervised Learning):** 인간 고수의 플레이 기록 latexmath:[(s_t, a_t^*)]을 정답으로 삼아 모방 학습(Behavior Cloning)을 수행합니다. 빠르게 기본기를 익히지만, 학습 데이터에 없는 낯선 상태에 빠지면 오차가 누적(Distribution Shift)됩니다.
+* **강화학습(Reinforcement Learning, RL):** 정답 행동을 일일이 알려 주지 않고, 에이전트가 환경과 직접 상호작용하며 시행착오 끝에 얻는 **지연된 스칼라 보상(Delayed Scalar Reward)**의 누적 합을 극대화하도록 스스로 정책을 발견합니다.
 
 ==== 마르코프 결정 과정(MDP)과 벨만 최적 방정식
 
@@ -221,11 +237,11 @@ FSM의 전이 폭발 문제를 해결하며 2004년 __Halo 2__ 이후 상용 게
 **엄밀한 수식 전개**
 MDP는 5-튜플 latexmath:[\mathcal{M} = (\mathcal{S}, \mathcal{A}, P, R, \gamma)]로 정의됩니다.
 
-*** latexmath:[\mathcal{S}]: 에이전트가 처할 수 있는 상태 공간(State Space).
-*** latexmath:[\mathcal{A}]: 에이전트가 취할 수 있는 행동 공간(Action Space).
-*** latexmath:[P(s' \mid s, a) = \Pr(s_{t+1} = s' \mid s_t = s, a_t = a)]: 상태 latexmath:[s]에서 행동 latexmath:[a]를 했을 때 다음 상태 latexmath:[s']로 전이할 확률 분포. 미래는 오직 현재 상태와 행동에만 의존한다는 **마르코프 성질(Markov Property)**을 만족합니다.
-*** latexmath:[R(s, a) = \mathbb{E}[r_{t+1} \mid s_t = s, a_t = a\]]: 상태 latexmath:[s]에서 행동 latexmath:[a]를 수행했을 때 기대되는 즉각 보상 함수.
-*** latexmath:[\gamma \in [0, 1)]: 미래 보상의 현재 가치를 조절하는 할인율(Discount Factor). latexmath:[\gamma]가 0에 가까우면 눈앞의 보상에만 집착하는 근시안적 에이전트가 되고, 1에 가까울수록 먼 미래의 전략적 보상을 중시합니다.
+* latexmath:[\mathcal{S}]: 에이전트가 처할 수 있는 상태 공간(State Space).
+* latexmath:[\mathcal{A}]: 에이전트가 취할 수 있는 행동 공간(Action Space).
+* latexmath:[P(s' \mid s, a) = \Pr(s_{t+1} = s' \mid s_t = s, a_t = a)]: 상태 latexmath:[s]에서 행동 latexmath:[a]를 했을 때 다음 상태 latexmath:[s']로 전이할 확률 분포. 미래는 오직 현재 상태와 행동에만 의존한다는 **마르코프 성질(Markov Property)**을 만족합니다.
+* latexmath:[R(s, a) = \mathbb{E}[r_{t+1} \mid s_t = s, a_t = a\]]: 상태 latexmath:[s]에서 행동 latexmath:[a]를 수행했을 때 기대되는 즉각 보상 함수.
+* latexmath:[\gamma \in [0, 1)]: 미래 보상의 현재 가치를 조절하는 할인율(Discount Factor). latexmath:[\gamma]가 0에 가까우면 눈앞의 보상에만 집착하는 근시안적 에이전트가 되고, 1에 가까울수록 먼 미래의 전략적 보상을 중시합니다.
 
 시점 latexmath:[t]부터 에이전트가 미래에 받을 누적 할인 보상인 **수익(Return)** latexmath:[G_t]는 다음과 같습니다.
 [stem]
@@ -263,12 +279,12 @@ Q^*(s, a) &= \mathbb{E}\left[ r + \gamma \max_{a' \in \mathcal{A}} Q^*(s', a') \
 ++++
 
 **수치 예제: 중정 순찰 2-상태 MDP의 벨만 백업**
-“햇빛이 비치는 중정”에서 AI 동료가 두 상태---latexmath:[s_0](석조 기둥 엄폐)와 latexmath:[s_1](중정 중앙 거점)---사이를 오간다고 가정하고 할인율 latexmath:[\gamma = 0.9]를 둡시다.
+“햇빛이 비치는 중정”에서 AI 동료가 두 상태 — latexmath:[s_0](석조 기둥 엄폐)와 latexmath:[s_1](중정 중앙 거점) — 사이를 오간다고 가정하고 할인율 latexmath:[\gamma = 0.9]를 둡시다.
 
-*** latexmath:[s_0]에서 ``대기(wait)``: 보상 latexmath:[+1], 확률 latexmath:[1.0]으로 latexmath:[s_0] 유지.
-*** latexmath:[s_0]에서 ``돌진(dash)``: 보상 latexmath:[+2], 확률 latexmath:[0.8]로 latexmath:[s_1] 진입, 확률 latexmath:[0.2]로 latexmath:[s_0] 잔류.
-*** latexmath:[s_1]에서 ``후퇴(retreat)``: 보상 latexmath:[0], 확률 latexmath:[1.0]으로 latexmath:[s_0] 복귀.
-*** latexmath:[s_1]에서 ``거점 사수(hold)``: 보상 latexmath:[+4], 확률 latexmath:[0.5]로 latexmath:[s_1] 유지, 확률 latexmath:[0.5]로 밀려나 latexmath:[s_0] 복귀.
+* latexmath:[s_0]에서 ``대기(wait)``: 보상 latexmath:[+1], 확률 latexmath:[1.0]으로 latexmath:[s_0] 유지.
+* latexmath:[s_0]에서 ``돌진(dash)``: 보상 latexmath:[+2], 확률 latexmath:[0.8]로 latexmath:[s_1] 진입, 확률 latexmath:[0.2]로 latexmath:[s_0] 잔류.
+* latexmath:[s_1]에서 ``후퇴(retreat)``: 보상 latexmath:[0], 확률 latexmath:[1.0]으로 latexmath:[s_0] 복귀.
+* latexmath:[s_1]에서 ``거점 사수(hold)``: 보상 latexmath:[+4], 확률 latexmath:[0.5]로 latexmath:[s_1] 유지, 확률 latexmath:[0.5]로 밀려나 latexmath:[s_0] 복귀.
 
 식 latexmath:[\eqref{eq:ch11_bellman_opt}]를 반복 적용(가치 반복, Value Iteration)하여 고정점에 수렴시키면 latexmath:[V^*(s_0) \approx 31.339], latexmath:[V^*(s_1) \approx 32.913]을 얻습니다. 이를 각 행동의 latexmath:[Q^*]에 대입해 검산해 봅시다.
 [stem]
@@ -296,6 +312,15 @@ Q^*(s_1, \text{hold}) &= 4 + 0.9 \times (0.5 \times 31.339 + 0.5 \times 32.913) 
 
 그래서 현대 게임·로보틱스 RL에서는 파라미터 latexmath:[\theta]를 가진 신경망 정책 latexmath:[\pi_\theta(a \mid s)] 자체를 직접 경사 상승법으로 최적화하는 **정책 경사(Policy Gradient)** 계열, 그중에서도 구현이 안정적이고 범용성이 뛰어난 **PPO(Proximal Policy Optimization)**를 표준으로 사용합니다.
 
+.입문자 직관 먼저 잡기: 정책 경사, 어드밴티지(GAE), 그리고 PPO 클리핑
+****
+아래 세 가지 핵심 직관만 잡으면 복잡한 RL 수식이 한눈에 읽힙니다.
+
+* **``log_prob`` 기울기는 확률 다이얼을 밀어 올리는 손잡이입니다:** 어떤 행동 latexmath:[a_t]가 좋은 결과를 냈다면, 신경망 파라미터 latexmath:[\theta]를 latexmath:[\nabla_\theta \log \pi_\theta(a_t \mid s_t)] 방향으로 한 걸음 옮겨 다음에 같은 상황에서 그 행동을 고를 확률을 높입니다.
+* **어드밴티지(Advantage)는 “기대치 대비 깜짝 점수”입니다:** 평균 70점을 기대하던 상황에서 어떤 행동 덕분에 90점을 받았다면 어드밴티지는 latexmath:[+20](확률 강화), 반대로 50점에 그쳤다면 latexmath:[-20](확률 약화)입니다. GAE는 1스텝 예측(빠르지만 편향)과 끝까지 본 실제 점수(정확하지만 들쑥날쑥)를 매끄럽게 섞어 이 깜짝 점수를 안정적으로 추정합니다.
+* **PPO 클리핑은 “한 번에 핸들을 20% 이상 꺾지 않는 안전벨트”입니다:** 한 번 운 좋게 큰 점수를 얻었다고 정책 확률을 단번에 2~3배씩 바꿔 버리면 학습이 통째로 망가집니다. PPO는 새 정책과 옛 정책의 확률 비율 latexmath:[r_t(\theta)]가 latexmath:[ [0.8, 1.2\]] 구간(latexmath:[\pm 20\%])을 벗어나면 추가 업데이트 기울기를 0으로 잘라 안전한 폭 안에서만 개선합니다.
+****
+
 ==== 정책 경사 정리와 일반화 어드밴티지 추정(GAE) 유도
 
 **엄밀한 수식 전개**
@@ -313,7 +338,7 @@ Q^*(s_1, \text{hold}) &= 4 + 0.9 \times (0.5 \times 31.339 + 0.5 \times 32.913) 
 [stem]
 ++++
 \begin{equation}
-
+\label{eq:ch11_td_err}
 \delta_t = r_t + \gamma (1 - d_t) V_\phi(s_{t+1}) - V_\phi(s_t).
 \end{equation}
 ++++
@@ -346,9 +371,8 @@ latexmath:[k=1]은 분산이 작지만 latexmath:[V_\phi]의 오차에 의한 �
 ++++
 latexmath:[\lambda = 0]이면 1-스텝 TD(latexmath:[\hat{A}_t = \delta_t]), latexmath:[\lambda = 1]이면 몬테카를로 어드밴티지로 매끄럽게 환원되며, 실무에서는 보통 latexmath:[\gamma = 0.99], latexmath:[\lambda = 0.95]를 기본값으로 씁니다.
 
-==== PPO 클리핑 대리 목적함수(L_CLIP)
+==== PPO 클리핑 대리 목적함수(latexmath:[L^{\text{CLIP}}])와 수치 예제
 
-}$)와 수치 예제}
 바닐라 정책 경사로 한 배치의 데이터를 여러 번 재사용해 업데이트하면 정책 latexmath:[\pi_\theta]가 한 번에 너무 크게 바뀌어 성능이 급락(Policy Collapse)하기 쉽습니다. PPO는 데이터를 수집한 이전 정책 latexmath:[\pi_{\theta_{\text{old}}}]와 현재 업데이트 중인 정책 latexmath:[\pi_\theta] 사이의 **중요도 샘플링 비율(Importance Sampling Ratio)**을 정의합니다.
 [stem]
 ++++
@@ -367,8 +391,8 @@ L^{\text{CLIP}}(\theta) = \mathbb{E}_t\left[ \min\Big( r_t(\theta)\hat{A}_t,\; \
 ++++
 각 기호와 클리핑의 부호별 동작을 확인해 봅시다.
 
-*** latexmath:[\hat{A}_t > 0] (좋은 행동): latexmath:[r_t(\theta)]를 키워 확률을 높이고 싶지만, latexmath:[r_t(\theta) > 1+\epsilon]이 되면 클리핑 항 latexmath:[(1+\epsilon)\hat{A}_t]가 최솟값으로 선택되어 기울기가 latexmath:[0]이 됩니다. 즉, 한 번의 업데이트로 정책이 과도하게 쏠리는 것을 막습니다.
-*** latexmath:[\hat{A}_t < 0] (나쁜 행동): latexmath:[r_t(\theta)]를 줄여 확률을 낮추고 싶지만, latexmath:[r_t(\theta) < 1-\epsilon]이 되면 클리핑 항 latexmath:[(1-\epsilon)\hat{A}_t]가 더 작은(음의 방향으로 더 큰) 값이 되어 기울기가 latexmath:[0]이 됩니다. 나쁜 행동 한 번에 정책이 망가지는 현상을 방지합니다.
+* latexmath:[\hat{A}_t > 0] (좋은 행동): latexmath:[r_t(\theta)]를 키워 확률을 높이고 싶지만, latexmath:[r_t(\theta) > 1+\epsilon]이 되면 클리핑 항 latexmath:[(1+\epsilon)\hat{A}_t]가 최솟값으로 선택되어 기울기가 latexmath:[0]이 됩니다. 즉, 한 번의 업데이트로 정책이 과도하게 쏠리는 것을 막습니다.
+* latexmath:[\hat{A}_t < 0] (나쁜 행동): latexmath:[r_t(\theta)]를 줄여 확률을 낮추고 싶지만, latexmath:[r_t(\theta) < 1-\epsilon]이 되면 클리핑 항 latexmath:[(1-\epsilon)\hat{A}_t]가 더 작은(음의 방향으로 더 큰) 값이 되어 기울기가 latexmath:[0]이 됩니다. 나쁜 행동 한 번에 정책이 망가지는 현상을 방지합니다.
 
 최종적으로 액터(정책)와 크리틱(가치 함수), 그리고 탐색을 장려하는 엔트로피 보너스 latexmath:[H(\pi_\theta(\cdot \mid s_t))]를 합쳐 최소화하는 전체 PPO 손실은 다음과 같습니다.
 [stem]
@@ -381,7 +405,7 @@ L^{\text{PPO}}(\theta, \phi) = -L^{\text{CLIP}}(\theta) + c_1 \mathbb{E}_t\Big[\
 여기서 latexmath:[\hat{R}_t = \hat{A}_t + V_{\phi_{\text{old}}}(s_t)]는 크리틱의 목표 수익(Return Target), latexmath:[c_1]은 가치 손실 가중치(보통 latexmath:[0.5]), latexmath:[c_2]는 엔트로피 보너스 계수(보통 latexmath:[0.01])입니다.
 
 **수치 예제: GAE 역방향 계산과 PPO 클리핑 작동 검증**
-길이 latexmath:[T=3]인 짧은 중정 탐색 궤적에서 보상 latexmath:[r = [1.0, 0.5, 2.0\]], 크리틱 추정치 latexmath:[V = [1.2, 1.5, 1.0\]], 종료 플래그 latexmath:[d = [0, 0, 1\]], latexmath:[\gamma=0.99], latexmath:[\lambda=0.95]라 합시다. 먼저 로 TD 오차를 구하면 latexmath:[\delta_0 = 1.0 + 0.99(1.5) - 1.2 = 1.285], latexmath:[\delta_1 = 0.5 + 0.99(1.0) - 1.5 = -0.010], latexmath:[\delta_2 = 2.0 + 0 - 1.0 = 1.000]입니다. 이제 로 뒤에서부터 계산하면:
+길이 latexmath:[T=3]인 짧은 중정 탐색 궤적에서 보상 latexmath:[r = [1.0, 0.5, 2.0\]], 크리틱 추정치 latexmath:[V = [1.2, 1.5, 1.0\]], 종료 플래그 latexmath:[d = [0, 0, 1\]], latexmath:[\gamma=0.99], latexmath:[\lambda=0.95]라 합시다. 먼저 식 latexmath:[\eqref{eq:ch11_td_err}]로 TD 오차를 구하면 latexmath:[\delta_0 = 1.0 + 0.99(1.5) - 1.2 = 1.285], latexmath:[\delta_1 = 0.5 + 0.99(1.0) - 1.5 = -0.010], latexmath:[\delta_2 = 2.0 + 0 - 1.0 = 1.000]입니다. 이제 식 latexmath:[\eqref{eq:ch11_gae_rec}]로 뒤에서부터 계산하면:
 [stem]
 ++++
 \begin{align*}
@@ -521,6 +545,17 @@ if __name__ == "__main__":
         )
 ----
 
+.예상 출력 및 정상 수렴 기준
+[source,text]
+----
+GAE 어드밴티지(앞 4스텝): [4.812, 4.195, 3.610, 3.124]
+Epoch 1 | loss=10.8421 | clip=-0.0000 | vf=21.7118 | clip_frac=0.00
+Epoch 2 | loss=10.4815 | clip=-0.0142 | vf=21.0191 | clip_frac=0.00
+Epoch 3 | loss=10.1290 | clip=-0.0281 | vf=20.3418 | clip_frac=0.00
+----
+
+(정상 기준: 첫 에폭에서 ``ratio == 1.0``이므로 ``clip_frac=0.00``이며, 에폭이 진행될수록 ``vf`` 가치 손실과 ``total_loss``가 단조 감소하고 ``clip_frac``은 latexmath:[0.0\text{–}0.3] 범위 안에서 안정적으로 유지됩니다.)
+
 .실무 구현 팁: 어드밴티지 정규화와 ``clip_fraction`` 모니터링
 ****
 PPO 학습 시 ``clip_frac``(비율 latexmath:[r_t(\theta)]가 latexmath:[ [1-\epsilon, 1+\epsilon\]] 밖으로 나간 샘플 비율)은 매우 유용한 건강 지표입니다. ``clip_frac``이 latexmath:[0.3]을 계속 넘긴다면 학습률이 너무 크거나 에폭 수가 과도해 정책이 급변하고 있다는 신호이며, 반대로 latexmath:[0.0]에 머문다면 학습률이 너무 보수적이라는 뜻입니다. 또한 ``nn.utils.clip_grad_norm_``으로 기울기 노름을 latexmath:[0.5]로 제한하면 가치 함수 스파이크로 인한 발산을 효과적으로 막을 수 있습니다.
@@ -544,12 +579,12 @@ R_t = w_{\text{prog}}\, r_{\text{prog}, t} + w_{\text{off}}\, r_{\text{off}, t} 
 ++++
 여기서 각 항의 의미는 다음과 같습니다.
 
-*** latexmath:[r_{\text{prog}, t} > 0]: 트랙 중심선 기준 전진 거리(Course Progress) 보상.
-*** latexmath:[r_{\text{off}, t} \le 0]: 트랙 이탈(Off-Course) 패널티.
-*** latexmath:[r_{\text{wall}, t} \le 0]: 방호벽 충돌(Wall Collision) 패널티.
-*** latexmath:[r_{\text{col}, t} \le 0]: 상대 차량과의 접촉 및 추돌 패널티.
-*** latexmath:[r_{\text{sport}, t}]: 추월 시 안전 공간 확보, 비매너 블로킹 억제 등 스포츠맨십 규범 보상/패널티.
-*** latexmath:[w_{(\cdot)} \ge 0]: 각 보상 항목의 균형을 맞추는 가중치 계수.
+* latexmath:[r_{\text{prog}, t} > 0]: 트랙 중심선 기준 전진 거리(Course Progress) 보상.
+* latexmath:[r_{\text{off}, t} \le 0]: 트랙 이탈(Off-Course) 패널티.
+* latexmath:[r_{\text{wall}, t} \le 0]: 방호벽 충돌(Wall Collision) 패널티.
+* latexmath:[r_{\text{col}, t} \le 0]: 상대 차량과의 접촉 및 추돌 패널티.
+* latexmath:[r_{\text{sport}, t}]: 추월 시 안전 공간 확보, 비매너 블로킹 억제 등 스포츠맨십 규범 보상/패널티.
+* latexmath:[w_{(\cdot)} \ge 0]: 각 보상 항목의 균형을 맞추는 가중치 계수.
 
 알고리즘 측면에서는 단순 기대값 latexmath:[Q(s, a)] 대신 수익 분포의 여러 분위수(Quantile)를 동시에 추정하는 **분위수 회귀 소프트 액터-크리틱(QR-SAC)**을 도입해 위험 회피와 정밀 제어를 달성했고, 1,000대 이상의 PlayStation 4 클러스터에서 병렬 롤아웃을 수집하며 실제 레이스에서는 10Hz 주기의 저지연 실시간 제어를 수행했습니다 (Wurman, 2022).
 
@@ -558,7 +593,14 @@ R_t = w_{\text{prog}}\, r_{\text{prog}, t} + w_{\text{off}}\, r_{\text{off}, t} 
 ==== 범용 체화 에이전트로의 전환: VPT, MineDojo, SIMA, 그리고 SIMA 2
 
 **직관적 설명 및 기초 전제**
-이 벽을 허문 “신 패러다임(New Paradigm)”은 질문을 완전히 바꿉니다. __“게임 내부 API를 일절 훔쳐보지 않고, 인간 게이머처럼 오직 화면 픽셀과 자연어 지시만 보고 키보드와 마우스로 어떤 3D 게임이든 플레이할 수 있을까?”__
+왜 최신 범용 에이전트는 정확한 내부 변수 대신 굳이 무거운 **화면 픽셀**을 입력으로 쓸까요? 자동차 게임의 “타이어 온도” 변수와 중정 탐험 게임의 “벨벳 커튼 좌표” 변수는 메모리 구조와 의미가 완전히 달라 모델이 두 게임을 함께 배울 수 없기 때문입니다. 반면 **RGB 화면 픽셀(눈)**과 **자연어 지시(귀)**, 그리고 **키보드·마우스 입력(손)**은 인간이 모든 3D 게임을 플레이할 때 쓰는 보편적인 공통 인터페이스입니다. 이 “신 패러다임(New Paradigm)”은 질문을 이렇게 바꿉니다. __“게임 내부 API를 일절 훔쳐보지 않고, 인간 게이머처럼 오직 화면 픽셀과 자연어 지시만 보고 키보드와 마우스로 어떤 3D 게임이든 플레이할 수 있을까?”__
+
+.입문자 직관 먼저 잡기: QR-SAC, 역동역학 모델(IDM), 그리고 행동 공간 CFG
+****
+* **QR-SAC(분위수 회귀 RL):** “이 코너를 돌면 평균 +10점”처럼 숫자 하나만 예측하지 않고, “최악(하위 10%) -50점 충돌 ~ 최선(상위 90%) +15점 추월”처럼 **점수 구간 전체(분포)**를 예측해 위험한 충돌을 피합니다.
+* **역동역학 모델(IDM):** 유튜브 게임 영상에는 키보드 입력 기록이 없습니다. IDM은 연속된 화면 2장(latexmath:[o_t, o_{t+1}])을 보고 “화면이 왼쪽으로 돌았으니 방금 마우스를 왼쪽으로 움직였구나!” 하고 **숨겨진 행동을 역추정**해 대량의 학습 라벨을 자동으로 만듭니다.
+* **행동 공간 CFG(분류기 없는 가이던스):** 원래 이미지 생성 확산 모델에서 프롬프트 반영 강도를 높이는 기법입니다. 지시문이 있을 때의 행동 확률에서 지시문이 없을 때(습관적 행동)의 확률을 뺀 **차이**를 latexmath:[w_{\text{cfg}}]배 증폭함으로써, 에이전트가 습관대로 멍하니 걷지 않고 “벨벳 커튼 앞으로 가”라는 지시에 집중하게 만듭니다.
+****
 
 이 흐름은 인터넷의 대규모 비라벨 플레이 영상에서 역동역학 모델(Inverse Dynamics Model)로 행동을 역추정해 사전 학습한 **VPT(Video PreTraining)** (Baker, 2022)와, 인터넷 지식·비전-언어 보상을 결합해 __마인크래프트__의 개방형 과제를 수행한 **MineDojo** (Fan, 2022)를 거쳐, 구글 딥마인드의 **SIMA(Scalable Instructable Multiworld Agent)** (DeepMind SIMA Team, 2024)에서 본격적인 다중 3D 세계 일반화로 도약했습니다.
 
@@ -577,20 +619,23 @@ SIMA의 핵심 아키텍처는 비전 인코더(ViT)가 추출한 시각 토큰 
 ++++
 여기서 각 기호는 다음과 같습니다.
 
-*** latexmath:[\pi(a_t \mid o_{\le t}, \varnothing)]: 언어 지시를 비운 상태(latexmath:[\varnothing])의 무조건부(Unconditional) 행동 사전 분포.
-*** latexmath:[\pi(a_t \mid o_{\le t}, \ell)]: 자연어 지시 latexmath:[\ell]이 주어진 조건부 행동 분포.
-*** latexmath:[w_{\text{cfg}} \ge 0]: 가이던스 강도. latexmath:[w_{\text{cfg}} = 1]이면 표준 조건부 정책과 같고, latexmath:[w_{\text{cfg}} > 1](예: latexmath:[1.5])로 키우면 지시 latexmath:[\ell]에 특화된 행동의 확률을 날카롭게 증폭시켜 지시 충실도를 높입니다.
+* latexmath:[\pi(a_t \mid o_{\le t}, \varnothing)]: 언어 지시를 비운 상태(latexmath:[\varnothing])의 무조건부(Unconditional) 행동 사전 분포.
+* latexmath:[\pi(a_t \mid o_{\le t}, \ell)]: 자연어 지시 latexmath:[\ell]이 주어진 조건부 행동 분포.
+* latexmath:[w_{\text{cfg}} \ge 0]: 가이던스 강도. latexmath:[w_{\text{cfg}} = 1]이면 표준 조건부 정책과 같고, latexmath:[w_{\text{cfg}} > 1](예: latexmath:[1.5])로 키우면 지시 latexmath:[\ell]에 특화된 행동의 확률을 날카롭게 증폭시켜 지시 충실도를 높입니다.
 
 더 나아가 최신 연구 프론티어인 **SIMA 2** (DeepMind SIMA Team, 2025)는 Gemini 기반 멀티모달 추론 능력을 체화 에이전트에 직접 통합했습니다. SIMA 1이 “앞의 문을 열어” 같은 단기(약 10초 내외) 지시 수행에 집중했다면, SIMA 2는 “중정 안쪽의 횃불을 찾아 불을 붙인 뒤 분수대로 돌아와” 같은 추상적·장기 목표를 스스로 하위 단계로 분해하고, 플레이어와 자연어로 질의응답하며, 처음 보는 3D 세계에서도 자체 보상 추정과 경험 축적을 통해 **자율적 자기 개선(Self-Improvement)**을 수행하는 방향으로 진화하고 있습니다.
 
 [[tab-11-2]]
 .게임 AI 패러다임의 4단계 진화 비교
-* **패러다임** — **핵심 메커니즘 및 강점** — **한계 및 실전 운영 과제**
+[cols="3*", options="header"]
+|===
+| **패러다임** | **핵심 메커니즘 및 강점** | **한계 및 실전 운영 과제**
 
-* **FSM / A* 탐색** — 상태 전이 그래프와 latexmath:[f(n)=g(n)+h(n)] 최적 경로 탐색; 예측 가능·초저지연 — 상태 폭발(latexmath:[O(|Q|^2)]), 동적·복합 상황 일반화 불가
-* **행동 트리 (BT)** — Selector/Sequence와 RUNNING 반응형 선점; 상용 게임 표준 — 모든 예외 규칙을 개발자가 수작업으로 설계·유지보수
-* **단일 게임 RL** — GT Sophy(QR-SAC, 다목적 보상, 1,000+ PS4) (Wurman, 2022); 초인적 정밀 제어 — 게임 내부 API·대규모 시뮬레이션 의존; 타 게임 전이 불가
-* **범용 체화 에이전트** — 픽셀+언어 기반 VPT (Baker, 2022), MineDojo (Fan, 2022), SIMA (DeepMind SIMA Team, 2024), SIMA 2 (DeepMind SIMA Team, 2025) — 대형 VLM 추론 지연(설계 예시 latexmath:[40\text{--}150\text{ ms}], 모델·GPU에 따라 가변)이 16.67ms 예산 초과; 비동기 분리 필수
+| **FSM / A* 탐색** | 상태 전이 그래프와 latexmath:[f(n)=g(n)+h(n)] 최적 경로 탐색; 예측 가능·초저지연 | 상태 폭발(latexmath:[O(\lvert Q \rvert^2)]), 동적·복합 상황 일반화 불가
+| **행동 트리 (BT)** | Selector/Sequence와 RUNNING 반응형 선점; 상용 게임 표준 | 모든 예외 규칙을 개발자가 수작업으로 설계·유지보수
+| **단일 게임 RL** | GT Sophy(QR-SAC, 다목적 보상, 1,000+ PS4) (Wurman, 2022); 초인적 정밀 제어 | 게임 내부 API·대규모 시뮬레이션 의존; 타 게임 전이 불가
+| **범용 체화 에이전트** | 픽셀+언어 기반 VPT (Baker, 2022), MineDojo (Fan, 2022), SIMA (DeepMind SIMA Team, 2024), SIMA 2 (DeepMind SIMA Team, 2025) | 대형 VLM 추론 지연(설계 예시 latexmath:[40\text{–}150\text{ ms}], 모델·GPU에 따라 가변)이 16.67ms 예산 초과; 비동기 분리 필수
+|===
 
 ==== 16.67ms(60fps) 게임 루프와의 비동기 추론 분리 아키텍처
 
@@ -603,7 +648,7 @@ SIMA의 핵심 아키텍처는 비전 인코더(ViT)가 추출한 시각 토큰 
 \Delta t_{\text{frame}} = \frac{1000\text{ ms}}{60\text{ Hz}} \approx 16.67\text{ ms}
 \end{equation}
 ++++
-입니다. 이 16.67ms 안에 3D 렌더링, 물리 충돌, 10장의 뉴럴 애니메이션, 오디오 믹싱까지 모두 들어가야 하므로 (Akenine-Möller, 2018), 실시간 60fps 게임 설계 예시로 AI 의사결정에 배정되는 예산은 흔히 latexmath:[T_{\text{AI_budget}} \approx 1\text{--}2\text{ ms}] 수준으로 제한됩니다. 반면 대형 ViT/VLM 기반 범용 에이전트(SIMA 계열)의 1회 추론 지연 latexmath:[T_{\text{infer}}]는 모델 크기·해상도·GPU에 따라 수십~백수십 밀리초(설계 예시 latexmath:[40\text{--}150\text{ ms}])에 달할 수 있습니다. 만약 메인 게임 루프가 VLM 응답을 동기적으로 기다리면 프레임 속도가 즉시 60fps에서 6~15fps로 추락합니다.
+입니다. 이 16.67ms 안에 3D 렌더링, 물리 충돌, 10장의 뉴럴 애니메이션, 오디오 믹싱까지 모두 들어가야 하므로 (Akenine-Möller, 2018), 실시간 60fps 게임 설계 예시로 AI 의사결정에 배정되는 예산은 흔히 latexmath:[T_{\text{AI\_budget}} \approx 1\text{–}2\text{ ms}] 수준으로 제한됩니다. 반면 대형 ViT/VLM 기반 범용 에이전트(SIMA 계열)의 1회 추론 지연 latexmath:[T_{\text{infer}}]는 모델 크기·해상도·GPU에 따라 수십~백수십 밀리초(설계 예시 latexmath:[40\text{–}150\text{ ms}])에 달할 수 있습니다. 만약 메인 게임 루프가 VLM 응답을 동기적으로 기다리면 프레임 속도가 즉시 60fps에서 6~15fps로 추락합니다.
 
 이 병목을 푸는 핵심 해법이 **2계층 비동기 추론 분리(Asynchronous Decoupled Inference)**와 **액션 청킹(Action Chunking)**입니다. 느린 VLM 워커가 1회 추론으로 단 1프레임 행동만 내놓는 대신, 향후 latexmath:[K_{\text{chunk}}]프레임 동안 실행할 행동 시퀀스(또는 중간 목표 웨이포인트)를 한 묶음으로 생성해 비동기 버퍼에 밀어 넣습니다. 버퍼 고갈(Underrun)을 막기 위한 최소 청크 길이는 꼬리 지연 시간(latexmath:[T_{\text{infer}}^{\text{p99}}])을 기준으로 다음과 같이 산정합니다.
 [stem]
@@ -662,28 +707,62 @@ class Sequence:
         return Status.SUCCESS
 
 class AsyncVLMPlanner:
-    """16.67ms 메인 루프를 차단하지 않는 저속 비동기 VLM 워커 시뮬레이터."""
+    """16.67ms 메인 루프를 차단하지 않는 저속 비동기 픽셀+언어 VLM 워커 시뮬레이터."""
     def __init__(self, latency_ticks: int = 4) -> None:
         self.latency_ticks = latency_ticks  # 4틱 ~= 66.7ms 추론 지연 가정
         self._busy_until = -1
         self._pending_cmd = ""
+        self._pending_obs: list[list[tuple[float, float, float]]] = []
+        self._pending_pos: tuple[int, int] = (2, 0)
         self.ready_chunk: list[str] = []
+        # 간단한 언어 토큰 -> RGB 색상 특징 프로토타입 (커튼=적색, 분수대=청색, 기둥=회색)
+        self.lang_embed = {
+            "커튼": (1.0, 0.1, 0.1),
+            "분수대": (0.1, 0.2, 1.0),
+            "기둥": (0.6, 0.6, 0.6),
+        }
 
-    def request_if_idle(self, tick: int, cmd: str) -> None:
+    def _encode_pixel_lang_goal(
+        self, obs_rgb: list[list[tuple[float, float, float]]], cmd: str
+    ) -> tuple[int, int]:
+        """4x6 중정 RGB 관측 격자와 자연어 토큰의 내적으로 목표 웨이포인트 (r, c) 예측."""
+        query = next((v for k, v in self.lang_embed.items() if k in cmd), (1.0, 0.1, 0.1))
+        best_score, best_rc = -1e9, (0, 0)
+        for r, row in enumerate(obs_rgb):
+            for c, pix in enumerate(row):
+                score = pix[0] * query[0] + pix[1] * query[1] + pix[2] * query[2]
+                if score > best_score:
+                    best_score, best_rc = score, (r, c)
+        return best_rc
+
+    def request_if_idle(
+        self,
+        tick: int,
+        cmd: str,
+        obs_rgb: list[list[tuple[float, float, float]]],
+        cur_pos: tuple[int, int],
+    ) -> None:
         if cmd and self._busy_until < 0 and not self.ready_chunk:
             self._busy_until = tick + self.latency_ticks
             self._pending_cmd = cmd
+            self._pending_obs = obs_rgb
+            self._pending_pos = cur_pos
 
     def poll(self, tick: int) -> list[str]:
-        """비차단(Non-blocking) 폴링: 추론 완료 시 액션 청크 반환."""
+        """비차단(Non-blocking) 폴링: 추론 완료 시 웨이포인트 액션 청크 반환."""
         if self._busy_until >= 0 and tick >= self._busy_until:
             cmd = self._pending_cmd
+            goal = self._encode_pixel_lang_goal(self._pending_obs, cmd)
+            r0, c0 = self._pending_pos
+            gr, gc = goal
+            mid_r = r0 + (1 if gr > r0 else (-1 if gr < r0 else 0))
+            mid_c = c0 + (1 if gc > c0 else (-1 if gc < c0 else 0))
             self._busy_until = -1
             self._pending_cmd = ""
             self.ready_chunk = [
-                f"{cmd}: 기둥 우회(1/3)",
-                f"{cmd}: 중정 횡단(2/3)",
-                f"{cmd}: 도착·정지(3/3)",
+                f"{cmd} -> 픽셀 목표{goal} 감지, 중간지점({mid_r},{mid_c}) 이동(1/3)",
+                f"{cmd} -> 목표{goal} 접근(2/3)",
+                f"{cmd} -> 목표{goal} 도착·정지(3/3)",
             ]
         return self.ready_chunk
 
@@ -717,11 +796,16 @@ if __name__ == "__main__":
         Sequence([has_action_chunk, consume_action_chunk]),
         fallback_patrol,
     ])
+    # 4x6 중정 RGB 미니 프레임: (0,5)에 붉은 벨벳 커튼, (2,3)에 푸른 분수대 배치
+    obs_grid = [[(0.2, 0.2, 0.2) for _ in range(6)] for _ in range(4)]
+    obs_grid[0][5] = (0.95, 0.10, 0.10)  # 벨벳 커튼
+    obs_grid[2][3] = (0.10, 0.25, 0.95)  # 분수대
+
     planner = AsyncVLMPlanner(latency_ticks=4)
-    state = {"hp": 85, "user_cmd": "벨벳 커튼 앞 이동", "chunk_buffer": [], "action": ""}
+    state = {"hp": 85, "pos": (2, 0), "user_cmd": "벨벳 커튼 앞 이동", "chunk_buffer": [], "action": ""}
 
     for tick in range(1, 9):
-        planner.request_if_idle(tick, state["user_cmd"])
+        planner.request_if_idle(tick, state["user_cmd"], obs_grid, state["pos"])
         new_chunk = planner.poll(tick)
         if new_chunk and not state["chunk_buffer"]:
             state["chunk_buffer"] = list(new_chunk)
@@ -732,7 +816,20 @@ if __name__ == "__main__":
         print(f"Tick {tick} (t={tick*16.67:5.1f}ms) [{st.value:7s}] {state['action']}")
 ----
 
-실행 결과에서 Tick 1~4(latexmath:[16.7\text{--}66.7\text{ ms}]) 동안 VLM이 백그라운드에서 추론하는 사이에도 게임 루프는 전혀 멈추지 않고 안전 순찰을 유지합니다. Tick 5(latexmath:[83.4\text{ ms}])에 액션 청크가 도착하면 ``RUNNING`` 상태로 자연스럽게 횡단을 시작하고, Tick 7(latexmath:[116.7\text{ ms}])에 체력이 20으로 떨어지자마자 1ms 미만의 반응 속도로 청크를 폐기하고 “석조 기둥 뒤로 후퇴”로 선점하는 모습을 확인할 수 있습니다.
+.예상 출력 및 정상 확인 기준
+[source,text]
+----
+Tick 1 (t= 16.7ms) [SUCCESS] 비동기 추론 대기 중: 중정 안전 순찰(60fps 유지)
+Tick 2 (t= 33.3ms) [SUCCESS] 비동기 추론 대기 중: 중정 안전 순찰(60fps 유지)
+Tick 3 (t= 50.0ms) [SUCCESS] 비동기 추론 대기 중: 중정 안전 순찰(60fps 유지)
+Tick 4 (t= 66.7ms) [SUCCESS] 비동기 추론 대기 중: 중정 안전 순찰(60fps 유지)
+Tick 5 (t= 83.4ms) [RUNNING] 청크 실행 -> 벨벳 커튼 앞 이동 -> 픽셀 목표(0, 5) 감지, 중간지점(1,1) 이동(1/3)
+Tick 6 (t=100.0ms) [RUNNING] 청크 실행 -> 벨벳 커튼 앞 이동 -> 목표(0, 5) 접근(2/3)
+Tick 7 (t=116.7ms) [SUCCESS] 긴급 선점: 석조 기둥 뒤로 후퇴
+Tick 8 (t=133.4ms) [SUCCESS] 긴급 선점: 석조 기둥 뒤로 후퇴
+----
+
+실행 결과에서 Tick 1~4(latexmath:[16.7\text{–}66.7\text{ ms}]) 동안 VLM이 백그라운드에서 4×6 중정 RGB 관측과 자연어 지시(“벨벳 커튼 앞 이동”)를 매칭해 목표 셀 ``(0, 5)``를 추론하는 사이에도 게임 루프는 전혀 멈추지 않고 안전 순찰을 유지합니다. Tick 5(latexmath:[83.4\text{ ms}])에 액션 청크가 도착하면 ``RUNNING`` 상태로 자연스럽게 횡단을 시작하고, Tick 7(latexmath:[116.7\text{ ms}])에 체력이 20으로 떨어지자마자 1ms 미만의 반응 속도로 청크를 폐기하고 “석조 기둥 뒤로 후퇴”로 선점하는 모습을 확인할 수 있습니다.
 
 === 요약 및 연습문제
 
@@ -740,11 +837,11 @@ if __name__ == "__main__":
 
 **확인 연습문제:**
 
-* **(A* 허용성과 일관성)** 상하좌우 4방향 이동과 대각선 4방향(비용 latexmath:[\sqrt{2}]) 이동이 모두 허용되는 중정 격자에서 맨해튼 거리 latexmath:[h_{\text{Man}}(n) = |x_n - x_g| + |y_n - y_g|]가 여전히 허용성을 만족하는지 판별하고, 그렇지 않다면 허용성과 일관성을 모두 만족하는 대체 휴리스틱(예: 옥타일 거리 또는 유클리드 거리)을 제시해 보십시오.
-* **(벨만 최적 방정식)** 2절의 중정 2-상태 MDP 수치 예제에서 할인율만 latexmath:[\gamma = 0.9]에서 latexmath:[\gamma = 0.2]로 낮췄을 때 latexmath:[V^*(s_0)]와 latexmath:[V^*(s_1)], 그리고 최적 정책 latexmath:[\pi^*]가 어떻게 달라지는지 직접 계산해 보십시오.
-* **(GAE와 PPO 클리핑)** 식 latexmath:[\eqref{eq:ch11_gae_rec}]에서 latexmath:[\lambda = 0.0]과 latexmath:[\lambda = 1.0]으로 각각 변경했을 때 GAE 추정량의 편향-분산 특성이 어떻게 달라지는지 설명하고, latexmath:[\epsilon = 0.2], latexmath:[\hat{A}_t = -2.0], latexmath:[r_t(\theta) = 0.70]일 때 식 latexmath:[\eqref{eq:ppo_clip}]의 내부 latexmath:[\min] 값이 무엇이며 정책 파라미터 latexmath:[\theta]에 대한 기울기가 latexmath:[0]이 되는 이유를 서술하십시오.
+* **(A* 허용성과 일관성)** 상하좌우 4방향 이동과 대각선 4방향(비용 latexmath:[\sqrt{2}]) 이동이 모두 허용되는 중정 격자에서 맨해튼 거리 latexmath:[h_{\text{Man}}(n) = |x_n - x_g| + |y_n - y_g|]가 여전히 허용성을 만족하는지 판별하고, 그렇지 않다면 허용성과 일관성을 모두 만족하는 대체 휴리스틱(예: 옥타일 거리 또는 유클리드 거리)을 제시해 보십시오. _(힌트: 대각선 한 칸 이동의 실제 비용은 latexmath:[\sqrt{2} \approx 1.414]이지만 맨해튼 거리는 latexmath:[2]를 반환합니다.)_
+* **(벨만 최적 방정식)** 2절의 중정 2-상태 MDP 수치 예제에서 할인율만 latexmath:[\gamma = 0.9]에서 latexmath:[\gamma = 0.2]로 낮췄을 때 latexmath:[V^*(s_0)]와 latexmath:[V^*(s_1)], 그리고 최적 정책 latexmath:[\pi^*]가 어떻게 달라지는지 직접 계산해 보십시오. _(힌트: latexmath:[\gamma=0.2]에서도 ``dash``의 즉각 보상이 ``wait``보다 크고 ``hold``가 ``retreat``보다 크므로 고정점 연립방정식을 풀어 latexmath:[V^*(s_0) \approx 3.31], latexmath:[V^*(s_1) \approx 4.81]을 확인해 보세요.)_
+* **(GAE와 PPO 클리핑)** 식 latexmath:[\eqref{eq:ch11_gae_rec}]에서 latexmath:[\lambda = 0.0]과 latexmath:[\lambda = 1.0]으로 각각 변경했을 때 GAE 추정량의 편향-분산 특성이 어떻게 달라지는지 설명하고, latexmath:[\epsilon = 0.2], latexmath:[\hat{A}_t = -2.0], latexmath:[r_t(\theta) = 0.70]일 때 식 latexmath:[\eqref{eq:ppo_clip}]의 내부 latexmath:[\min] 값이 무엇이며 정책 파라미터 latexmath:[\theta]에 대한 기울기가 latexmath:[0]이 되는 이유를 서술하십시오. _(힌트: latexmath:[\min(0.70\times(-2.0),\, 0.80\times(-2.0)) = \min(-1.40, -1.60) = -1.60]은 상수 클리핑 경계에 걸립니다.)_
 * **(다목적 보상과 스포츠맨십)** “햇빛이 비치는 중정”에서 AI 동료가 플레이어와 협동하여 보물을 운반하는 미션을 강화학습으로 훈련하려 합니다. GT Sophy의 식 latexmath:[\eqref{eq:ch11_sophy_reward}]를 참고해 보상 해킹을 방지하는 다목적 보상 함수를 설계하고, 팀 어시스트를 장려하는 항을 추가해 보십시오.
-* **(16.67ms 비동기 아키텍처)** 목표 프레임률이 120fps(latexmath:[\Delta t_{\text{frame}} \approx 8.33\text{ ms}])이고 SIMA 계열 VLM 워커의 꼬리 추론 지연이 latexmath:[T_{\text{infer}}^{\text{p99}} = 120\text{ ms}]일 때, 식 latexmath:[\eqref{eq:ch11_chunk}]에 따라 필요한 최소 액션 청크 길이 latexmath:[K_{\text{chunk}}]를 구하고, 청크 길이가 지나치게 길어졌을 때 발생하는 반응성 저하 문제를 <<lst-ch11-bt-async>>의 반응형 행동 트리가 어떻게 완화하는지 설명하십시오.
+* **(16.67ms 비동기 아키텍처)** 목표 프레임률이 120fps(latexmath:[\Delta t_{\text{frame}} \approx 8.33\text{ ms}])이고 SIMA 계열 VLM 워커의 꼬리 추론 지연이 latexmath:[T_{\text{infer}}^{\text{p99}} = 120\text{ ms}]일 때, 식 latexmath:[\eqref{eq:ch11_chunk}]에 따라 필요한 최소 액션 청크 길이 latexmath:[K_{\text{chunk}}]를 구하고, 청크 길이가 지나치게 길어졌을 때 발생하는 반응성 저하 문제를 <<lst-ch11-bt-async>>의 반응형 행동 트리가 어떻게 완화하는지 설명하십시오. _(힌트: latexmath:[\lceil 120 / 8.33 \rceil = 15]프레임입니다.)_
 
 
 === 자가 점검 및 실습 연결
@@ -756,5 +853,5 @@ if __name__ == "__main__":
 
 ==== 실습 드릴 및 자동 검증
 
-* 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·PPO·NIS)>>
+* 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·6D 회전·PPO·NIS)>> — 본문 <<lst-11-1>>(A* 허용성 검증), <<lst-ch11-gae-ppo>>(GAE/PPO 업데이트), <<lst-ch11-bt-async>>(픽셀+언어 비동기 VLM & ``Status.RUNNING`` 선점)를 직접 실행하고 실습 3의 PPO 롤아웃 드릴과 연결해 보십시오.
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.

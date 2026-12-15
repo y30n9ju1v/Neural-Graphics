@@ -5,18 +5,37 @@ ifndef::xrefstyle[:xrefstyle: short]
 [[lab-03-ik-rl-nis]]
 == [실습 3] 감쇠 최소제곱(DLS) IK, PPO 정책 경사, 그리고 신경망 중요도 샘플링(NIS)
 
-=== 실습 목표
+=== 실습 목표 및 환경 준비
 
-4부(<<ch-10-animation, 10장>>–<<ch-12-production, 12장>>)의 핵심 수치 알고리즘 세 가지를 직접 구현하고 안정성·분산 감소 효과를 정량 검증합니다.
+4부(<<ch-10-animation, 10장>>–<<ch-12-production, 12장>>)의 핵심 수치·학습 알고리즘을 직접 구현하고 안정성, 정책 개선, 분산 감소 효과를 정량 검증합니다.
 
-* **과제 3-1 (감쇠 최소제곱 IK 솔버):** 2-링크 평면 로봇 팔의 해석적 야코비안과 감쇠 최소제곱(Damped Least Squares, DLS) 업데이트를 구현하고, 특이점(완전히 뻗은 자세)에서도 발산하지 않음을 검증합니다.
-* **과제 3-2 (PPO 클리핑 대리 목적함수):** 확률 비율 latexmath:[r_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)]와 클리핑 목적함수 latexmath:[L^{\text{CLIP}}]을 구현해 비정상적 대폭 업데이트가 억제됨을 확인합니다.
-* **과제 3-3 (다중 중요도 샘플링 MIS 파워 휴리스틱):** 균일 분포와 학습된 제안 분포를 MIS 파워 휴리스틱(latexmath:[\beta=2])으로 결합해 분산 안전장치를 검증합니다.
+* **과제 3-1 (감쇠 최소제곱 IK + 위상 기반 애니메이션 사이클·스타일화 — <<ch-10-animation, 10장>>):** 2-링크 평면 로봇 팔의 해석적 야코비안과 감쇠 최소제곱(Damped Least Squares, DLS) 업데이트를 구현해 특이점 안정성을 검증하고, CMU L12의 **Animation Cycles(주기 위상 latexmath:[\phi])**과 **Stylized Animation(과장·스쿼시/스트레치)** 궤적 생성 드릴을 함께 실행합니다.
+* **과제 3-2 (PPO 클리핑 대리 목적함수와 2D 에이전트 롤아웃 — <<ch-11-game-ai, 11장>>):** 확률 비율 latexmath:[r_t(\theta) = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)]와 클리핑 목적함수 latexmath:[L^{\text{CLIP}}]을 구현하고, 초소형 2D 타깃 도달 환경에서 PPO 에이전트가 직접 상호작용하며 보상을 높이는 루프를 검증합니다.
+* **과제 3-3 (학습형 1D 신경망 중요도 샘플링 NIS + MIS 파워 휴리스틱 — <<ch-12-production, 12장>>):** 좁은 피크를 가진 1D 적분 함수에 대해 **학습 가능한 제안 분포(1D NIS)**를 학습시키고, 균일 분포와 MIS 파워 휴리스틱(latexmath:[\beta=2])으로 결합해 몬테카를로 분산(RMSE) 감소 효과를 정량 검증합니다.
 
-=== 과제 3-1: 특이점 안전한 감쇠 최소제곱(DLS) IK 솔버
+[TIP]
+.실습 실행 전 가상환경 활성화
+====
+터미널에서 프로젝트 가상환경을 활성화한 뒤 실행하십시오(macOS/Linux: ``source .venv/bin/activate``, Windows: ``.venv\Scripts\Activate.ps1``). 모든 텐서 생성 시 ``device=theta.device``를 지정해 CPU·CUDA·MPS 환경 모두에서 동일하게 작동합니다.
+====
+
+=== 과제 3-1: 특이점 안전한 DLS IK 솔버와 Animation Cycle / Stylized Animation
+
+.입문자 직관 먼저 잡기: 특이점, latexmath:[\lambda^2 I] 감쇠항, 스텝 크기 0.5
+****
+1. **팔을 일자로 뻗었을 때 왜 특이점(Singularity)이 생길까요?** 2-링크 팔의 팔꿈치 각도가 latexmath:[\theta_2 = 0]이 되어 일자로 뻗으면, 손끝을 팔에 수직 방향으로는 움직일 수 있지만 **팔 바깥쪽(연장선) 방향으로는 더 이상 움직일 수 없습니다.** 즉, 2차원 평면 중 1개 방향의 이동 능력을 잃어 야코비안 행렬 latexmath:[J]의 계수(rank)가 떨어지고, 가장 작은 특이값 latexmath:[\sigma_{\min} \to 0]이 됩니다.
+2. **DLS 감쇠항 latexmath:[\lambda^2 I]의 역할:** 일반 의사역행렬은 특이값의 역수 latexmath:[1/\sigma_i]를 곱하므로 latexmath:[\sigma_i \to 0]일 때 관절 각속도가 무한대로 폭발합니다. 반면 감쇠 최소제곱은:
+[stem]
+++++
+\Delta\boldsymbol{\theta} = J^\top (J J^\top + \lambda^2 I)^{-1}\mathbf{e} \implies \text{특이값 가중치 } \frac{\sigma_i}{\sigma_i^2 + \lambda^2}
+++++
+이처럼 바뀌어, latexmath:[\sigma_i \gg \lambda]일 때는 일반 역행렬(latexmath:[1/\sigma_i])처럼 빠르게 움직이고, latexmath:[\sigma_i \to 0]일 때는 부드럽게 ``0``으로 수렴해 관절 폭주를 막습니다.
+3. **왜 ``theta = theta + 0.5 * d_theta``로 절반만 이동할까요?** 야코비안은 현재 각도 주변의 1차 직선 근사(테일러 전개)이므로, 한 번에 ``1.0``배를 이동하면 비선형 곡선 때문에 목표점을 지나쳐 진동(overshoot)할 수 있습니다. 감속 계수 ``0.5``를 곱하면 안정적으로 목표에 수렴합니다.
+****
 
 [source,python]
 ----
+import math
 import torch
 
 def fk_2link(theta: torch.Tensor, l1: float = 1.0, l2: float = 1.0) -> torch.Tensor:
@@ -26,10 +45,15 @@ def fk_2link(theta: torch.Tensor, l1: float = 1.0, l2: float = 1.0) -> torch.Ten
     y = l1 * torch.sin(t1) + l2 * torch.sin(t1 + t2)
     return torch.stack([x, y])
 
-def solve_ik_dls(target: torch.Tensor, theta_init: torch.Tensor, damping: float = 0.1, steps: int = 80) -> torch.Tensor:
+def solve_ik_dls(
+    target: torch.Tensor,
+    theta_init: torch.Tensor,
+    damping: float = 0.1,
+    steps: int = 80,
+) -> torch.Tensor:
     """감쇠 최소제곱(DLS): d_theta = J^T (J J^T + lambda^2 I)^{-1} e."""
     theta = theta_init.clone()
-    I2 = torch.eye(2, dtype=theta.dtype)
+    I2 = torch.eye(2, dtype=theta.dtype, device=theta.device)
     for _ in range(steps):
         t1, t2 = theta[0], theta[1]
         s1, c1 = torch.sin(t1), torch.cos(t1)
@@ -44,35 +68,234 @@ def solve_ik_dls(target: torch.Tensor, theta_init: torch.Tensor, damping: float 
         d_theta = J.T @ torch.linalg.solve(J @ J.T + (damping ** 2) * I2, err)
         theta = theta + 0.5 * d_theta
     return theta
+
+def stylized_cycle_target(phase: torch.Tensor, exaggeration: float = 1.0, squash: float = 0.15) -> torch.Tensor:
+    """
+    CMU L12 Animation Cycles & Stylized Animation 미니 드릴:
+    주기 위상 phase in [0, 2*pi)로 순환 보행/스윙 궤적을 만들고,
+    과장 계수(exaggeration)와 스쿼시·스트레치(squash)로 스타일을 제어합니다.
+    """
+    base_x = 1.15 + 0.30 * exaggeration * torch.cos(phase)
+    # 2배 주파수 sin(2*phase)로 착지/도약 구간의 스쿼시·스트레치 과장 표현
+    base_y = 0.45 + 0.25 * exaggeration * torch.sin(phase) - squash * torch.sin(2.0 * phase)
+    return torch.stack([base_x, base_y], dim=-1)
+
+if __name__ == "__main__":
+    # 1) 도달 가능한 목표 수렴 검증
+    target_ok = torch.tensor([1.2, 0.8])
+    th_ok = solve_ik_dls(target_ok, torch.tensor([0.2, 0.5]), damping=0.1, steps=80)
+    err_ok = (fk_2link(th_ok) - target_ok).norm().item()
+
+    # 2) 도달 불가능한 특이점 목표 검증 (비영 초기각 [0.3, -0.3]에서 실제로 감쇠 작동 확인)
+    target_far = torch.tensor([3.0, 0.0])
+    th_sing = solve_ik_dls(target_far, torch.tensor([0.3, -0.3]), damping=0.1, steps=80)
+    end_far = fk_2link(th_sing)
+    assert torch.isfinite(th_sing).all()
+
+    # 3) Animation Cycle & Stylized Animation 궤적 IK 추적 (8 프레임 1주기)
+    phases = torch.linspace(0.0, 2.0 * math.pi, 9)[:-1]
+    neutral_traj = stylized_cycle_target(phases, exaggeration=1.0, squash=0.0)
+    stylized_traj = stylized_cycle_target(phases, exaggeration=1.35, squash=0.18)
+    th_prev = torch.tensor([0.3, 0.6])
+    max_track_err = 0.0
+    for pt in stylized_traj:
+        th_prev = solve_ik_dls(pt, th_prev, damping=0.1, steps=60)
+        max_track_err = max(max_track_err, (fk_2link(th_prev) - pt).norm().item())
+
+    print(f"[DLS IK] Reachable err={err_ok:.2e} | Singularity end={[round(v, 3) for v in end_far.tolist()]}")
+    print(f"[Cycle & Stylized] Neutral Y-span={(neutral_traj[:,1].max()-neutral_traj[:,1].min()):.3f} "
+          f"-> Stylized Y-span={(stylized_traj[:,1].max()-stylized_traj[:,1].min()):.3f} | Max IK err={max_track_err:.2e}")
 ----
 
-=== 과제 3-2 & 3-3: PPO 클리핑 목적함수와 MIS 파워 휴리스틱
+* **예상 출력 및 정상 수렴 기준:** ``Reachable err < 1e-3``, 도달 불가능한 ``(3.0, 0.0)`` 목표에서 ``Singularity end ≈ [2.0, 0.0]``(최대 신장 반경 2.0)으로 ``NaN`` 없이 안정 수렴하며, 스타일화 궤적의 수직 진폭(``Y-span``)이 중립 대비 확대되면서 ``Max IK err < 1e-3``을 유지합니다.
+
+=== 과제 3-2: PPO 클리핑 대리 목적함수와 2D 에이전트 롤아웃 (<<ch-11-game-ai, 11장>>)
+
+.입문자 직관 먼저 잡기: ``adv`` 부호에 따른 PPO 클리핑 동작 원리
+****
+확률 비율 latexmath:[r_t = \pi_\theta(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)]는 새 정책이 과거 정책보다 해당 행동을 몇 배 더 자주 고르는지를 뜻합니다. ``eps = 0.2``일 때 클리핑 구간은 ``[0.8, 1.2]``입니다.
+
+[cols="1,2,2", options="header"]
+|===
+| 어드밴티지 부호 | 정책이 하려는 방향 | 클리핑(``min(r·A, clip(r)·A)``)의 안전장치
+| ``adv > 0`` (기대보다 좋은 행동) | 확률을 높임 (``r`` 증가) | ``r > 1.2`` 이상으로 커져도 보너스를 ``1.2 * adv``에 고정해 과도한 급발진 방지
+| ``adv < 0`` (기대보다 나쁜 행동) | 확률을 낮춤 (``r`` 감소) | ``r < 0.8`` 이하로 떨어져도 페널티 완화를 ``0.8 * adv``에 고정해 정책 붕괴 방지
+|===
+****
 
 [source,python]
 ----
 import torch
+import torch.nn as nn
 
-def ppo_clip_loss(logp_new: torch.Tensor, logp_old: torch.Tensor, adv: torch.Tensor, eps: float = 0.2) -> torch.Tensor:
+def ppo_clip_loss(
+    logp_new: torch.Tensor,
+    logp_old: torch.Tensor,
+    adv: torch.Tensor,
+    eps: float = 0.2,
+) -> torch.Tensor:
     """PPO 클리핑 대리 손실 (-L^{CLIP})."""
     ratio = torch.exp(logp_new - logp_old.detach())
     surr1 = ratio * adv
     surr2 = torch.clamp(ratio, 1.0 - eps, 1.0 + eps) * adv
     return -torch.min(surr1, surr2).mean()
 
-def mis_power_heuristic_weight(p_target: torch.Tensor, p_other: torch.Tensor, beta: float = 2.0) -> torch.Tensor:
+def run_mini_2d_ppo_rollout() -> None:
+    """CMU L13 미니 드릴: 2D 평면에서 에이전트가 목표 지점 (1.0, 1.0)으로 이동하는 PPO 학습."""
+    torch.manual_seed(0)
+    policy = nn.Sequential(nn.Linear(2, 16), nn.Tanh(), nn.Linear(16, 2))
+    opt = torch.optim.Adam(policy.parameters(), lr=3e-2)
+    target = torch.tensor([1.0, 1.0])
+    std = 0.25
+
+    for ep in range(1, 61):
+        # 1) 배치 롤아웃 수집 (32개 시작점에서 1-스텝 방향 선택)
+        pos = torch.rand(32, 2) * 2.0 - 1.0
+        obs = target.unsqueeze(0) - pos                                 # 목표까지의 상대 벡터
+        with torch.no_grad():
+            mean_old = policy(obs)
+            dist_old = torch.distributions.Normal(mean_old, std)
+            act = dist_old.sample()
+            logp_old = dist_old.log_prob(act).sum(dim=-1)
+            next_pos = pos + 0.5 * torch.tanh(act)
+            # 목표에 가까워진 거리만큼 보상 (보상 = 이전 거리 - 새 거리)
+            reward = (target - pos).norm(dim=-1) - (target - next_pos).norm(dim=-1)
+            adv = (reward - reward.mean()) / (reward.std() + 1e-6)
+
+        # 2) 동일 배치에 대해 3회 PPO 클리핑 업데이트
+        for _ in range(3):
+            dist_new = torch.distributions.Normal(policy(obs), std)
+            logp_new = dist_new.log_prob(act).sum(dim=-1)
+            loss = ppo_clip_loss(logp_new, logp_old, adv, eps=0.2)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+
+        if ep in (1, 30, 60):
+            print(f"[Mini-PPO 2D] ep={ep:2d} | mean_reward={reward.mean().item():+.4f} | ppo_loss={loss.item():+.4f}")
+
+if __name__ == "__main__":
+    # 클리핑 경계 단위 검증
+    logp_old = torch.zeros(2)
+    logp_new = torch.log(torch.tensor([1.5, 0.5]))
+    adv = torch.tensor([2.0, -2.0])
+    # surr = [min(1.5*2, 1.2*2), min(0.5*(-2), 0.8*(-2))] = [2.4, -1.6] -> mean = 0.4 -> loss = -0.4
+    val = ppo_clip_loss(logp_new, logp_old, adv, eps=0.2).item()
+    assert abs(val - (-0.4)) < 1e-5, f"Unexpected PPO clip loss: {val}"
+    print(f"[PPO Clip Check] loss={val:+.4f} (expected -0.4000)")
+    run_mini_2d_ppo_rollout()
+----
+
+* **예상 출력 및 정상 수렴 기준:** ``PPO Clip Check``가 정확히 ``-0.4000``을 통과하고, 2D 롤아웃의 ``mean_reward``가 ``ep=1``(``≈ 0.0`` 부근)에서 ``ep=60``(``> +0.35`` 이상)으로 뚜렷하게 상승합니다.
+
+=== 과제 3-3: 학습형 1D 신경망 중요도 샘플링(NIS)과 MIS 파워 휴리스틱 (<<ch-12-production, 12장>>)
+
+.입문자 직관 먼저 잡기: 두 서치라이트 비유와 동일 측도(Measure) 규칙
+****
+* **MIS 파워 휴리스틱(latexmath:[\beta=2])의 두 서치라이트 비유:** 어두운 방에서 밝은 전구(피적분 함수의 좁은 피크)를 찾을 때, 방 전체를 고르게 비추는 **넓은 투광등(균일 분포 latexmath:[p_2])**과 전구 위치에 집중하는 **학습된 스포트라이트(NIS 제안 분포 latexmath:[p_1])** 두 전략을 함께 씁니다. 파워 휴리스틱 가중치 latexmath:[w_1(x) = p_1(x)^2 / (p_1(x)^2 + p_2(x)^2)]는 각 샘플 위치에서 더 자신 있는(밀도가 큰) 전략에 가중치를 제곱 비율로 몰아 주어, 한쪽 전략이 놓친 영역에서 발생하는 거대한 분산 스파이크를 원천 차단합니다.
+* **동일 측도(Same Measure) 주의:** 두 PDF latexmath:[p_1, p_2]는 반드시 같은 좌표 공간과 측도 위에서 평가되어야 합니다. 예를 들어 반구 입체각 PDF latexmath:[p(\boldsymbol{\omega})]와 광원 면적 PDF latexmath:[p(A)]를 섞을 때는 기하 변환 야코비안(latexmath:[p(\boldsymbol{\omega}) = p(A)\, r^2 / |\cos\theta_l|])을 적용해 측도를 일치시켜야 편향(bias)이 생기지 않습니다.
+****
+
+[source,python]
+----
+import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+def mis_power_heuristic_weight(
+    p_target: torch.Tensor,
+    p_other: torch.Tensor,
+    beta: float = 2.0,
+) -> torch.Tensor:
     """두 샘플링 전략의 MIS 파워 휴리스틱 가중치 w_1(x) = p1^beta / (p1^beta + p2^beta)."""
     p1 = p_target.clamp(min=1e-12) ** beta
     p2 = p_other.clamp(min=1e-12) ** beta
     return p1 / (p1 + p2)
+
+class Learnable1DNISProposal(nn.Module):
+    """[0, 1] 구간을 K개 빈(bin)으로 나눈 학습 가능한 1D 신경망 제안 분포(NIS)."""
+    def __init__(self, num_bins: int = 32):
+        super().__init__()
+        self.num_bins = num_bins
+        # 작은 MLP가 각 빈 중심 좌표에서 로그 밀도 로짓을 예측
+        self.register_buffer("bin_centers", (torch.arange(num_bins).float() + 0.5) / num_bins)
+        self.net = nn.Sequential(nn.Linear(1, 32), nn.ReLU(), nn.Linear(32, 1))
+
+    def bin_probs(self) -> torch.Tensor:
+        logits = self.net(self.bin_centers.unsqueeze(-1)).squeeze(-1)   # [K]
+        return F.softmax(logits, dim=0)                                 # sum == 1
+
+    def pdf(self, x: torch.Tensor) -> torch.Tensor:
+        """x in [0, 1]에서의 연속 확률 밀도 p(x) = P(bin) * K."""
+        idx = torch.clamp((x * self.num_bins).long(), 0, self.num_bins - 1)
+        return self.bin_probs()[idx] * self.num_bins
+
+    def sample(self, n: int) -> tuple[torch.Tensor, torch.Tensor]:
+        probs = self.bin_probs()
+        bins = torch.multinomial(probs, num_samples=n, replacement=True)
+        u = torch.rand(n, device=probs.device)
+        x = (bins.float() + u) / self.num_bins
+        return x, probs[bins] * self.num_bins
+
+def target_integrand(x: torch.Tensor) -> torch.Tensor:
+    """x=0.72에 좁은 피크가 있고 전체에 약한 배경이 깔린 1D 테스트 함수."""
+    return 0.1 + 4.0 * torch.exp(-0.5 * ((x - 0.72) / 0.04) ** 2)
+
+if __name__ == "__main__":
+    torch.manual_seed(42)
+    # 1) 고해상도 수치 적분으로 정답 I_true 계산
+    grid = torch.linspace(0.0, 1.0, 20001)
+    true_I = torch.trapezoid(target_integrand(grid), grid).item()
+
+    # 2) NIS 제안 분포를 교차 엔트로피(KL 발산 최소화)로 학습
+    nis = Learnable1DNISProposal(num_bins=32)
+    opt = torch.optim.Adam(nis.parameters(), lr=2e-2)
+    for _ in range(120):
+        x_tr = torch.rand(512)
+        f_tr = target_integrand(x_tr)
+        # f(x)에 비례하는 가중치로 -log p_theta(x) 최소화 -> p_theta(x) ≈ f(x) / I
+        loss = -(f_tr * torch.log(nis.pdf(x_tr).clamp(min=1e-12))).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+
+    # 3) Uniform vs NIS+Uniform MIS(beta=2) 몬테카를로 RMSE 비교 (50회 시행, N=256)
+    N = 256
+    est_unif, est_mis = [], []
+    with torch.no_grad():
+        for _ in range(50):
+            # 전략 A: 순수 균일 샘플링
+            xu = torch.rand(N)
+            est_unif.append(target_integrand(xu).mean().item())
+
+            # 전략 B: 절반(N/2)은 NIS, 절반(N/2)은 균일 샘플링 후 MIS(beta=2) 결합
+            x1, p1_x1 = nis.sample(N // 2)
+            p2_x1 = torch.ones_like(x1)
+            w1 = mis_power_heuristic_weight(p1_x1, p2_x1, beta=2.0)
+
+            x2 = torch.rand(N // 2)
+            p1_x2 = nis.pdf(x2)
+            p2_x2 = torch.ones_like(x2)
+            w2 = mis_power_heuristic_weight(p2_x2, p1_x2, beta=2.0)
+
+            val_mis = (w1 * target_integrand(x1) / p1_x1).mean() + (w2 * target_integrand(x2) / p2_x2).mean()
+            est_mis.append(val_mis.item())
+
+    rmse_unif = math.sqrt(sum((v - true_I) ** 2 for v in est_unif) / len(est_unif))
+    rmse_mis = math.sqrt(sum((v - true_I) ** 2 for v in est_mis) / len(est_mis))
+    print(f"[1D NIS + MIS] True I={true_I:.4f} | Uniform RMSE={rmse_unif:.4f} | NIS+MIS(beta=2) RMSE={rmse_mis:.4f} ({rmse_unif/max(rmse_mis,1e-9):.1f}x reduction)")
 ----
+
+* **예상 출력 및 정상 수렴 기준:** ``True I ≈ 0.5011``에 대해 ``Uniform RMSE ≈ 0.06–0.09``인 반면, 학습된 1D NIS와 균일 분포를 MIS(``beta=2``)로 결합하면 ``NIS+MIS RMSE < 0.025``(약 ``3x~5x`` 이상 오차 감소)를 달성합니다.
 
 === 검증 드릴 및 오류 진단
 
 ==== 실습 드릴 및 자동 검증
 
-``python examples/verify_all_drills.py --lab 3``을 실행해 다음 세 가지 불변량을 검증하십시오.
+가상환경을 활성화한 뒤 ``python examples/verify_all_drills.py --lab 3``을 실행해 다음 세 가지 불변량을 검증하십시오.
 
-. **DLS IK 수렴 및 특이점 안정성:** 도달 가능한 목표점 ``(1.2, 0.8)``에서 끝단 오차가 ``1e-3`` 미만으로 수렴하고, 도달 불가능한 목표점 ``(3.0, 0.0)``에서도 ``NaN``이나 각도 폭주 없이 안정적으로 최대 신장 자세에 멈추는지 확인합니다.
+. **DLS IK 수렴 및 특이점 안정성:** 도달 가능한 목표점 ``(1.2, 0.8)``에서 끝단 오차가 ``1e-3`` 미만으로 수렴하고, 도달 불가능한 목표점 ``(3.0, 0.0)``에서도 비영 초기 자세 ``(0.3, -0.3)``에서 출발해 ``NaN``이나 각도 폭주 없이 안정적으로 최대 신장 자세에 멈추는지 확인합니다.
 . **PPO 클리핑 검증:** 양의 어드밴티지(``adv > 0``)에서 확률 비율 ``ratio > 1 + eps``일 때 대리 목적함수가 ``(1 + eps) * adv``로 정확히 잘리는지 확인합니다.
 . **MIS 가중치 합 불변량:** 모든 샘플에서 ``w_1(x) + w_2(x) == 1.0``이며, ``p_1 >> p_2`` 영역에서 ``w_1 → 1``로 수렴하는지 확인합니다.
 
@@ -81,9 +304,41 @@ def mis_power_heuristic_weight(p_target: torch.Tensor, p_other: torch.Tensor, be
 ====
 * **야코비안 IK가 특이점 근처에서 진동하거나 발산함:** 감쇠 계수 ``damping``이 ``0``이면 ``J @ J.T``의 조건수가 무한대로 발산합니다. ``damping ∈ [0.05, 0.2]``를 유지하십시오.
 * **MIS 결합 추정량이 편향(bias)됨:** 두 전략의 확률 밀도 ``p_1(x)``와 ``p_2(x)``가 서로 다른 도메인(예: 반구 입체각 vs. 면적)에 정의되어 있으면 야코비안 변환 없이 합칠 수 없습니다. 반드시 동일한 측도(measure) 위에서 PDF를 평가하십시오.
+* **NIS 학습 시 특정 빈 확률이 0으로 무너짐:** 학습 초반 샘플이 비어 있는 빈에서 ``log(p)``가 발산하지 않도록 ``clamp(min=1e-12)``를 유지하고, 균일 분포와 MIS로 결합해 누락 영역의 안전망을 확보하십시오.
 ====
 
-==== 확장 실험
+==== 확장 실험 (스켈레톤 코드 포함)
 
 * **감쇠 계수 민감도:** ``damping ∈ {0.001, 0.05, 0.2, 1.0}``에 따른 수렴 반복 횟수와 특이점 안정성 트레이드오프를 비교하십시오.
-* **MIS 균형(latexmath:[\beta=1]) vs. 파워(latexmath:[\beta=2]) 비교:** 좁은 피크를 가진 1D 적분 함수에서 두 휴리스틱의 몬테카를로 RMSE를 측정해 보십시오.
+* **MIS 균형(latexmath:[\beta=1]) vs. 파워(latexmath:[\beta=2]) 비교:** 과제 3-3의 ``mis_power_heuristic_weight``에서 ``beta=1.0``과 ``beta=2.0``을 교체해 좁은 피크 함수의 몬테카를로 RMSE 차이를 비교하십시오.
+
+[source,python]
+----
+import torch
+
+def sweep_damping_sensitivity() -> None:
+    """확장 실험 스켈레톤: 감쇠 계수 damping별 DLS IK 수렴 스텝 수와 최종 오차 비교."""
+    target = torch.tensor([1.2, 0.8])
+    for lam in (0.001, 0.05, 0.2, 1.0):
+        th = torch.tensor([0.2, 0.5])
+        I2 = torch.eye(2, dtype=th.dtype, device=th.device)
+        steps_used = 80
+        for s in range(1, 81):
+            s1, c1 = torch.sin(th[0]), torch.cos(th[0])
+            s12, c12 = torch.sin(th[0] + th[1]), torch.cos(th[0] + th[1])
+            pos = torch.stack([c1 + c12, s1 + s12])
+            err = target - pos
+            if err.norm().item() < 1e-4:
+                steps_used = s
+                break
+            J = torch.stack([torch.stack([-s1 - s12, -s12]), torch.stack([c1 + c12, c12])])
+            th = th + 0.5 * (J.T @ torch.linalg.solve(J @ J.T + (lam ** 2) * I2, err))
+        final_err = (target - torch.stack([torch.cos(th[0]) + torch.cos(th[0] + th[1]),
+                                           torch.sin(th[0]) + torch.sin(th[0] + th[1])])).norm().item()
+        print(f"[Damping Sweep] lambda={lam:<5} | steps={steps_used:2d} | final_err={final_err:.2e}")
+
+if __name__ == "__main__":
+    sweep_damping_sensitivity()
+----
+
+* **예상 출력:** ``lambda=0.05`` 또는 ``0.2``에서는 15~30스텝 내에 ``final_err < 1e-4``로 빠르게 수렴하는 반면, ``lambda=1.0``은 감쇠가 과해 수렴 스텝이 크게 늘어나고 ``lambda=0.001``은 특이점 근처에서 스텝이 거칠어지는 트레이드오프를 확인할 수 있습니다.

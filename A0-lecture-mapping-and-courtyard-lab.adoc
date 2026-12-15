@@ -4,7 +4,15 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 [[app-a-lectures]]
 [appendix]
-== 원전 강의(CMU 15-474/674) 대응표, courtyard_lab, 및 참고문헌
+== [[app-a-lecture-mapping]]원전 강의(CMU 15-474/674) 대응표, courtyard_lab, 및 참고문헌
+
+.입문자용 부록 A 읽는 법
+****
+이 부록은 **전권의 색인 장부이자 통합 설계도**이므로 첫날부터 모든 표를 외우려 하지 않으셔도 됩니다.
+
+* **1회독 입문자:** <<tab-a0-1, 원전 강의 대응표>>로 전체 지도를 훑고, ``courtyard_lab``의 **공통 텐서 규약과 4×4 좌표 예시**만 가볍게 읽은 뒤 1장으로 넘어가십시오.
+* **각 장 학습 후:** 정량 기준선 표(<<tab-a0-2>>, <<tab-a0-3>>)와 드라이버·SDK 표(<<tab-a0-4>>)는 해당 장을 마친 뒤 복습·실측용 참고 자료로 돌아와 확인하시면 됩니다.
+****
 
 === 원전 강의(CMU 15-474/674)와 본서 장·절 대응표
 
@@ -12,8 +20,6 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 [[tab-a0-1]]
 .CMU 15-474/674 Neural Graphics 14회 강의 커리큘럼과 본서 장·절 대응표
-llX@{}}
-
 [cols="3*", options="header"]
 |===
 | **원전 강의 덱** | **본서 장** | **핵심 주제 및 연계 수식·코드**
@@ -24,92 +30,126 @@ llX@{}}
 | ``NG_Lecture_04.pdf`` (Neural Textures) | 3장 | 고전 BCn/ASTC 한계, 랜덤 액세스 NTC 잠재 그리드 + 소형 MLP
 | ``NG_Lecture_05.pdf`` (Neural Denoising) | 4장 | 몬테카를로 분산, SVGF 시공간 누적·웨이블릿, DLSS, KPCN
 | ``NG_Lecture_06.pdf`` (Interpolation) | 5장 | 광학 흐름 제약 방정식, Horn-Schunck, 양방향 워핑·가림, RIFE/VRT/LDMVFI
-| ``NG_Lecture_07.pdf`` (Neural Shading) | 6장 | 컴퓨트 셰이더, Cooperative Vectors, 워프 분기·SER, Slang 자동 미분
+| ``NG_Lecture_07.pdf`` (Compute Shaders & Neural Shading) | 6장 | 컴퓨트 셰이더, Cooperative Vectors, 워프 분기·SER, Slang 자동 미분
 | ``NG_Lecture_08.pdf`` (Inverse Rendering) | 7장 | 카지야 렌더링 방정식, 레이놀즈 수송 정리, 미분 가능 셰이딩, NRC
 | ``NG_Lecture_09.pdf`` (Gaussian Splats) | 8장 | 3DGS 공분산 분해(latexmath:[RSS^TR^T]), EWA 야코비안 투영, 타일 래스터화
 | ``NG_Lecture_10.pdf`` (NeRFs) | 8장 | IBR, 5D NeRF, 푸리에 인코딩, 볼륨 렌더링 적분 및 계층적 샘플링
 | ``NG_Lecture_11.pdf`` (Neural Materials) | 9장 | Cook-Torrance BRDF, 물리 제약, NeuMIP/실시간 뉴럴 BRDF, MIS
-| ``NG_Lecture_12.pdf`` (Character Animation) | 10장 | 원전: FK/IK·DLS·6D·ProtoRes·인비트윈·모션 커브 / 보강: 뉴럴 의상
-| ``NG_Lecture_13.pdf`` (Learning To Play) | 11장 | 원전: FSM·BT·A*·RL 개요·Sophy·SIMA / 심화 보강: MDP·GAE·PPO·비동기
-| ``NG_Lecture_14.pdf`` (Neural Production) | 12장 | 스튜디오 오프라인 KPCN 알베도 역변조, MIS 파워 휴리스틱, 온라인 NIS, QC
+| ``NG_Lecture_12.pdf`` (Character Animation) | 10장·실습 3 | 원전: FK/IK·DLS·6D·ProtoRes·인비트윈·모션 커브·**Animation Cycles**(보행/주행 주기·위상 연속성)·**Stylized Animation**(과장·스쿼시 앤 스트레치·비물리 모션 스타일화) / 보강: 뉴럴 의상
+| ``NG_Lecture_13.pdf`` (Learning To Play) | 11장·실습 3 | 원전: FSM·BT·A*·RL 개요·Sophy·SIMA / 심화 보강: MDP·GAE·PPO·비동기
+| ``NG_Lecture_14.pdf`` (Neural Production) | 12장·실습 3 | 스튜디오 오프라인 KPCN 알베도 역변조, MIS 파워 휴리스틱, 온라인 NIS, QC
 |===
 
 .부록의 활용 목적
 ****
 * 이 책에 등장한 모든 정량 수치의 근거 범위(분석적 예산 계산 및 원전 문헌 수치)와 임의의 미검증 GPU 측정치를 지어내지 않은 편집 원칙을 명확히 확인합니다.
 * 1장~12장의 개별 코드 예제를 “햇빛이 비치는 중정” 단일 아키텍처(``courtyard_lab``)로 엮을 때의 표준 텐서 규약, 모듈 연결 흐름, 그리고 최소 실행 통합 파이프라인을 확인합니다.
-* Python·PyTorch·Slang(``slangc``/``slangpy``)·Cooperative Vectors(DX12 SM 6.9·Vulkan·Metal 4) 의존성과 재현성 검증 절차((app:sdk_reproducibility))를 점검하고, 독자 자신의 하드웨어에서 지연 백분위수(``p50/p95/p99``)·VRAM·PSNR·Edge MAE를 계측하는 하네스를 실행합니다.
+* Python·PyTorch·Slang(``slangc``/``slangpy``)·Cooperative Vectors(DX12 SM 6.10·Vulkan·Metal 4) 의존성과 재현성 검증 절차(<<app-sdk-reproducibility, A.4절>>)를 점검하고, 독자 자신의 하드웨어에서 지연 백분위수(``p50/p95/p99``)·VRAM·PSNR·Edge MAE를 계측하는 하네스를 실행합니다.
 ****
 
 === 분석적 기준선과 정량 수율 범위
 
 독자분들이 기술 서적을 읽을 때 가장 주의해야 할 점은 “특정 하드웨어·드라이버·해상도 조건이 빠진 채 떠도는 마법의 밀리초(ms) 숫자”를 맹신하지 않는 것입니다. GPU 프레임 시간은 칩 세대(RTX 40/50 시리즈, Apple M4 등), 해상도(1080p vs. 4K), 셰이더 점유율, 그리고 장면의 삼각형·광선 복잡도에 따라 크게 달라집니다. 따라서 이 책의 본문에서는 **가공의 실험 ms 수치나 가짜 VRAM 트레이스를 절대 지어내지 않았으며**, 오직 **(1) 1장~12장에서 유도한 정확한 분석적 용량·대역폭 수식**과 **(2) 원전 기술 백서 및 인용 논문에 명시된 검증 수치**만을 근거로 삼았습니다.
 
+.표 A.2–A.3 핵심 용어 1줄 직관 사전
+****
+* **G-버퍼 텍셀:** 화면 픽셀마다 알베도·법선·깊이 같은 기하 정보를 미리 적어 둔 중간 이미지 시트입니다(1·4장).
+* **YCoCg Salvi 클리핑:** 밝기(Y)와 색차(Co, Cg) 공간에서 이전 프레임 색을 현재 이웃 색 상자 안으로 잘라 넣어 잔상(ghosting)을 막는 기법입니다(4장).
+* **TILE+1 뱅크 충돌 패딩:** 32개 GPU 공유 메모리 창구에 스레드가 한꺼번에 몰리지 않도록 행 폭에 1칸 여유를 두는 트릭입니다(2·6장).
+* **EWA 야코비안:** 3D 타원체(가우시안)를 2D 카메라 화면에 납작하게 투영할 때 모양이 얼마나 늘어나고 비틀리는지 계산하는 국소 미분 행렬입니다(8장).
+* **p95/p99 꼬리 지연 & Edge MAE:** 전체 프레임 중 가장 느린 상위 5%·1% 프레임 시간(스터터링 지표)과, 물체 경계선 픽셀에서만 잰 평균 절대 오차(흐림 감지 지표)입니다(A.5절).
+****
+
 <<tab-a0-2>>와 <<tab-a0-3>>은 “햇빛이 비치는 중정” 프로젝트가 장을 거듭하며 다루는 데이터 규격, 분석적 비용 모델, 그리고 문헌상 보고된 대표 효율 이득을 한 장의 기준 장부로 정리한 표입니다.
 
 [[tab-a0-2]]
-.“햇빛이 비치는 중정” 프로젝트의 장별 기준 규격 및 검증된 정량 기준선
+.“햇빛이 비치는 중정” 프로젝트의 장별 기준 규격 및 검증된 정량 기준선 (1/2: 1–5장)
 [cols="3*", options="header"]
 |===
 | **단계 (장)** | **중정 장면 기준 규격 및 분석적 계산** | **문헌 근거 및 확인된 기준선**
 
-|===
+| **1장 (예산 기준)**
+| 1080p(2.07M px) vs. 4K(8.29M px); 60fps 16.67ms; G-버퍼 텍셀(15.93 G/s) vs. 경로 추적(``spp*bounces``)
+| 삼선형 필터링 8텍셀/회; 2K 비압축 RGB latexmath:[12\text{ MB}] (+33.33% 밉맵 latexmath:[\approx 16\text{ MB}]) (Williams, 1983)
 
-**1장 (예산 기준)** &
-1080p(2.07M px) vs. 4K(8.29M px); 60fps 16.67ms; G-버퍼 텍셀(15.93 G/s) vs. 경로 추적(``spp*bounces``) &
-삼선형 필터링 8텍셀/회; 2K 비압축 RGB latexmath:[12\text{ MB}] (+33.33% 밉맵 latexmath:[\approx 16\text{ MB}]) (Williams, 1983)
-**2장 (하드웨어·정밀도)** &
-latexmath:[200\times 200] RGB 완전연결 latexmath:[= 144\text{억}(120{,}000^2)] 가중치; FP16(2x)·INT8(4x) 절감 &
-SM당 레지스터 latexmath:[\sim 256\text{ KB}] (Nickolls, 2008); Apple M4 Pro(10P+4E CPU, 20코어 GPU, 16코어 ANE 최대 38 TOPS)
-**3장 (NTC 텍스처)** &
-S3TC/BC4 8 bpp vs. 256 latexmath:[\times]256 NTC **2.62 bpp** (MLP 가중치 2K 상각분 **latexmath:[<] 0.01 bpp**) &
-NTC는 동일 VRAM에서 최대 16배 텍셀(BC1 잠재 압축 결합 시 최대 18배) (Vaidyanathan, 2023)
-**4장 (디노이징·DLSS)** &
-MC latexmath:[1/\sqrt{N}]; 선형 HDR + 4-탭 깊이 검사 + YCoCg Salvi 클리핑 + ``GBuffer-UNet-Denoiser``(알베도 latexmath:[>0.05]) &
-DLSS 2 범용 4배 초해상도, DLSS 3.5(5배 학습 데이터·AI 광선 재구성), DLSS 4(트랜스포머 2배 파라미터·최대 3 프레임 생성)
-**5장 (프레임 보간)** &
-양방향 플로우(``B,2,H,W``) + 전후방 일관성·``in_bounds`` 가림 마스크 + latexmath:[t=0.5] 역방향 워핑; 최소 1프레임 지연 &
-NVIDIA OFA latexmath:[4\times 4] 블록·1/4픽셀 정밀도 (Patait, 2019); RIFE/VRT/LDMVFI 트레이드오프
+| **2장 (하드웨어·정밀도)**
+| latexmath:[200\times 200] RGB 완전연결 latexmath:[= 144\text{억}(120{,}000^2)] 가중치; FP16(2x)·INT8(4x) 절감
+| 최신 NVIDIA SM당 레지스터 latexmath:[\sim 256\text{ KB}] (CUDA 블록/공유 메모리 모델: Nickolls, 2008); Apple M4 Pro(10P+4E CPU, 20코어 GPU, 16코어 ANE 최대 38 TOPS)
+
+| **3장 (NTC 텍스처)**
+| S3TC/BC4 8 bpp vs. 256 latexmath:[\times] 256 NTC **2.62 bpp** (MLP 가중치 2K 상각분 **latexmath:[<] 0.01 bpp**)
+| NTC는 동일 VRAM에서 최대 16배 텍셀(BC1 잠재 압축 결합 시 최대 18배) (Vaidyanathan, 2023)
+
+| **4장 (디노이징·DLSS)**
+| MC latexmath:[1/\sqrt{N}]; 선형 HDR + 4-탭 깊이 검사 + YCoCg Salvi 클리핑 + ``GBufferUNetDenoiser``(알베도 latexmath:[>0.05])
+| DLSS 2 범용 4배 초해상도, DLSS 3.5(5배 학습 데이터·AI 광선 재구성), DLSS 4(트랜스포머 2배 파라미터·최대 3 프레임 생성)
+
+| **5장 (프레임 보간)**
+| 양방향 플로우(``B,2,H,W``) + 전후방 일관성·``in_bounds`` 가림 마스크 + latexmath:[t=0.5] 역방향 워핑; 최소 1프레임 지연
+| NVIDIA OFA latexmath:[4\times 4] 블록·1/4픽셀 정밀도 (Patait, 2019); RIFE/VRT/LDMVFI 트레이드오프
+|===
 
 [[tab-a0-3]]
-.“햇빛이 비치는 중정 ” 프로젝트의 장별 기준 규격 및 검증된 정량 기준선 (2/2: 6--12장)
+.“햇빛이 비치는 중정” 프로젝트의 장별 기준 규격 및 검증된 정량 기준선 (2/2: 6–12장)
 [cols="3*", options="header"]
 |===
 | **단계 (장)** | **중정 장면 기준 규격 및 분석적 계산** | **문헌 근거 및 확인된 기준선**
 
-|===
+| **6장 (컴퓨트 셰이더·뉴럴 셰이딩)**
+| latexmath:[16\times 16] 공유 메모리 타일링(``TILE+1`` 뱅크 충돌 패딩) 및 드라이버 오프셋·``textureLod`` Cooperative Vector MLP
+| DX12 SM 6.9(deprecated) latexmath:[\to] SM 6.10 LinAlg / Vulkan ``vkConvertCooperativeVectorMatrixNV`` / Metal 4 및 Slang ``bwd_diff`` (Bangaru, 2023)
 
-**6장 (뉴럴 셰이딩)** &
-latexmath:[16\times 16] 공유 메모리 타일링(``TILE+1`` 뱅크 충돌 패딩) 및 드라이버 오프셋·``textureLod`` Cooperative Vector MLP &
-DX12 SM 6.9(deprecated) latexmath:[\to] SM 6.10 LinAlg / Vulkan ``vkConvertCooperativeVectorMatrixNV`` / Metal 4 및 Slang ``bwd_diff`` (Bangaru, 2023)
-**7장--8장 (3D·역렌더링)** &
-latexmath:[1/\pi] 역렌더링 + 1D NIS + PyTorch ``HashGridNRC``(EMA 타깃); ``clamp(1-alpha, min=eps)`` 및 사전 곱셈 알파 &
-NRC 5층 latexmath:[\times] 64뉴런 + 1--5% 훈련 광선 (Müller, 2021); 3DGS 100+ fps 실시간 래스터화 (Kerbl, 2023)
-**9장 (뉴럴 머티리얼)** &
-``clamp_-unit_disk`` + ``LinearLayer<4+6, 32>``(latexmath:[1{,}507]개, 약 3 KB) + 박스 밉맵 대조 + Slang 잠재·LOD(``ndotl>0``) &
-L1/래스터 캐시 상주 크기; Slang ``bwd_diff`` 및 하이브리드 미세면 결합 (Zeltner, 2024; Oliveira, 2026)
-**12장 (뉴럴 프로덕션)** &
-연속 6D ``rot6d_to_matrix``; ``RUNNING``·선점 행동 트리; KPCN latexmath:[K=5], latexmath:[\widehat{\mathrm{Var}}(\bar{c}) = \frac{1}{N(N-1)}\sum(c_i-\bar{c})^2] &
-64--128 spp vs. 2,000--4,000+ spp(24+ CPU 시간), 스튜디오 5--10배 가속 (Dahlberg, 2019); NIS+MIS 무편향 결합
+| **7–8장 (3D·역렌더링)**
+| latexmath:[1/\pi] 역렌더링 + 1D NIS + PyTorch ``HashGridNRC``(EMA 타깃); ``clamp(1-alpha, min=eps)`` 및 사전 곱셈 알베도·알파
+| NRC 5층 latexmath:[\times] 64뉴런 + 1–5% 훈련 광선 (Müller, 2021); 3DGS 100+ fps 실시간 래스터화 (Kerbl, 2023)
+
+| **9장 (뉴럴 머티리얼)**
+| ``_clamp_unit_disk`` + ``LinearLayer<4+6, 32>``(latexmath:[1{,}507]개, 약 3 KB) + 박스 밉맵 대조 + Slang 잠재·LOD(``ndotl>0``)
+| L1/래스터 캐시 상주 크기; Slang ``bwd_diff`` 및 하이브리드 미세면 결합 (Zeltner, 2024; Oliveira, 2026)
+
+| **10장 (캐릭터 애니메이션)**
+| 연속 6D 회전 ``rot6d_to_matrix`` + DLS IK(감쇠 항 latexmath:[\lambda^2 I]) + 주기 위상(Animation Cycles)·스타일화 제어
+| 6D 연속 표현의 특이점 제거 (Zhou, 2019); ProtoRes 학습형 IK 및 모션 인비트윈 (Oreshkin, 2022)
+
+| **11장 (게임 AI·RL)**
+| 다중 프레임 ``Status.RUNNING``·선점 행동 트리 + A* 경로 탐색 + GAE·PPO 클리핑(latexmath:[\epsilon=0.2])
+| GT Sophy 초인 레이싱 RL (Wurman, 2022); 범용 픽셀·언어 에이전트 SIMA / SIMA 2 (Google DeepMind, 2024/2025)
+
+| **12장 (뉴럴 프로덕션)**
+| KPCN latexmath:[K=5] 알베도 역변조, latexmath:[\widehat{\mathrm{Var}}(\bar{c}) = \frac{1}{N(N-1)}\sum(c_i-\bar{c})^2], 온라인 NIS + MIS 파워 휴리스틱
+| 64–128 spp vs. 2,000–4,000+ spp(24+ CPU 시간), 스튜디오 5–10배 가속 (Dahlberg, 2019); NIS+MIS 무편향 결합
+|===
 
 === 통합 프로젝트 설계: courtyard_lab
 
-모듈 연결 규약}
+==== 모듈 연결 규약
 
-각 장에 실린 파이썬·셰이더 예제를 하나의 프로젝트 구조(``courtyard_lab/``)로 조립할 때의 표준 인터페이스 설계 규약입니다. 출력 디렉터리의 ``courtyard_lab/run_courtyard_smoke.py``는 CPU 환경에서 NumPy만으로 4K 예산 산정 latexmath:[\to] 알베도 역변조 KPCN 디노이징(PSNR latexmath:[16.34 \to 29.07\text{ dB}]) latexmath:[\to] VFI 출력 규약을 즉시 실행 검증하는 최소 스모크 하네스이며, 아래 은 전체 아키텍처의 텐서 인터페이스를 한눈에 보여 주는 PyTorch 최소 모의 코드입니다.
+각 장에 실린 파이썬·셰이더 예제를 하나의 프로젝트 구조(``courtyard_lab/``)로 조립할 때의 표준 인터페이스 설계 규약입니다. 저장소의 ``examples/courtyard_lab/run_courtyard_smoke.py``는 CPU 환경에서 NumPy만으로 4K 예산 산정 latexmath:[\to] 알베도 역변조 KPCN 디노이징(PSNR latexmath:[16.34 \to 29.07\text{ dB}]) latexmath:[\to] VFI 출력 규약을 즉시 실행 검증하는 최소 스모크 하네스이며, 아래 <<lst-a0-courtyard-integration>>은 전체 아키텍처의 텐서 인터페이스를 한눈에 보여 주는 PyTorch 최소 모의 코드입니다.
 
-*** **공통 텐서 및 좌표 규약:** 이미지 버퍼는 PyTorch 기준 ``(B, C, H, W)`` 선형 HDR RGB(``float32, >= 0.0``), UV 좌표는 ``[0, 1]`` 정규화(``grid_sample`` 변환 시 ``2*uv - 1``), 깊이는 선형 뷰 공간 거리(미터 단위 ``float32``), 모션 벡터는 현재 픽셀에서 이전(또는 참조) 프레임 픽셀을 가리키는 **역방향(Backward) 픽셀 오프셋** latexmath:[(\Delta x, \Delta y)](``(B, 2, H, W)``, 즉 ``x + mv_x``)로 통일합니다. 3·9장의 점 단위 모델(``(N, C)``)은 ``view(B, H, W, C)``와 ``permute(0, 3, 1, 2)``로, 3·10~12장의 NumPy 시뮬레이션은 경계에서 ``torch.from_numpy``로 변환해 연결합니다.
-*** **장별 모듈-심볼 매핑:**
+* **공통 텐서 및 좌표 규약:** 이미지 버퍼는 PyTorch 기준 ``(B, C, H, W)`` 선형 HDR RGB(``float32, >= 0.0``), UV 좌표는 ``[0, 1]`` 정규화(``grid_sample`` 변환 시 ``2*uv - 1``), 깊이는 선형 뷰 공간 거리(미터 단위 ``float32``), 모션 벡터는 현재 픽셀에서 이전(또는 참조) 프레임 픽셀을 가리키는 **역방향(Backward) 픽셀 오프셋** latexmath:[(\Delta x, \Delta y)](``(B, 2, H, W)``, 즉 ``x + mv_x``)로 통일합니다. 3장·9장의 점 단위 모델(``(N, C)``)은 ``view(B, H, W, C)``와 ``permute(0, 3, 1, 2)``로, 10~12장의 NumPy 시뮬레이션은 경계에서 ``torch.from_numpy``로 변환해 연결합니다.
++
+.4×4 픽셀 좌표 변환 및 역방향 워핑 손계산 예시
+****
+가로 4픽셀(인덱스 ``x = 0, 1, 2, 3``) 이미지에서 정규화 좌표 ``uv``와 ``F.grid_sample`` 좌표 ``2*uv - 1``의 대응은 다음과 같습니다.
 
-***** ``01_budget.py``: ``RenderBudget`` 로 해상도·G-버퍼·경로 추적 예산을 산정하고,
-***** ``03_ntc_codec.py``의 ``MultiRes-NeuralTexture`` 가 알베도·거칠기 텍스처를 디코딩하며 ``09_neural_brdf.py``의 ``NeuralBRDFDecoder`` (, ``clamp_unit_disk`` 포함)가 반사율을 평가합니다.
-***** ``06_slang_coopvec`` 모듈이 ``eval-NeuralShade-Coop`` 및 ``bwd_diff`` 셰이더(·)를 GPU 백엔드에 컴파일하며,
-***** ``07_nrc_hashgrid.py``의 ``HashGridNRC`` 가 다중 반사 간접광을 캐싱해 1 spp HDR 노이즈 버퍼를 생성합니다.
-* ``04_temporal_denoiser.py``의 ``temporal_hdr``와 ``GBuffer-UNetDenoiser``가 HDR 누적·알베도 안전 역변조·U-Net 복원을 수행하고,
-***** ``05_vfi_warp.py``의 ``{compute_mask} 및 ``{interpolate_ 이 HUD 합성 직전에 중간 프레임을 보간합니다.
-***** ``10_ik_ai_mis.py``가 ``rot6d_to_matrix`` , ``Status.RUNNING`` 행동 트리 , 오프라인 ``{kpcn_reconstruct}와 ``{mis_heuristic} (·)을 구동합니다.
+* ``x = 0`` latexmath:[\to] ``uv = 0.00`` latexmath:[\to] ``grid = -1.00`` (왼쪽 끝)
+* ``x = 1`` latexmath:[\to] ``uv = 0.33`` latexmath:[\to] ``grid = -0.33``
+* ``x = 2`` latexmath:[\to] ``uv = 0.67`` latexmath:[\to] ``grid = +0.33``
+* ``x = 3`` latexmath:[\to] ``uv = 1.00`` latexmath:[\to] ``grid = +1.00`` (오른쪽 끝)
 
-<<lst-a0-courtyard-integration>>은 위 규약을 따르는 단일 PyTorch ``(1, 3, 32, 32)`` 선형 HDR 텐서가 NTC latexmath:[\to] BRDF latexmath:[\to] NRC latexmath:[\to] 시공간 HDR 디노이저 latexmath:[\to] VFI 중간 프레임 보간까지 한 번에 관통하도록 조립한 ``courtyard_lab`` 통합 스모크 파이프라인입니다.
+만약 물체가 오른쪽으로 1픽셀 이동했다면, 새 프레임의 픽셀 ``x = 2``는 이전 프레임의 ``x = 1``에서 색을 가져와야 합니다(역방향 오프셋 ``mv_x = -1``, 즉 ``2 + (-1) = 1``). 출력 이미지의 **모든 픽셀이 스스로 이전 프레임에서 값을 당겨오므로(pull)**, 순방향 투사(push)와 달리 중간에 **빈 구멍(hole)이 생기지 않습니다.**
+****
+
+* **장별 권장 모듈-심볼 매핑 (패키지 설계도):** 아래 ``01_budget.py``~``10_ik_ai_mis.py``는 저장소에 미리 나눠진 파일이 아니라, 본문 각 장의 코드 리스팅을 독자가 하나의 통합 패키지로 묶을 때 사용하는 **권장 모듈 설계도**입니다(실제 즉시 실행 가능한 스모크 스크립트는 ``examples/courtyard_lab/run_courtyard_smoke.py``입니다).
+** ``01_budget.py``: ``render_budget_report`` (1장 예산 산정 및 ``examples/courtyard_lab/run_courtyard_smoke.py``)로 해상도·G-버퍼·경로 추적 예산을 산정하고,
+** ``03_ntc_codec.py``의 ``MultiResNeuralTexture`` (<<lst-03-3>>)가 알베도·거칠기 텍스처를 디코딩하며 ``09_neural_brdf.py``의 ``NeuralBRDFDecoder`` (<<lst-09-1>>, ``_clamp_unit_disk`` 포함)가 반사율을 평가합니다.
+** ``06_slang_coopvec`` 모듈이 ``evalNeuralShadeCoop`` (<<lst-06-3>>) 및 ``bwd_diff`` 셰이더(<<lst-ch6-slang-autodiff>>)를 GPU 백엔드에 컴파일하며,
+** ``07_nrc_hashgrid.py``의 ``HashGridNRC`` (<<lst-07-4>>)가 다중 반사 간접광을 캐싱해 1 spp HDR 노이즈 버퍼를 생성합니다.
+** ``04_temporal_denoiser.py``의 ``temporal_accumulate_hdr`` (<<lst-04-3>>)와 ``GBufferUNetDenoiser`` (<<lst-04-5>>)가 HDR 누적·알베도 안전 역변조·U-Net 복원을 수행하고,
+** ``05_vfi_warp.py``의 ``compute_occlusion_mask`` 및 ``interpolate_midframe`` (<<lst-05-2>>)이 HUD 합성 직전에 중간 프레임을 보간합니다.
+** ``10_ik_ai_mis.py``가 ``rot6d_to_matrix`` (<<lst-ch10-rot6d-dls-ik>>), ``Status.RUNNING`` 행동 트리(<<lst-ch11-bt-async>>), 오프라인 ``kpcn_style_reconstruct`` (<<lst-ch12-kpcn-reconstruct>>)와 ``mis_power_heuristic`` (<<lst-ch12-nis-mis>>)을 구동합니다.
+
+<<lst-a0-courtyard-integration>>은 위 규약을 따르는 단일 PyTorch ``(1, 3, 32, 32)`` 선형 HDR 텐서가 NTC latexmath:[\to] BRDF latexmath:[\to] NRC latexmath:[\to] 시공간 HDR 디노이저 latexmath:[\to] VFI 중간 프레임 보간까지 한 번에 관통하도록 조립한 ``courtyard_lab`` 통합 스모크 파이프라인입니다. 특히 ``frame_b``를 가로 1픽셀 이동시켜 역방향 워핑 정렬 효과를 직접 확인할 수 있습니다.
 
 [[lst-a0-courtyard-integration]]
 .통합 규약(``(B, C, H, W)`` 선형 HDR 텐서) 기반 ``courtyard_lab`` 엔드투엔드 파이프라인
@@ -125,7 +165,7 @@ class CourtyardMiniPipeline(nn.Module):
         super().__init__()
         self.ntc_grid = nn.Parameter(
             torch.rand(1, 4, 16, 16, device=dev) * 0.5 + 0.2
-        )
+        )  # (1, 4, 16, 16): 알베도(3) + 거칠기(1)
         self.brdf_fc = nn.Sequential(nn.Linear(8, 16), nn.ReLU(), nn.Linear(16, 3))
         self.nrc_fc = nn.Sequential(nn.Linear(3, 16), nn.ReLU(), nn.Linear(16, 3))
         self.denoise_conv = nn.Conv2d(7, 3, kernel_size=3, padding=1)  # HDR+Nrm+D
@@ -135,26 +175,27 @@ class CourtyardMiniPipeline(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor]:
         b, _, h, w = normal.shape
         # 1) NTC 그리드 조회: (B, 4, H, W) 알베도(3) + 거칠기(1)
-        g = uv_grid * 2.0 - 1.0
-        grid_b = self.ntc_grid.expand(b, -1, -1, -1)
-        mat = F.grid_sample(grid_b, g, align_corners=True)
-        albedo = mat[:, :3].clamp(min=0.05)
-        feat_1d = mat.permute(0, 2, 3, 1).reshape(-1, 4)
+        g = uv_grid * 2.0 - 1.0  # (B, H, W, 2) in [-1, 1]
+        grid_b = self.ntc_grid.expand(b, -1, -1, -1)  # (B, 4, 16, 16)
+        mat = F.grid_sample(grid_b, g, align_corners=True)  # (B, 4, H, W)
+        albedo = mat[:, :3].clamp(min=0.05)  # (B, 3, H, W)
+        feat_1d = mat.permute(0, 2, 3, 1).reshape(-1, 4)  # (B*H*W, 4)
         # 2) 단위 원판 클램프 접선 방향 (4D) + 잠재 (4D) -> BRDF
         dirs = torch.tensor(
             [[0.3, 0.2, 0.1, -0.2]], device=albedo.device
-        ).expand(feat_1d.shape[0], 4)
+        ).expand(feat_1d.shape[0], 4)  # (B*H*W, 4)
         brdf = F.softplus(self.brdf_fc(torch.cat([dirs, feat_1d], dim=-1)))
         # 3) Hash-Grid NRC 간접광 근사 + 직접광 합산 -> 선형 HDR (B, 3, H, W)
         ind = F.softplus(self.nrc_fc(normal.permute(0, 2, 3, 1).reshape(-1, 3)))
         hdr_raw = ((brdf + 0.3 * ind).view(b, h, w, 3).permute(0, 3, 1, 2)) * 2.0
         # 4) 알베도 안전 역변조 + G-버퍼 U-Net 스타일 잔차 디노이징
-        irrad = hdr_raw / albedo.clamp(min=0.05)
-        enc_in = torch.cat([irrad, normal, depth], dim=1)
-        dec = F.softplus(self.denoise_conv(enc_in))
+        irrad = hdr_raw / albedo.clamp(min=0.05)  # (B, 3, H, W) 조명 성분 분리
+        enc_in = torch.cat([irrad, normal, depth], dim=1)  # (B, 7, H, W)
+        dec = F.softplus(self.denoise_conv(enc_in))  # (B, 3, H, W)
         return (dec * albedo).clamp(min=0.0), albedo
 
 def warp_bchw(img: torch.Tensor, flow: torch.Tensor) -> torch.Tensor:
+    """역방향 모션 벡터 flow (B, 2, H, W)로 img (B, C, H, W)를 워핑합니다."""
     _, _, h, w = img.shape
     yy, xx = torch.meshgrid(
         torch.arange(h, device=img.device, dtype=img.dtype),
@@ -163,30 +204,48 @@ def warp_bchw(img: torch.Tensor, flow: torch.Tensor) -> torch.Tensor:
     )
     gx = 2.0 * (xx.unsqueeze(0) + flow[:, 0]) / max(w - 1, 1) - 1.0
     gy = 2.0 * (yy.unsqueeze(0) + flow[:, 1]) / max(h - 1, 1) - 1.0
-    grid = torch.stack([gx, gy], dim=-1)
+    grid = torch.stack([gx, gy], dim=-1)  # (B, H, W, 2)
     return F.grid_sample(
         img, grid, padding_mode="border", align_corners=True
     )
 
 if __name__ == "__main__":
+    torch.manual_seed(0)
     dev = torch.device("cpu")
     pipe = CourtyardMiniPipeline(dev)
-    lin = torch.linspace(0, 1, 32)
+    lin = torch.linspace(0, 1, 32, device=dev)
     yy, xx = torch.meshgrid(lin, lin, indexing="ij")
-    uv = torch.stack([xx, yy], dim=-1).unsqueeze(0).to(dev)
-    nrm_base = torch.tensor([0.1, 0.2, 1.0]).view(1, 3, 1, 1)
-    nrm = F.normalize(nrm_base.expand(1, 3, 32, 32), dim=1)
-    dep = torch.full((1, 1, 32, 32), 5.0, device=dev)
-    frame_a, _ = pipe.forward_frame(uv, nrm, dep)
-    frame_b, _ = pipe.forward_frame(uv, nrm, dep)
-    flow = torch.zeros(1, 2, 32, 32, device=dev)
-    mid_hdr = 0.5 * warp_bchw(frame_a, flow) + 0.5 * warp_bchw(frame_b, flow)
+    uv_a = torch.stack([xx, yy], dim=-1).unsqueeze(0)  # (1, 32, 32, 2)
+    # 1픽셀 오른쪽 이동을 모사한 프레임 B의 UV 좌표
+    uv_b = torch.stack([(xx - 1.0 / 31.0).clamp(0.0, 1.0), yy], dim=-1).unsqueeze(0)
+    nrm_base = torch.tensor([0.1, 0.2, 1.0], device=dev).view(1, 3, 1, 1)
+    nrm = F.normalize(nrm_base.expand(1, 3, 32, 32), dim=1)  # (1, 3, 32, 32)
+    dep = torch.where(xx < 0.5, 2.0, 5.0).view(1, 1, 32, 32)  # 전경 2m / 배경 5m
+    frame_a, alb = pipe.forward_frame(uv_a, nrm, dep)
+    frame_b, _ = pipe.forward_frame(uv_b, nrm, dep)
+    # t=0.5 중간 프레임: A는 -0.5px, B는 +0.5px 방향으로 역방향 워핑
+    flow_to_a = torch.tensor([-0.5, 0.0], device=dev).view(1, 2, 1, 1).expand(1, 2, 32, 32)
+    flow_to_b = torch.tensor([0.5, 0.0], device=dev).view(1, 2, 1, 1).expand(1, 2, 32, 32)
+    mid_hdr = 0.5 * warp_bchw(frame_a, flow_to_a) + 0.5 * warp_bchw(frame_b, flow_to_b)
+    raw_diff = (frame_b[..., 1:-1] - frame_a[..., 1:-1]).abs().mean().item()
+    aligned_b = warp_bchw(frame_b, torch.tensor([1.0, 0.0], device=dev).view(1, 2, 1, 1).expand(1, 2, 32, 32))
+    warp_diff = (aligned_b[..., 1:-1] - frame_a[..., 1:-1]).abs().mean().item()
     print(
         f"courtyard_lab 출력: {tuple(mid_hdr.shape)} "
-        f"| HDR 최대: {mid_hdr.max():.3f}"
+        f"| HDR 최대: {mid_hdr.max():.3f} "
+        f"| 정렬 전/후 L1 차: {raw_diff:.4f} -> {warp_diff:.4f}"
     )
 ----
 
+.예상 출력 및 정상 동작 기준
+[source,text]
+----
+courtyard_lab 출력: (1, 3, 32, 32) | HDR 최대: 0.721 | 정렬 전/후 L1 차: 0.0114 -> 0.0005
+----
+
+역방향 워핑으로 1픽셀 이동을 보정한 뒤 ``frame_a``와 ``frame_b`` 사이의 L1 오차가 크게 줄어드는 것(약 20배 감소)을 통해 공통 좌표 규약과 워핑 부호가 정확히 일치함을 확인할 수 있습니다.
+
+[[app-sdk-reproducibility]]
 === 의존성, SDK 및 빌드 재현성 안내
 
 실전 GPU 드라이버와 Python·Slang 툴체인을 연결할 때는 운영체제와 GPU 벤더마다 필요한 SDK와 API 확장이 다릅니다. <<tab-a0-4>>는 이 책의 모든 예제를 독자의 로컬 워크스테이션에서 재현·빌드하기 위한 소프트웨어 및 하드웨어 요구 사양을 정리한 표입니다.
@@ -212,7 +271,15 @@ if __name__ == "__main__":
 
 독자 여러분의 PC나 노트북(NVIDIA GPU, Apple Silicon Mac, 또는 CPU)에서 위 모듈들의 실제 실행 시간과 메모리, 화질을 직접 계측해 보려면 **워밍업(Warmup)**과 **디바이스 동기화(Synchronize)**를 반드시 지켜야 합니다. GPU 커널 호출은 비동기이므로 동기화 없이 ``time.perf_counter()``만 재면 커널 실행 시간이 아니라 CPU 큐 제출 시간만 측정되는 함정에 빠집니다.
 
-또한 실시간 게임이나 인터랙티브 앱에서는 평균 지연(``avg_ms``)만 좋다고 안심할 수 없습니다. 셰이더 캐시 미스나 가비지 컬렉션 때문에 간헐적으로 튀는 꼬리 지연(**p95/p99 ms**)이 16.67ms 예산을 넘기면 화면이 뚝 끊기며, ``include_backward=True``를 켜고 미분 가능한 역전파 패스까지 함께 재어야 학습·역렌더링 파이프라인의 진짜 병목을 파악할 수 있습니다. <<lst-a0-1>>은 CUDA 및 Apple MPS 메모리 추적, 꼬리 백분위수(``p50/p95/p99``), NaN 안전 PSNR, 경계 오차(``edge_mae``), 그리고 역전파 포함 측정을 모두 지원하는 표준 프로파일링 하네스입니다.
+또한 실시간 게임이나 인터랙티브 앱에서는 평균 지연(``avg_ms``)만 좋다고 안심할 수 없습니다. 셰이더 캐시 미스나 가비지 컬렉션 때문에 간헐적으로 튀는 꼬리 지연(**p95/p99 ms**)이 60fps의 16.67ms 예산을 넘기면 화면이 뚝 끊기며(스터터링), ``include_backward=True``를 켜고 미분 가능한 역전파 패스까지 함께 재어야 학습·역렌더링 파이프라인의 진짜 병목을 파악할 수 있습니다.
+
+.출력 수치 해석 가이드 (입문자용)
+****
+* **실행 시간 감각:** ``128×128`` 합성곱 단일 패스 기준으로 GPU(CUDA/MPS)에서는 보통 **0.1~1.5 ms**, CPU에서는 **1~10 ms** 내외가 정상 범위입니다. ``p99_ms``가 ``avg_ms``보다 3배 이상 치솟는다면 메모리 할당이나 셰이더 컴파일 스파이크를 의심해야 합니다.
+* **PSNR vs. Edge MAE:** 전체 이미지 평균인 PSNR은 배경이 넓을수록 경계 흐림(blur)을 숨기기 쉽습니다. 반면 ``Edge MAE``는 물체 윤곽선 픽셀만 골라 L1 오차를 재므로, 디노이저가 경계를 뭉개면 즉시 나빠집니다(일반적으로 ``0.05`` 미만이면 윤곽 보존이 양호합니다).
+****
+
+<<lst-a0-1>>은 CUDA 및 Apple MPS 메모리 추적, 꼬리 백분위수(``p50/p95/p99``), NaN 안전 PSNR, 경계 오차(``edge_mae``), 그리고 역전파 포함 측정을 모두 지원하는 표준 프로파일링 하네스입니다.
 
 [[lst-a0-1]]
 .동기화 지연 백분위수·CUDA/MPS VRAM·NaN 안전 PSNR·Edge MAE·역전파를 재는 하네스
@@ -326,12 +393,21 @@ def benchmark_pass(
     }
 
 if __name__ == "__main__":
+    torch.manual_seed(42)
     dev = detect_device()
-    x = torch.randn(1, 16, 128, 128, device=dev)
-    layer = torch.nn.Conv2d(16, 16, kernel_size=3, padding=1).to(dev)
+    # 경계선(step edge)이 있는 합성 정답 이미지 gt: (1, 3, 128, 128)
+    gt = torch.full((1, 3, 128, 128), 0.25, device=dev)
+    gt[:, :, :, 64:] = 0.85
+    noisy = (gt + 0.15 * torch.randn_like(gt)).clamp(min=0.0)  # (1, 3, 128, 128)
+    # 3x3 채널별 평균 스무딩 커널로 초기화해 의미 있는 PSNR/EdgeMAE 기준선 측정
+    layer = torch.nn.Conv2d(3, 3, kernel_size=3, padding=1, bias=False).to(dev)
+    with torch.no_grad():
+        layer.weight.zero_()
+        for c in range(3):
+            layer.weight[c, c].fill_(1.0 / 9.0)
     for mode, bwd in [("추론(no_grad)", False), ("미분(backward)", True)]:
         st = benchmark_pass(
-            lambda: torch.relu(layer(x)), dev, ref=x,
+            lambda: layer(noisy), dev, ref=gt,
             include_backward=bwd, zero_grad_fn=layer.zero_grad,
         )
         print(
@@ -341,6 +417,15 @@ if __name__ == "__main__":
             f"| PSNR={st['psnr_db']:.2f}dB | EdgeMAE={st['edge_mae']:.4f}"
         )
 ----
+
+.예상 출력 예시 (CPU/MPS/CUDA 환경에 따라 ms와 VRAM은 달라짐)
+[source,text]
+----
+[cpu | 추론(no_grad)] avg=1.42ms p95=1.78ms p99=2.15ms | VRAM=0.00MB | PSNR=25.63dB | EdgeMAE=0.1976
+[cpu | 미분(backward)] avg=3.18ms p95=3.95ms p99=4.40ms | VRAM=0.00MB | PSNR=25.63dB | EdgeMAE=0.1976
+----
+
+단순 3×3 박스 필터는 평탄 영역의 노이즈를 줄여 PSNR을 16.5 dB대에서 약 25.6 dB로 끌어올리지만, 경계선(``x = 64``)을 뭉개기 때문에 ``EdgeMAE``가 약 ``0.20``으로 높게 남습니다. 4장의 에지 인식 필터(SVGF/KPCN)로 교체했을 때 ``EdgeMAE``가 얼마나 급감하는지 비교해 보시기 바랍니다.
 
 이 하네스를 이용해 2장의 양자화, 3장의 NTC(``MultiResNeuralTexture``), 4장의 디노이저(``GBufferUNetDenoiser``), 9장의 BRDF 디코더(``NeuralBRDFDecoder``), 그리고 통합 스모크 파이프라인(``CourtyardMiniPipeline``)을 여러분의 실제 하드웨어 위에서 직접 측정해 보시기 바랍니다. 실시간 60fps의 16.67ms 예산 중 각 패스가 몇 밀리초를 차지하고 꼬리 지연 ``p99``가 안전한지 직접 눈으로 확인하는 순간, 책 속의 이론이 살아 있는 시스템 엔지니어링 감각으로 완성될 것입니다.
 
@@ -408,8 +493,8 @@ if __name__ == "__main__":
 - [[[sun2018]]] Sun, Deqing and Yang, Xiaodong and Liu, Ming-Yu and Kautz, Jan (2018). _PWC-Net: CNNs for Optical Flow Using Pyramid, Warping, and Cost Volume_. Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). DOI: https://doi.org/10.1109/CVPR.2018.00931[10.1109/CVPR.2018.00931].
 - [[[sztrajman2021]]] Sztrajman, Alejandro and Rainer, Gilles and Ritschel, Tobias and Weyrich, Tim (2021). _Neural BRDF Representation and Importance Sampling_. Computer Graphics Forum (EGSR). DOI: https://doi.org/10.1111/cgf.14335[10.1111/cgf.14335].
 - [[[tancik2020]]] Tancik, Matthew and Srinivasan, Pratul P. and Mildenhall, Ben and Fridovich-Keil, Sara and Raghavan, Nithin and Singhal, Utkarsh and Ramamoorthi, Ravi and Barron, Jonathan T. and Ng, Ren (2020). _Fourier Features Let Networks Learn High Frequency Functions in Low Dimensional Domains_. Advances in Neural Information Processing Systems (NeurIPS). DOI: https://doi.org/10.48550/arXiv.2006.10739[10.48550/arXiv.2006.10739].
-- [[[tewari2020]]] Tewari, Ayush and Fried, Ohad and Thies, Justus and Sitzmann, Vincent and Lombardi, Stephen and Sunkavalli, Kalyan and Martin-Brualla, Ricardo and Simon, Tomas and Saragih, Jason and Nie\ssner, Matthias and Pandey, Rohit and Fanello, Sean and Wetzstein, Gordon and Zhu, Jun-Yan and Theobalt, Christian and Agrawala, Maneesh and Shechtman, Eli and Goldman, Dan B. and Zollhöfer, Michael (2020). _State of the Art on Neural Rendering_. Computer Graphics Forum (Eurographics STAR). DOI: https://doi.org/10.1111/cgf.14022[10.1111/cgf.14022].
-- [[[tewari2022]]] Tewari, Ayush and Thies, Justus and Mildenhall, Ben and Srinivasan, Pratul and Tretschk, Edgar and Yifan, Wang and Lassner, Christoph and Sitzmann, Vincent and Martin-Brualla, Ricardo and Lombardi, Stephen and Simon, Tomas and Theobalt, Christian and Nie\ssner, Matthias and Barron, Jonathan T. and Wetzstein, Gordon and Zollhöfer, Michael and Golyanik, Vladislav (2022). _Advances in Neural Rendering_. Computer Graphics Forum (Eurographics STAR). DOI: https://doi.org/10.1111/cgf.14507[10.1111/cgf.14507].
+- [[[tewari2020]]] Tewari, Ayush and Fried, Ohad and Thies, Justus and Sitzmann, Vincent and Lombardi, Stephen and Sunkavalli, Kalyan and Martin-Brualla, Ricardo and Simon, Tomas and Saragih, Jason and Nießner, Matthias and Pandey, Rohit and Fanello, Sean and Wetzstein, Gordon and Zhu, Jun-Yan and Theobalt, Christian and Agrawala, Maneesh and Shechtman, Eli and Goldman, Dan B. and Zollhöfer, Michael (2020). _State of the Art on Neural Rendering_. Computer Graphics Forum (Eurographics STAR). DOI: https://doi.org/10.1111/cgf.14022[10.1111/cgf.14022].
+- [[[tewari2022]]] Tewari, Ayush and Thies, Justus and Mildenhall, Ben and Srinivasan, Pratul and Tretschk, Edgar and Yifan, Wang and Lassner, Christoph and Sitzmann, Vincent and Martin-Brualla, Ricardo and Lombardi, Stephen and Simon, Tomas and Theobalt, Christian and Nießner, Matthias and Barron, Jonathan T. and Wetzstein, Gordon and Zollhöfer, Michael and Golyanik, Vladislav (2022). _Advances in Neural Rendering_. Computer Graphics Forum (Eurographics STAR). DOI: https://doi.org/10.1111/cgf.14507[10.1111/cgf.14507].
 - [[[vaidyanathan2023]]] Vaidyanathan, Karthik and Salvi, Marco and Wronski, Bartlomiej and Akenine-Möller, Tomas and Ebelin, Pontus and Lefohn, Aaron (2023). _Random-Access Neural Compression of Material Textures_. ACM Transactions on Graphics (SIGGRAPH). DOI: https://doi.org/10.1145/3592407[10.1145/3592407].
 - [[[vaswani2017]]] Vaswani, Ashish and Shazeer, Noam and Parmar, Niki and Uszkoreit, Jakob and Jones, Llion and Gomez, Aidan N. and Kaiser, Łukasz and Polosukhin, Illia (2017). _Attention Is All You Need_. Advances in Neural Information Processing Systems (NeurIPS). DOI: https://doi.org/10.48550/arXiv.1706.03762[10.48550/arXiv.1706.03762].
 - [[[veach1997]]] Veach, Eric (1997). _Robust Monte Carlo Methods for Light Transport Simulation_. Ph.D. Thesis, Stanford University. https://graphics.stanford.edu/papers/veach_thesis/.
@@ -420,7 +505,7 @@ if __name__ == "__main__":
 - [[[xiao2020]]] Xiao, Lei and Nouri, Salah and Chapman, Matt and Fix, Alexander and Lanman, Douglas and Kaplanyan, Anton (2020). _Neural Supersampling for Real-Time Rendering_. ACM Transactions on Graphics (SIGGRAPH). DOI: https://doi.org/10.1145/3386569.3392376[10.1145/3386569.3392376].
 - [[[xie2022]]] Xie, Yiheng and Takikawa, Towaki and Saito, Shunsuke and Litany, Or and Yan, Shiqin and Khan, Numair and Tombari, Federico and Tompkin, James and Sitzmann, Vincent and Sridhar, Srinath (2022). _Neural Fields in Visual Computing and Beyond_. Computer Graphics Forum (Eurographics STAR). DOI: https://doi.org/10.1111/cgf.14505[10.1111/cgf.14505].
 - [[[yang2020]]] Yang, Lei and Liu, Shiqiu and Salvi, Marco (2020). _A Survey of Temporal Antialiasing Techniques_. Computer Graphics Forum. DOI: https://doi.org/10.1111/cgf.14018[10.1111/cgf.14018].
-- [[[yifan2019]]] Yifan, Wang and Serena, Felice and Wu, Shihao and \"Oztireli, Cengiz and Sorkine-Hornung, Olga (2019). _Differentiable Surface Splatting for Point-Based Geometry Processing_. ACM Transactions on Graphics (SIGGRAPH Asia). DOI: https://doi.org/10.1145/3355089.3356513[10.1145/3355089.3356513].
+- [[[yifan2019]]] Yifan, Wang and Serena, Felice and Wu, Shihao and Öztireli, Cengiz and Sorkine-Hornung, Olga (2019). _Differentiable Surface Splatting for Point-Based Geometry Processing_. ACM Transactions on Graphics (SIGGRAPH Asia). DOI: https://doi.org/10.1145/3355089.3356513[10.1145/3355089.3356513].
 - [[[zeltner2024]]] Zeltner, Tizian and Rousselle, Fabrice and Weidlich, Andrea and Clarberg, Petrik and Novák, Jan and Bitterli, Benedikt and Evans, Alex and Davidovič, Tomáš and Kallweit, Simon and Lefohn, Aaron (2024). _Real-Time Neural Appearance Models_. ACM Transactions on Graphics (SIGGRAPH). DOI: https://doi.org/10.1145/3658145[10.1145/3658145].
 - [[[zhang2018]]] Zhang, Richard and Isola, Phillip and Efros, Alexei A. and Shechtman, Eli and Wang, Oliver (2018). _The Unreasonable Effectiveness of Deep Features as a Perceptual Metric (LPIPS)_. Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). DOI: https://doi.org/10.1109/CVPR.2018.00068[10.1109/CVPR.2018.00068].
 - [[[zhou2019]]] Zhou, Yi and Barnes, Connelly and Lu, Jingwan and Yang, Jimei and Li, Hao (2019). _On the Continuity of Rotation Representations in Neural Networks_. Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR). DOI: https://doi.org/10.1109/CVPR.2019.00589[10.1109/CVPR.2019.00589].

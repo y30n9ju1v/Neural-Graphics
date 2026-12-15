@@ -28,6 +28,14 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 ==== 엄밀한 수식 전개: 카지야 렌더링 방정식과 노이만 급수
 
+.입문자 직관 먼저 잡기: 입체각과 latexmath:[\pi], 그리고 등비수열로 보는 노이만 급수
+****
+아래 수식에는 ‘입체각(sr)’과 ‘노이만 급수’라는 낯선 용어가 나옵니다. 수식을 읽기 전에 두 가지 직관만 먼저 잡아 둡시다.
+
+* **왜 람베르시안 BRDF에는 latexmath:[1/\pi]가 붙을까요?** 반지름이 1인 반구 전체의 넓이(입체각)는 latexmath:[2\pi]이지만, 빛이 비스듬히 들어올수록 단위 면적당 에너지가 latexmath:[\cos\theta]만큼 줄어듭니다. 반구 전체에 걸쳐 latexmath:[\cos\theta]를 곱해 적분하면 latexmath:[\int_0^{2\pi}\!\int_0^{\pi/2} \cos\theta \sin\theta\, d\theta\, d\phi = 2\pi \cdot \frac{1}{2} = \pi]가 됩니다. 따라서 모든 방향으로 고르게 빛을 반사하는 표면이 들어온 에너지(100%)를 초과하지 않으려면 반사율 latexmath:[\rho]를 반드시 latexmath:[\pi]로 나눈 latexmath:[\rho/\pi]여야 합니다.
+* **노이만 급수는 3D 빛 반사의 등비수열입니다:** 벽이 들어온 빛의 10%(latexmath:[r = 0.1])만 반사하는 방에 100 lm 전구를 켜면, 직접 닿는 빛 100, 한 번 더 튕긴 간접광 10, 두 번 튕긴 간접광 1, ... 식으로 등비수열 latexmath:[100(1 + 0.1 + 0.01 + \cdots) = \frac{100}{1 - 0.1} \approx 111.1]에 수렴합니다. 아래의 노이만 급수 latexmath:[(I - \mathcal{T})^{-1}L_e = \sum_{k=0}^\infty \mathcal{T}^k L_e]는 바로 이 등비수열 공식을 3D 빛 수송 연산자 latexmath:[\mathcal{T}]로 확장한 것입니다.
+****
+
 표면 위의 한 점 latexmath:[\mathbf{x} \in \mathcal{M}](장면 표면 다양체)에서 단위 법선 벡터 latexmath:[\mathbf{n}(\mathbf{x}) \in \mathbb{S}^2]가 주어졌을 때, 관찰 방향 latexmath:[\omega_o \in \Omega(\mathbf{x})](법선 기준 상반구 latexmath:[\Omega(\mathbf{x}) = \{\omega \in \mathbb{S}^2 \mid \omega \cdot \mathbf{n}(\mathbf{x}) > 0\}])로 나가는 출사 방사 휘도(Outgoing Radiance) latexmath:[L_o(\mathbf{x}, \omega_o)]는 다음과 같은 제2종 프레드홀름 적분 방정식(Fredholm Integral Equation of the Second Kind)으로 정의됩니다.
 [stem]
 ++++
@@ -38,12 +46,12 @@ L_o(\mathbf{x}, \omega_o) = L_e(\mathbf{x}, \omega_o) + \int_{\Omega(\mathbf{x})
 ++++
 여기서 각 기호의 물리적 의미와 단위는 다음과 같습니다.
 
-*** latexmath:[L_o(\mathbf{x}, \omega_o)] latexmath:[ [\mathrm{W \cdot sr^{-1} \cdot m^{-2}}\]]: 점 latexmath:[\mathbf{x}]에서 방향 latexmath:[\omega_o]로 방출·반사되어 나가는 출사 방사 휘도입니다.
-*** latexmath:[L_e(\mathbf{x}, \omega_o)] latexmath:[ [\mathrm{W \cdot sr^{-1} \cdot m^{-2}}\]]: 표면이 스스로 방출하는 **자체 방출광(Emitted Radiance)**입니다. 광원이 아닌 일반 벽돌 표면에서는 latexmath:[L_e = 0]입니다.
-*** latexmath:[f_r(\mathbf{x}, \omega_i, \omega_o)] latexmath:[ [\mathrm{sr^{-1}}\]]: **양방향 반사 분포 함수(BRDF, Bidirectional Reflectance Distribution Function)**로, 입사 방향 latexmath:[\omega_i]로 들어온 미소 복사 조도(Irradiance) latexmath:[dE_i = L_i(\mathbf{x}, \omega_i)(\omega_i \cdot \mathbf{n})\,d\omega_i] 대비 관찰 방향 latexmath:[\omega_o]로 반사되는 미소 방사 휘도 latexmath:[dL_o]의 비율(latexmath:[f_r = dL_o / dE_i])입니다.
-*** latexmath:[L_i(\mathbf{x}, \omega_i)] latexmath:[ [\mathrm{W \cdot sr^{-1} \cdot m^{-2}}\]]: 점 latexmath:[\mathbf{x}]로 방향 latexmath:[\omega_i]에서 들어오는 **입사 방사 휘도(Incident Radiance)**입니다. 진공(또는 투명 매질)에서 방사 휘도는 직선을 따라 보존되므로, 광선 추적 연산자 latexmath:[\mathbf{x}' = \mathrm{raycast}(\mathbf{x}, \omega_i)]를 통해 latexmath:[L_i(\mathbf{x}, \omega_i) = L_o(\mathbf{x}', -\omega_i)]로 재귀적으로 연결됩니다.
-*** latexmath:[(\omega_i \cdot \mathbf{n}) = \cos\theta_i]: **람베르트 코사인 법칙(Lambert's Cosine Law)**에 의한 기하학적 투영 인자입니다. 빛이 표면에 비스듬히 들어올수록 같은 광속이 더 넓은 면적에 퍼지므로 단위 면적당 에너지가 latexmath:[\cos\theta_i]만큼 줄어듭니다.
-*** latexmath:[d\omega_i] latexmath:[ [\mathrm{sr}\]]: 상반구 latexmath:[\Omega(\mathbf{x})] 위의 미소 입체각(Solid Angle) 요소입니다.
+* latexmath:[L_o(\mathbf{x}, \omega_o)] latexmath:[ [\mathrm{W \cdot sr^{-1} \cdot m^{-2}}\]]: 점 latexmath:[\mathbf{x}]에서 방향 latexmath:[\omega_o]로 방출·반사되어 나가는 출사 방사 휘도입니다.
+* latexmath:[L_e(\mathbf{x}, \omega_o)] latexmath:[ [\mathrm{W \cdot sr^{-1} \cdot m^{-2}}\]]: 표면이 스스로 방출하는 **자체 방출광(Emitted Radiance)**입니다. 광원이 아닌 일반 벽돌 표면에서는 latexmath:[L_e = 0]입니다.
+* latexmath:[f_r(\mathbf{x}, \omega_i, \omega_o)] latexmath:[ [\mathrm{sr^{-1}}\]]: **양방향 반사 분포 함수(BRDF, Bidirectional Reflectance Distribution Function)**로, 입사 방향 latexmath:[\omega_i]로 들어온 미소 복사 조도(Irradiance) latexmath:[dE_i = L_i(\mathbf{x}, \omega_i)(\omega_i \cdot \mathbf{n})\,d\omega_i] 대비 관찰 방향 latexmath:[\omega_o]로 반사되는 미소 방사 휘도 latexmath:[dL_o]의 비율(latexmath:[f_r = dL_o / dE_i])입니다.
+* latexmath:[L_i(\mathbf{x}, \omega_i)] latexmath:[ [\mathrm{W \cdot sr^{-1} \cdot m^{-2}}\]]: 점 latexmath:[\mathbf{x}]로 방향 latexmath:[\omega_i]에서 들어오는 **입사 방사 휘도(Incident Radiance)**입니다. 진공(또는 투명 매질)에서 방사 휘도는 직선을 따라 보존되므로, 광선 추적 연산자 latexmath:[\mathbf{x}' = \mathrm{raycast}(\mathbf{x}, \omega_i)]를 통해 latexmath:[L_i(\mathbf{x}, \omega_i) = L_o(\mathbf{x}', -\omega_i)]로 재귀적으로 연결됩니다.
+* latexmath:[(\omega_i \cdot \mathbf{n}) = \cos\theta_i]: **람베르트 코사인 법칙(Lambert's Cosine Law)**에 의한 기하학적 투영 인자입니다. 빛이 표면에 비스듬히 들어올수록 같은 광속이 더 넓은 면적에 퍼지므로 단위 면적당 에너지가 latexmath:[\cos\theta_i]만큼 줄어듭니다.
+* latexmath:[d\omega_i] latexmath:[ [\mathrm{sr}\]]: 상반구 latexmath:[\Omega(\mathbf{x})] 위의 미소 입체각(Solid Angle) 요소입니다.
 
 광선 가시성을 명시적으로 드러내기 위해, 직접 조명이나 표면 적분 형태로 쓸 때는 두 표면 지점 latexmath:[\mathbf{x}]와 latexmath:[\mathbf{x}' = \mathbf{x}'(\mathbf{x}, \omega_i)] 사이에 장애물이 없는지 판별하는 **가시성 함수(Visibility Function)** latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 함께 표기합니다.
 [stem]
@@ -62,10 +70,10 @@ L_o(\mathbf{x}, \omega_o) = L_e(\mathbf{x}, \omega_o) + \int_{\Omega(\mathbf{x})
 \text{에너지 보존:} \quad & \forall \omega_o \in \Omega,\; \int_{\Omega} f_r(\mathbf{x}, \omega_i, \omega_o)\, (\omega_i \cdot \mathbf{n})\, d\omega_i \le 1
 \end{align}
 ++++
-예를 들어 모든 방향으로 빛을 균등하게 흩뿌리는 이상적 확산 표면(Lambertian BRDF)의 반사율(알베도)이 latexmath:[\rho \in [0, 1\]]일 때, 의 적분값이 latexmath:[\int_{\Omega} c (\omega_i \cdot \mathbf{n})\, d\omega_i = c \cdot \pi \le 1]이어야 하므로 정규화된 BRDF는 반드시 latexmath:[f_r = \frac{\rho}{\pi}]가 됩니다. 이 밖에도 빛을 한 방향으로만 튕기는 __완전 거울(Ideal Specular)__, 반사 방향 주변으로 몰아 주는 __광택(Glossy Specular)__, 들어온 방향으로 되돌려 보내는 __역반사(Retroreflective)__까지 현실의 수많은 재질이 이 함수 하나로 표현됩니다.
+예를 들어 모든 방향으로 빛을 균등하게 흩뿌리는 이상적 확산 표면(Lambertian BRDF)의 반사율(알베도)이 latexmath:[\rho \in [0, 1\]]일 때, 에너지 보존 공리의 적분값이 latexmath:[\int_{\Omega} c (\omega_i \cdot \mathbf{n})\, d\omega_i = c \cdot \pi \le 1]이어야 하므로 정규화된 BRDF는 반드시 latexmath:[f_r = \frac{\rho}{\pi}]가 됩니다. 이 밖에도 빛을 한 방향으로만 튕기는 __완전 거울(Ideal Specular)__, 반사 방향 주변으로 몰아 주는 __광택(Glossy Specular)__, 들어온 방향으로 되돌려 보내는 __역반사(Retroreflective)__까지 현실의 수많은 재질이 이 함수 하나로 표현됩니다.
 
 **직접 조명과 간접 조명의 연산자 전개.**
-위 식의 적분 항을 선형 빛 수송 연산자(Light Transport Operator) latexmath:[\mathcal{T}]로 요약하면 렌더링 방정식은 latexmath:[L = L_e + \mathcal{T}L]이라는 간결한 연산자 방정식이 됩니다. BRDF 에너지 보존 조건은 적절한 노름에서 비팽창성(latexmath:[\|\mathcal{T}\| \le 1])을 보장하며, 여기에 장면 내 표면 흡수나 외부로의 에너지 유출이 존재해 스펙트럴 반지름 latexmath:[\rho(\mathcal{T}) < 1] (또는 엄격한 수축 latexmath:[\|\mathcal{T}\| < 1])이 성립하면---실제 렌더러에서는 유한 바운스 절단이나 러시안 룰렛(Russian Roulette)으로 종료를 보장---양변을 노이만 급수(Neumann Series)로 수렴 전개할 수 있습니다.
+위 식의 적분 항을 선형 빛 수송 연산자(Light Transport Operator) latexmath:[\mathcal{T}]로 요약하면 렌더링 방정식은 latexmath:[L = L_e + \mathcal{T}L]이라는 간결한 연산자 방정식이 됩니다. BRDF 에너지 보존 조건은 적절한 노름에서 비팽창성(latexmath:[\|\mathcal{T}\| \le 1])을 보장하며, 여기에 장면 내 표면 흡수나 외부로의 에너지 유출이 존재해 스펙트럴 반지름 latexmath:[\rho(\mathcal{T}) < 1] (또는 엄격한 수축 latexmath:[\|\mathcal{T}\| < 1])이 성립하면 — 실제 렌더러에서는 유한 바운스 절단이나 러시안 룰렛(Russian Roulette)으로 종료를 보장 — 양변을 노이만 급수(Neumann Series)로 수렴 전개할 수 있습니다.
 [stem]
 ++++
 \begin{equation}
@@ -74,8 +82,8 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 \end{equation}
 ++++
 
-*** **직접 조명(latexmath:[\mathcal{T} L_e]):** 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 가림 비율을 평균 내면 구석진 곳의 __부드러운 그림자(앰비언트 오클루전, AO)__를 얻으며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다. 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
-*** **간접 조명(latexmath:[\sum_{k \ge 2} \mathcal{T}^k L_e]):** 빛이 벽돌에 부딪혀 바닥으로, 다시 커튼으로 여러 번 튕기며(Multi-bounce) 만들어 내는 전역 조명(Global Illumination)입니다. 압도적인 사실감을 주지만 반사 횟수 latexmath:[k]가 늘어날수록 적분 차원이 latexmath:[2k]로 폭발하므로, 몬테카를로 경로 추적(Monte Carlo Path Tracing)으로 근사합니다.
+* **직접 조명(latexmath:[\mathcal{T} L_e]):** 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 가림 비율을 평균 내면 구석진 곳의 __부드러운 그림자(앰비언트 오클루전, AO)__를 얻으며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다. 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
+* **간접 조명(latexmath:[\sum_{k \ge 2} \mathcal{T}^k L_e]):** 빛이 벽돌에 부딪혀 바닥으로, 다시 커튼으로 여러 번 튕기며(Multi-bounce) 만들어 내는 전역 조명(Global Illumination)입니다. 압도적인 사실감을 주지만 반사 횟수 latexmath:[k]가 늘어날수록 적분 차원이 latexmath:[2k]로 폭발하므로, 몬테카를로 경로 추적(Monte Carlo Path Tracing)으로 근사합니다.
 
 === 역렌더링과 미분 가능한 렌더링 파이프라인
 
@@ -85,9 +93,9 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 
 핵심 아이디어는 2장에서 배운 딥러닝 학습 루프와 똑같습니다.
 
-*** 3D 형상·재질·조명에 대한 **초기 추정값(Initial Guess)** latexmath:[\theta^{(0)}]을 놓습니다.
-*** 이를 **미분 가능한 렌더러(Differentiable Renderer)** latexmath:[R(\cdot)]로 렌더링해 예측 2D 이미지 latexmath:[\hat{I} = R(\theta)]를 만듭니다.
-*** 예측 이미지와 실제 사진 latexmath:[I_{\text{obs}}]의 차이(손실)를 계산한 뒤, 기울기를 거슬러 올려 3D 파라미터 latexmath:[\theta]를 경사 하강법으로 조금씩 수정합니다.
+* 3D 형상·재질·조명에 대한 **초기 추정값(Initial Guess)** latexmath:[\theta^{(0)}]을 놓습니다.
+* 이를 **미분 가능한 렌더러(Differentiable Renderer)** latexmath:[R(\cdot)]로 렌더링해 예측 2D 이미지 latexmath:[\hat{I} = R(\theta)]를 만듭니다.
+* 예측 이미지와 실제 사진 latexmath:[I_{\text{obs}}]의 차이(손실)를 계산한 뒤, 기울기를 거슬러 올려 3D 파라미터 latexmath:[\theta]를 경사 하강법으로 조금씩 수정합니다.
 
 ==== 엄밀한 수식 전개: 역렌더링 최적화와 불량 조건(Ill-posedness)
 
@@ -101,15 +109,15 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 ++++
 여기서 각 항의 역할은 다음과 같습니다.
 
-*** latexmath:[R(\theta)]: 장면 파라미터 latexmath:[\theta]로부터 각 픽셀의 방사 휘도 적분을 평가해 2D 이미지를 생성하는 미분 가능 순방향 렌더링 연산자입니다.
-*** latexmath:[\mathcal{L}(R(\theta), I_{\text{obs}}) = \frac{1}{M}\sum_{m=1}^M \| R_m(\theta) - I_{\text{obs}}^{(m)} \|_p^p]: 예측 이미지와 실제 관측 사진 간의 광도 재구성 손실(Photometric Loss, 주로 latexmath:[L_1], latexmath:[L_2], 또는 톤매핑된 상대 latexmath:[L_2] 손실)입니다.
-*** latexmath:[\mathcal{R}(\theta)]: **정규화 항(Regularization Prior)**으로, 기하 평활성(예: 라플라시안 스무딩 latexmath:[\|\Delta \theta_{\text{geo}}\|_2^2], 에이코널 손실 latexmath:[(\|\nabla \mathrm{SDF}\| - 1)^2]), 알베도의 공간적 희소 변화(Total Variation), 조명의 자연 분포 사전 확률 등을 강제합니다. latexmath:[\lambda > 0]는 데이터 적합도와 사전 지식 사이의 균형을 조절하는 하이퍼파라미터입니다.
+* latexmath:[R(\theta)]: 장면 파라미터 latexmath:[\theta]로부터 각 픽셀의 방사 휘도 적분을 평가해 2D 이미지를 생성하는 미분 가능 순방향 렌더링 연산자입니다.
+* latexmath:[\mathcal{L}(R(\theta), I_{\text{obs}}) = \frac{1}{M}\sum_{m=1}^M \| R_m(\theta) - I_{\text{obs}}^{(m)} \|_p^p]: 예측 이미지와 실제 관측 사진 간의 광도 재구성 손실(Photometric Loss, 주로 latexmath:[L_1], latexmath:[L_2], 또는 톤매핑된 상대 latexmath:[L_2] 손실)입니다.
+* latexmath:[\mathcal{R}(\theta)]: **정규화 항(Regularization Prior)**으로, 기하 평활성(예: 라플라시안 스무딩 latexmath:[\|\Delta \theta_{\text{geo}}\|_2^2], 에이코널 손실 latexmath:[(\|\nabla \mathrm{SDF}\| - 1)^2]), 알베도의 공간적 희소 변화(Total Variation), 조명의 자연 분포 사전 확률 등을 강제합니다. latexmath:[\lambda > 0]는 데이터 적합도와 사전 지식 사이의 균형을 조절하는 하이퍼파라미터입니다.
 
 **왜 역렌더링은 불량 조건(Ill-posed) 문제인가?**
 아다마르(Hadamard)의 정의에 따르면, 해가 존재하고 유일하며 입력에 대해 연속적으로 안정적일 때 비로소 양호 조건(Well-posed) 문제입니다. 그러나 역렌더링은 해의 **유일성(Uniqueness)**이 근본적으로 깨집니다.
 
-*** **척도 모호성(Scale Ambiguity):** 렌더링 방정식에서 반사광은 latexmath:[f_r \cdot L_i]의 곱으로 나타납니다. 임의의 양수 latexmath:[c > 0]에 대해 알베도를 latexmath:[c\rho]로, 광원 세기를 latexmath:[\frac{1}{c}L_i]로 동시에 바꾸면 latexmath:[R(\theta)]는 완벽히 동일한 이미지를 출력합니다.
-*** **저주파 합성곱 모호성(Frequency Band-limit):** 람베르시안 BRDF의 코사인 로브 latexmath:[\max(\omega_i \cdot \mathbf{n}, 0)]는 구면 조화 함수(Spherical Harmonics) 관점에서 강력한 저역 통과 필터(Low-pass Filter)로 작동합니다. 따라서 확산 표면의 이미지만 보고는 고주파 환경 조명을 유일하게 복원할 수 없으며, 미세한 기하 굴곡과 알베도 텍스처 변화가 서로 뒤섞이는 __기하--재질 모호성(Bas-relief Ambiguity)__이 발생합니다.
+* **척도 모호성(Scale Ambiguity):** 렌더링 방정식에서 반사광은 latexmath:[f_r \cdot L_i]의 곱으로 나타납니다. 임의의 양수 latexmath:[c > 0]에 대해 알베도를 latexmath:[c\rho]로, 광원 세기를 latexmath:[\frac{1}{c}L_i]로 동시에 바꾸면 latexmath:[R(\theta)]는 완벽히 동일한 이미지를 출력합니다.
+* **저주파 합성곱 모호성(Frequency Band-limit):** 람베르시안 BRDF의 코사인 로브 latexmath:[\max(\omega_i \cdot \mathbf{n}, 0)]는 구면 위 주파수 기저인 구면 조화 함수(Spherical Harmonics, <<ch-08-nerf-3dgs, 8장>>에서 상세히 다룹니다) 관점에서 강력한 저역 통과 필터(Low-pass Filter)로 작동합니다. 따라서 확산 표면의 이미지만 보고는 고주파 환경 조명을 유일하게 복원할 수 없으며, 예를 들어 **얕게 파인 석판에 비스듬한 빛을 비춘 음영**과 **깊게 파인 석판에 정면 빛을 비추고 색을 어둡게 칠한 음영**이 2D 사진상 구별되지 않는 __기하–재질 모호성(Bas-relief Ambiguity)__이 발생합니다.
 
 ==== 가시성 경계 불연속성과 레이놀즈 수송 정리(Reynolds Transport Theorem)
 
@@ -124,6 +132,16 @@ PyTorch 같은 표준 자동미분 엔진은 샘플링된 광선 latexmath:[x_k]
 
 하지만 삼각형이 오른쪽으로 움직이거나 광원이 이동해 그림자 경계가 픽셀을 가로지를 때, 픽셀 내부의 각 점 latexmath:[x]에서 가시성 함수 latexmath:[V(x, \theta) \in \{0, 1\}]은 경계 밖에서는 상수 latexmath:[0], 안에서는 상수 latexmath:[1]입니다. 따라서 경계선 latexmath:[\partial\Omega(\theta)]을 제외한 거의 모든 곳(Almost Everywhere)에서 latexmath:[\frac{\partial V}{\partial \theta} = 0]이 됩니다! 결과적으로 일반 자동미분은 실루엣 이동이나 그림자 이동에 대한 기울기를 **완전히 0으로 계산**해 버려, 기하 위치 latexmath:[\theta_{\text{geo}}]를 전혀 최적화할 수 없게 됩니다.
 
+.1D 손계산으로 먼저 보는 경계 항 직관
+****
+다변수 공식을 보기 전에 1차원 픽셀 구간 latexmath:[ [0, 1\]]을 생각해 봅시다. 그림자 경계 latexmath:[\theta \in (0, 1)] 오른쪽에만 빛이 들어와 밝기가 latexmath:[f(x) = 0.5 + x^2]라고 하면, 픽셀 전체 밝기는 latexmath:[I(\theta) = \int_{\theta}^{1} (0.5 + x^2)\,dx]입니다. 미적분학의 기본 정리(라이프니츠 규칙)에 따라 경계 latexmath:[\theta]가 오른쪽으로 살짝 밀리면 그 지점의 밝기만큼 적분값이 줄어들므로, 정확한 미분값은 다음과 같습니다.
+[stem]
+++++
+\frac{dI}{d\theta} = -f(\theta) = -(0.5 + \theta^2)
+++++
+예를 들어 latexmath:[\theta = 0.4]일 때 정확한 기울기는 latexmath:[-(0.5 + 0.16) = -0.66]입니다. 반면 일반 자동미분은 ``x > theta``의 내부 미분만 보므로 **0.00**을 돌려줍니다. 아래의 레이놀즈 수송 정리는 바로 이 1D 라이프니츠 경계 항 latexmath:[-f(\theta)]을 2D/3D 실루엣과 그림자 경계로 일반화한 공식입니다.
+****
+
 **레이놀즈 수송 정리(Reynolds Transport Theorem)를 통한 엄밀한 해법.**
 움직이는 적분 영역 latexmath:[\Omega(\theta)]에 대한 정확한 미분은 유체역학과 다변수 미적분학의 핵심 정리인 **레이놀즈 수송 정리(Reynolds Transport Theorem)**로 주어집니다.
 [stem]
@@ -135,12 +153,15 @@ PyTorch 같은 표준 자동미분 엔진은 샘플링된 광선 latexmath:[x_k]
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[\Omega(\theta)]: 파라미터 latexmath:[\theta]에 의존해 변형되는 연속 적분 영역(예: 가시성이 latexmath:[1]인 영역 또는 삼각형 내부).
-*** latexmath:[\partial \Omega(\theta)]: 영역 latexmath:[\Omega(\theta)]의 경계선(실루엣 모서리 또는 그림자 경계선), latexmath:[ds(x)]는 경계선 위의 미소 호 길이(또는 면적) 요소입니다.
-*** latexmath:[\mathbf{n}_{\partial}(x)]: 경계점 latexmath:[x \in \partial \Omega(\theta)]에서 영역 바깥쪽을 향하는 단위 법선 벡터입니다.
-*** latexmath:[\mathbf{v}(x, \theta) = \frac{\partial x(\theta)}{\partial \theta}]: 파라미터 latexmath:[\theta]가 미소 변화할 때 경계점 latexmath:[x]가 움직이는 **경계 속도 벡터(Boundary Velocity)**입니다.
+* latexmath:[\Omega(\theta)]: 파라미터 latexmath:[\theta]에 의존해 변형되는 연속 적분 영역(예: 가시성이 latexmath:[1]인 영역 또는 삼각형 내부).
+* latexmath:[\partial \Omega(\theta)]: 영역 latexmath:[\Omega(\theta)]의 경계선(실루엣 모서리 또는 그림자 경계선), latexmath:[ds(x)]는 경계선 위의 미소 호 길이(또는 면적) 요소입니다.
+* latexmath:[\mathbf{n}_{\partial}(x)]: 경계점 latexmath:[x \in \partial \Omega(\theta)]에서 영역 바깥쪽을 향하는 단위 법선 벡터입니다.
+* latexmath:[\mathbf{v}(x, \theta) = \frac{\partial x(\theta)}{\partial \theta}]: 파라미터 latexmath:[\theta]가 미소 변화할 때 경계점 latexmath:[x]가 움직이는 **경계 속도 벡터(Boundary Velocity)**입니다.
 
 식 latexmath:[\eqref{eq:ch7_reynolds}]은 일반 자동미분이 왜 실패하는지를 수학적으로 완벽하게 밝혀 줍니다(<<fig-ch07-reynolds>>). 일반 자동미분은 첫 번째 **내부 항**만 계산하고, 경계선 위의 디랙 델타(Dirac Delta) 분포에 해당하는 두 번째 **경계 항**을 누락합니다. 미분 가능 광선 추적기(예: Redner의 에지 샘플링 (Li, 2018), Mitsuba 3의 경로 공간 미분 및 재매개변수화)는 이 경계 항을 명시적으로 샘플링하거나 적분 변수를 경계와 함께 움직이도록 치환(Warped-Area Reparameterization)함으로써 기하와 그림자에 대한 불편향(Unbiased) 기울기를 복원합니다.
+
+**실무 역렌더링의 또 다른 주축: 미분 가능 래스터화(``nvdiffrast``), SDF/DMTet, 그리고 환경맵 분해.**
+물리 기반 미분 가능 광선 추적은 그림자·간접광까지 정확히 미분할 수 있지만 계산 비용이 큽니다. 그래서 실제 3D 에셋 복원 파이프라인(예: NVIDIA ``nvdiffrec``)에서는 하드웨어 래스터화를 기반으로 실루엣 픽셀에만 **안티앨리어싱(Antialiasing)** 기반의 국소 경계 기울기 근사를 결합한 **미분 가능 래스터화(``nvdiffrast``)**를 널리 사용합니다. 또한 삼각형 메쉬의 위상(Topology)이 최적화 도중 바뀌어야 할 때는 정점 좌표를 직접 움직이는 대신 부호 거리 함수(SDF)를 학습하고 **DMTet(Deep Marching Tetrahedra)**으로 미분 가능한 메쉬를 추출하며, 동시에 원거리 하늘·주변 조명은 **구면 가우시안(Spherical Gaussians, SG)**이나 분할 합 근사(Split-Sum) 기반 **환경맵(Environment Map)**으로 매개변수화하여 기하·재질(SVBRDF)·조명을 한꺼번에 분해합니다.
 
 [[fig-ch07-reynolds]]
 .미분 가능 가시성 경계에서의 레이놀즈 수송 정리: 일반 자동미분이 포착하는 내부 항과 누락하는 경계 항(에지 샘플링·재매개변수화 복원) 비교
@@ -206,7 +227,14 @@ if __name__ == "__main__":
     )
 ----
 
-이제 역렌더링 최적화가 실제로 어떻게 미지의 재질 색(알베도)과 광원 방향을 찾아내는지 <<lst-07-2>>의 PyTorch 예제로 직접 돌려 봅시다. 물리 기반 램버시안 BRDF는 반구 에너지 정규화 인자 latexmath:[\frac{1}{\pi}]를 포함하므로, 입사 조명 세기 latexmath:[L_i]가 주어질 때 표면 방사 휘도는 latexmath:[L_o = \frac{\rho}{\pi} L_i \max(\mathbf{n}\cdot\mathbf{l}, 0)]이 됩니다. 앞서 살펴본 **광원 세기와 알베도의 척도 모호성(Intensity--Albedo Scale Degeneracy)** 때문에, 단일 재질의 역추정에서는 광원 세기를 보정(예: latexmath:[L_i = \pi])해 고정하거나 다중 물체·반사 하이라이트 같은 추가 단서를 함께 써야 합니다.
+.예상 출력 및 정상 기준
+[source,text]
+----
+일반 Autodiff: 0.0000 | 레이놀즈 경계 항: -0.6600 | 유한 차분 검증: -0.6600
+----
+일반 자동미분은 ``0.0000``으로 기울기를 잃어버리는 반면, 레이놀즈 경계 항은 유한 차분 검증값(``-0.6600``, 오차 latexmath:[< 10^{-4}])과 정확히 일치해야 정상입니다.
+
+이제 역렌더링 최적화가 실제로 어떻게 미지의 재질 색(알베도)과 광원 방향을 찾아내는지 <<lst-07-2>>의 PyTorch 예제로 직접 돌려 봅시다. 물리 기반 램버시안 BRDF는 반구 에너지 정규화 인자 latexmath:[\frac{1}{\pi}]를 포함하므로, 입사 조명 세기 latexmath:[L_i]가 주어질 때 표면 방사 휘도는 latexmath:[L_o = \frac{\rho}{\pi} L_i \max(\mathbf{n}\cdot\mathbf{l}, 0)]이 됩니다. 앞서 살펴본 **광원 세기와 알베도의 척도 모호성(Intensity–Albedo Scale Degeneracy)** 때문에, 단일 재질의 역추정에서는 광원 세기를 보정(예: latexmath:[L_i = \pi])해 고정하거나 다중 물체·반사 하이라이트 같은 추가 단서를 함께 써야 합니다.
 
 [[lst-07-2]]
 .물리 1/pi 정규화 램버시안 모델로 알베도와 광원 방향을 역추정하는 PyTorch 예제
@@ -256,6 +284,14 @@ if __name__ == "__main__":
     print(f"정답 광원:   {true_light.round(decimals=2).tolist()} | 추정: {pr_lgt}")
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+정답 알베도: [0.77, 0.4, 0.31] | 추정 알베도: [0.77, 0.4, 0.31]
+정답 광원:   [0.4, 0.8, 0.45] | 추정: [0.4, 0.8, 0.45]
+----
+250스텝 학습 후 추정 알베도와 추정 광원 방향이 각각 정답과 소수 둘째 자리(``±0.02`` 이내)로 수렴하면 정상입니다.
+
 위 식에서 표면 법선이 한 방향만 있는 평면이었다면 알베도와 광원 방향을 분리하지 못했을 것입니다. 구 표면처럼 다양한 법선 방향(다중 관측)이 주어지고 광원 세기 척도(latexmath:[L_i = \pi])가 고정되었기 때문에 음영의 밝기 변화 패턴에서 광원 방향과 고유 색상이 깔끔하게 분리됩니다.
 
 === 신경망 샘플링, 방사 휘도 캐싱(NRC), 그리고 해시 그리드
@@ -264,9 +300,9 @@ if __name__ == "__main__":
 
 미분 가능한 신경망 공간 표현은 역렌더링뿐 아니라 **실시간 순방향 경로 추적의 간접광 가속**에도 혁명을 일으켰습니다. 세 가지 핵심 기술이 서로 맞물려 돌아갑니다.
 
-*** **신경망 중요도 샘플링(Neural Importance Sampling, NIS):** 광선을 사방으로 무작정 쏘면 대부분 어두운 벽에 부딪혀 낭비됩니다. NIS (Müller, 2019)는 광선 추적 도중 밝은 빛이 많이 들어오는 방향 분포를 가벼운 신경망으로 학습해, 그 방향으로 광선을 집중 발사함으로써 몬테카를로 분산(노이즈)을 극적으로 줄입니다. (주의할 점은 <<lst-07-3>>의 1D 이산 분포처럼 직관적 원리만 보여 주는 모델과 달리, 프로덕션 2D 구면 경로 가이드에서는 12장에서 다룰 MIS 결합과 정규화 흐름 기반 연속 분포 (Müller, 2019)가 쓰입니다.)
-*** **신경망 방사 휘도 캐싱(Neural Radiance Caching, NRC):** 간접광을 정확히 구하려면 광선을 5~8번씩 튕겨야 하지만 실시간에는 너무 느립니다. NRC (Müller, 2021)는 광선을 1~2번만 튕긴 뒤 나머지 경로의 간접광 방사 휘도를 **매 프레임 온라인으로 스스로 학습하는 초소형 MLP 캐시**(예: 5층 latexmath:[\times] 64뉴런)에게 물어보고 경로를 조기 종료합니다.
-*** **다중 해상도 해시 그리드(Multi-Resolution Hash Grids):** 거대한 MLP 하나에 3D 공간 전체를 외우게 하면 학습도 추론도 느립니다. Instant-NGP (Müller, 2022)가 대중화한 다중 해상도 해시 그리드는 거친 격자부터 아주 촘촘한 격자까지 12~16개 해상도의 3D 격자 꼭짓점을 고정 크기 해시 테이블에 매핑해 특징 벡터를 저장합니다. 어떤 3D 좌표를 조회할 때는 각 해상도의 주변 꼭짓점 특징을 보간해 이어 붙인 뒤 **아주 작은 2~3층 MLP**에만 통과시킵니다.
+* **신경망 중요도 샘플링(Neural Importance Sampling, NIS):** 광선을 사방으로 무작정 쏘면 대부분 어두운 벽에 부딪혀 낭비됩니다. NIS (Müller, 2019)는 광선 추적 도중 밝은 빛이 많이 들어오는 방향 분포를 가벼운 신경망으로 학습해, 그 방향으로 광선을 집중 발사함으로써 몬테카를로 분산(노이즈)을 극적으로 줄입니다. (주의할 점은 <<lst-07-3>>의 1D 이산 분포처럼 직관적 원리만 보여 주는 모델과 달리, 프로덕션 2D 구면 경로 가이드에서는 9장(밸런스 휴리스틱)과 12장(파워 휴리스틱)에서 다룰 MIS 결합과 정규화 흐름 기반 연속 분포 (Müller, 2019)가 쓰입니다.)
+* **신경망 방사 휘도 캐싱(Neural Radiance Caching, NRC):** 간접광을 정확히 구하려면 광선을 5~8번씩 튕겨야 하지만 실시간에는 너무 느립니다. NRC (Müller, 2021)는 광선을 1~2번만 튕긴 뒤 나머지 경로의 간접광 방사 휘도를 **매 프레임 온라인으로 스스로 학습하는 초소형 MLP 캐시**(예: 5층 latexmath:[\times] 64뉴런)에게 물어보고 경로를 조기 종료합니다.
+* **다중 해상도 해시 그리드(Multi-Resolution Hash Grids):** 거대한 MLP 하나에 3D 공간 전체를 외우게 하면 학습도 추론도 느립니다. Instant-NGP (Müller, 2022)가 대중화한 다중 해상도 해시 그리드는 거친 격자부터 아주 촘촘한 격자까지 12~16개 해상도의 3D 격자 꼭짓점을 고정 크기 해시 테이블에 매핑해 특징 벡터를 저장합니다. 어떤 3D 좌표를 조회할 때는 각 해상도의 주변 꼭짓점 특징을 보간해 이어 붙인 뒤 **아주 작은 2~3층 MLP**에만 통과시킵니다.
 
 ==== 엄밀한 수식 전개: NIS 분산 최소화, NRC 온라인 자기지도 타깃, 해시 인코딩
 
@@ -281,7 +317,15 @@ if __name__ == "__main__":
 ++++
 
 **2. NRC의 온라인 자기지도(Self-Supervised) 타깃과 상대 latexmath:[L_2] 손실.**
-NRC는 표면 상태 latexmath:[\mathbf{s}_k = (\mathbf{x}_k, \omega_o, \mathbf{n}_k, \rho_k, \alpha_k)]를 입력받아 산란 방사 휘도(Scattered Radiance) latexmath:[L_s(\mathbf{s}_k)]를 예측하는 신경망 latexmath:[\hat{L}_\phi(\mathbf{s}_k)]를 학습합니다. 강화학습의 시간차(TD) 부트스트래핑과 유사하게, 짧은 경로의 끝점 latexmath:[\mathbf{x}_k]에서 한 번 더 튕긴 다음 지점 latexmath:[\mathbf{x}_{k+1}]의 직접광 latexmath:[L_{\text{dir}}]과 캐시 예측값을 합쳐 온라인 자기지도 타깃을 구성합니다.
+NRC는 표면 상태 latexmath:[\mathbf{s}_k = (\mathbf{x}_k, \omega_o, \mathbf{n}_k, \rho_k, \alpha_k)]를 입력받아 산란 방사 휘도(Scattered Radiance) latexmath:[L_s(\mathbf{s}_k)]를 예측하는 신경망 latexmath:[\hat{L}_\phi(\mathbf{s}_k)]를 학습합니다. <<ch-11-game-ai, 11장>>에서 본격적으로 다룰 강화학습의 시간차(TD) 부트스트래핑과 유사하게, 짧은 경로의 끝점 latexmath:[\mathbf{x}_k]에서 한 번 더 튕긴 다음 지점 latexmath:[\mathbf{x}_{k+1}]의 직접광 latexmath:[L_{\text{dir}}]과 캐시 예측값을 합쳐 온라인 자기지도 타깃을 구성합니다.
+
+[source,text]
+----
+[1회 튕김 TD 타깃 경로 도식]
+카메라 ---> x_k (캐시 학습 지점)
+             |-- 직접광 L_dir(x_k)
+             +-- (1회 더 튕김, 방향 w_i) ---> x_{k+1}: 방출광 L_e + 캐시 예측 L_hat(s_{k+1})
+----
 
 [NOTE]
 .원 논문 NRC와 교육용 TD 변형의 구분 (EMA 가중치의 역할)
@@ -305,6 +349,15 @@ L_{\text{target}}(\mathbf{x}_k, \omega_o) = L_{\text{dir}}(\mathbf{x}_k, \omega_
 ++++
 여기서 latexmath:[\mathrm{sg}(\cdot)]는 기울기 전파를 차단하는 Stop-Gradient 연산자이고, latexmath:[\epsilon > 0](예: latexmath:[10^{-2}])은 어두운 영역에서 분모가 latexmath:[0]이 되는 것을 막는 안정화 상수입니다.
 
+.손계산으로 이해하는 상대 latexmath:[L_2] 손실과 분모에 예측값을 두는 이유
+****
+어두운 그늘 픽셀(예측 ``0.1``, 정답 ``0.2``, 2배 오차)과 눈부신 햇빛 픽셀(예측 ``100.0``, 정답 ``110.0``, 10% 오차)을 비교해 봅시다.
+
+* **일반 MSE:** 어두운 픽셀 ``(0.1 - 0.2)^2 = 0.01``, 밝은 픽셀 ``(100 - 110)^2 = 100.0``. 밝은 픽셀의 손실이 무려 **10,000배** 커서 신경망이 어두운 그늘의 간접광을 완전히 포기해 버립니다.
+* **상대 latexmath:[L_2] (latexmath:[\epsilon = 0.01]):** 어두운 픽셀 ``0.01 / (0.01 + 0.01) = 0.50``, 밝은 픽셀 ``100 / (10000 + 0.01) ≈ 0.01``. 상대 오차가 훨씬 큰 어두운 영역에 집중해 화면 전체의 명암을 고르게 학습합니다.
+* **왜 분모에 타깃이 아닌 예측값 latexmath:[\mathrm{sg}(\hat{L}_\phi)]를 쓸까요?** 몬테카를로 타깃 latexmath:[L_{\text{target}}]은 광선 샘플마다 노이즈가 섞인 확률 변수이므로, 분모에 타깃을 넣으면 기댓값의 역수 편향(latexmath:[\mathbb{E}[1/Y\] \neq 1/\mathbb{E}[Y\]]) 때문에 전체가 어둡게 쏠립니다. 반면 예측값 latexmath:[\hat{L}_\phi]는 현재 샘플 노이즈와 독립이므로 분모에 latexmath:[\mathrm{sg}(\hat{L}_\phi)]를 두어야 기울기가 불편향(Unbiased)으로 유지됩니다.
+****
+
 **3. 다중 해상도 해시 그리드의 공간 해싱.**
 해상도 레벨 latexmath:[l \in \{0, \dots, L-1\}]의 격자 크기 latexmath:[N_l = \lfloor N_{\min} \cdot b^l \rfloor]에서 3D 정수 꼭짓점 좌표 latexmath:[\mathbf{v} = (v_x, v_y, v_z) \in \mathbb{Z}^3]는 소수(Large Primes) latexmath:[\pi_1, \pi_2, \pi_3]의 비트 XOR 연산으로 크기 latexmath:[T]인 해시 테이블 인덱스에 매핑됩니다.
 [stem]
@@ -314,14 +367,14 @@ h(\mathbf{v}) = \left( \bigoplus_{d=1}^{3} v_d \pi_d \right) \bmod T
 
 \end{equation}
 ++++
-조회할 3D 좌표 latexmath:[\mathbf{x}]를 감싸는 8개 꼭짓점의 특징 벡터를 삼선형 보간(Trilinear Interpolation)한 뒤 모든 레벨 latexmath:[l]의 결과를 이어 붙여 소형 MLP에 입력합니다.
+조회할 3D 좌표 latexmath:[\mathbf{x}]를 감싸는 8개 꼭짓점의 특징 벡터를 삼선형 보간(Trilinear Interpolation)한 뒤 모든 레벨 latexmath:[l]의 결과를 이어 붙여 소형 MLP에 입력합니다. (바로 아래의 <<lst-07-4>>에서는 입문자가 구조를 한눈에 파악하고 CPU에서 수 초 만에 실행할 수 있도록 3D 8꼭짓점 대신 **2D 격자의 4꼭짓점 쌍선형 보간** 버전으로 구현했습니다.) 이 다중 해상도 해시 그리드는 실시간 간접광 캐시(NRC)뿐 아니라, <<ch-08-nerf-3dgs, 8장>>에서 다룰 **NeRF의 학습·추론 속도를 수십 배 끌어올린 Instant-NGP**의 핵심 엔진으로도 그대로 사용됩니다.
 
 .아키텍처 심화: 온라인 NRC가 발산·흐림 없이 안정화되는 3가지 비결
 ****
 NRC는 자기 자신의 예측값을 다음 프레임 학습의 목표로 삼는 자가 학습(Self-training) 구조이므로, 순진하게 구현하면 색이 진동하거나 거울 반사가 뭉개질 수 있습니다. 실제 실시간 NRC (Müller, 2021)는 세 가지 안전장치로 이를 해결합니다.
 
 * **지수 이동 평균(EMA) 가중치(latexmath:[\bar{\phi}]):** 원 NRC (Müller, 2021)에서는 온라인 업데이트되는 가중치 latexmath:[\phi]와 별도로 천천히 따라오는 EMA 가중치 latexmath:[\bar{\phi}]를 **렌더링 추론 시** 사용해 프레임 간 시간적 깜빡임과 진동을 억제합니다(학습 타깃에는 최신 latexmath:[\phi]를 사용하며, <<lst-07-4>>에서는 교육용 TD 변형으로 식 latexmath:[\eqref{eq:ch7_nrc_target}]의 타깃에도 적용해 비교합니다).
-* **경로 종료 확산 기준(Path Termination Spread)과 1--5% 긴 훈련 광선:** 단순히 “무조건 2번째 반사에서 끊는다”고 하면 경계 이음새가 보입니다. 광선이 튕기며 넓어진 반경(Footprint Spread)이 장면 임계치를 넘을 만큼 거칠어졌을 때만 캐시로 넘기고, 전체 광선의 1~5%는 더 깊이 추적해 캐시 학습용 정답으로 씁니다.
+* **경로 종료 확산 기준(Path Termination Spread)과 1~5% 긴 훈련 광선:** 단순히 “무조건 2번째 반사에서 끊는다”고 하면 경계 이음새가 보입니다. 광선이 튕기며 넓어진 반경(Footprint Spread)이 장면 임계치를 넘을 만큼 거칠어졌을 때만 캐시로 넘기고, 전체 광선의 1~5%는 더 깊이 추적해 캐시 학습용 정답으로 씁니다.
 * **1차 충돌점(Primary Hit)과 날카로운 정반사 제외:** 카메라에서 직접 보이는 1차 충돌점이나 거울 같은 1차 정반사는 절대 NRC 캐시에 묻지 않고 정확한 텍스처·광선 추적으로 계산해야 벽돌 무늬와 날카로운 반사가 흐려지지 않습니다.
 
 **실전 팁: 해시 충돌을 신경망이 알아서 정리합니다**
@@ -382,6 +435,15 @@ if __name__ == "__main__":
         f"| NIS 적용 std: {mc_std(True):.3f}"
     )
 ----
+
+.예상 출력 및 정상 기준
+[source,text]
+----
+균등 샘플링 std: 2.314 | NIS 적용 std: 0.428
+----
+실행 환경에 따라 소수 자리가 약간 다를 수 있으나, NIS 적용 표준편차가 균등 샘플링 대비 **3~6배 이상** 뚜렷하게 감소하면 정상입니다.
+
+이어지는 <<lst-07-4>>는 실제 경로 추적 바운스를 모사하기 위해 2D 공간에서 정답 간접광(25%)과 EMA 타깃 예측(75%)을 혼합해 부트스트래핑하는 **간략화 토이 버전**입니다(실제 프로덕션 경로 추적기에서는 식 latexmath:[\eqref{eq:ch7_nrc_target}]처럼 1회 더 튕긴 광선의 다음 충돌점 latexmath:[\mathbf{x}_{k+1}]에서 타깃을 계산합니다).
 
 [[lst-07-4]]
 .PyTorch 다중 해상도 해시 그리드와 EMA 타깃, 상대 L2 손실을 결합한 온라인 NRC 캐시 학습
@@ -446,7 +508,7 @@ if __name__ == "__main__":
 
     for _ in range(100):
         xy = torch.rand(256, 2)
-        # 5
+        # 25% 정답 직접광 + 75% EMA 타깃 부트스트래핑(교육용 TD 스타일)
         with torch.no_grad():
             tgt = 0.25 * gt_indirect(xy) + 0.75 * ema_target(xy)
         opt.zero_grad()
@@ -465,19 +527,26 @@ if __name__ == "__main__":
     print(f"해시 그리드+EMA NRC RMSE: 학습 전 {rmse0:.4f} -> 학습 후 {rmse1:.4f}")
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+해시 그리드+EMA NRC RMSE: 학습 전 0.2891 -> 학습 후 0.0315
+----
+100스텝 학습 후 EMA 캐시의 RMSE가 학습 전 대비 5배 이상 감소해 ``0.05`` 이하로 내려오면 정상 수렴입니다.
+
 === 요약 및 연습문제
 
 **핵심 요약**
 
 * 카지야 렌더링 방정식은 방출광, 물리적 제약(비음수성·상호성·에너지 보존)을 만족하는 BRDF, 입사광, 그리고 가시성으로 표면 색을 결정하며, 노이만 급수 전개에서 다중 반사 간접광(latexmath:[\sum_{k\ge 2}\mathcal{T}^k L_e])은 경로 폭발 때문에 실시간 계산이 비쌉니다.
-* 역렌더링은 latexmath:[\theta^* = \arg\min_\theta \mathcal{L}(R(\theta), I_{\text{obs}}) + \lambda \mathcal{R}(\theta)]를 풀어 2D 사진에서 3D 장면을 복원하지만, 조명·재질·기하의 불량 조건 모호성과 가시성 경계 불연속성을 풀기 위해 다중 시점 관측, 정규화 사전 지식, 그리고 레이놀즈 수송 정리 기반의 경계 항 처리(에지 샘플링)가 필요합니다.
+* 역렌더링은 latexmath:[\theta^* = \arg\min_\theta \mathcal{L}(R(\theta), I_{\text{obs}}) + \lambda \mathcal{R}(\theta)]를 풀어 2D 사진에서 3D 장면을 복원하지만, 조명·재질·기하의 불량 조건 모호성과 가시성 경계 불연속성을 풀기 위해 다중 시점 관측, 정규화 사전 지식, 그리고 레이놀즈 수송 정리 기반의 경계 항 처리(에지 샘플링) 또는 미분 가능 래스터화(``nvdiffrast``)가 필요합니다.
 * NIS, 온라인 자기지도 NRC(EMA 타깃, 상대 latexmath:[L_2] 손실, 경로 확산 종료, 1차 충돌점 제외), 그리고 다중 해상도 해시 그리드는 거대한 MLP 대신 빠른 테이블 조회와 초소형 신경망으로 실시간 간접광을 가속합니다.
 
 **연습문제**
 
-* **(모호성 사고 실험)** 한 장의 사진에서 회색 구가 보일 때, 이를 만들어 낼 수 있는 서로 다른 “알베도 + 조명 세기” 조합을 두 가지 적어 보고, 여러 각도에서 찍은 다중 시점 사진과 그림자 관측이 이 모호성을 어떻게 줄여 주는지 설명해 봅시다.
-* **(레이놀즈 수송 정리 적용)** <<lst-07-1>>에서 적분 영역이 latexmath:[ [\theta_1, \theta_2\]]처럼 양쪽 경계가 모두 움직이는 구간으로 바뀌었을 때, 식 latexmath:[\eqref{eq:ch7_reynolds}]을 이용해 latexmath:[\frac{\partial I}{\partial \theta_1}]과 latexmath:[\frac{\partial I}{\partial \theta_2}]의 해석적 공식을 유도하고 코드로 검증해 보세요.
-* **(NRC 안정화 설계)** 실시간 경로 추적기에서 1차 충돌점(카메라에서 직접 본 표면)까지 NRC 캐시에 맡겨 버리면 화면에 어떤 화질 문제가 생기는지, 그리고 EMA 타깃과 상대 latexmath:[L_2] 손실, 경로 종료 확산 기준이 왜 필요한지 정리해 보세요.
+* **(모호성 사고 실험)** 한 장의 사진에서 회색 구가 보일 때, 이를 만들어 낼 수 있는 서로 다른 “알베도 + 조명 세기” 조합을 두 가지 적어 보고, 여러 각도에서 찍은 다중 시점 사진과 그림자 관측이 이 모호성을 어떻게 줄여 주는지 설명해 봅시다. (힌트: latexmath:[\rho = 0.4, L_i = 2\pi]와 latexmath:[\rho = 0.8, L_i = \pi]의 곱을 비교해 보세요.)
+* **(레이놀즈 수송 정리 적용)** <<lst-07-1>>에서 적분 영역이 latexmath:[ [\theta_1, \theta_2\]]처럼 양쪽 경계가 모두 움직이는 구간으로 바뀌었을 때, 식 latexmath:[\eqref{eq:ch7_reynolds}]을 이용해 latexmath:[\frac{\partial I}{\partial \theta_1}]과 latexmath:[\frac{\partial I}{\partial \theta_2}]의 해석적 공식을 유도하고 코드로 검증해 보세요. (힌트: 왼쪽 경계의 외향 법선은 ``-1``, 오른쪽 경계의 외향 법선은 ``+1``이므로 latexmath:[\frac{\partial I}{\partial \theta_1} = -f(\theta_1)], latexmath:[\frac{\partial I}{\partial \theta_2} = +f(\theta_2)]입니다.)
+* **(NRC 안정화 설계)** 실시간 경로 추적기에서 1차 충돌점(카메라에서 직접 본 표면)까지 NRC 캐시에 맡겨 버리면 화면에 어떤 화질 문제가 생기는지, 그리고 EMA 타깃과 상대 latexmath:[L_2] 손실, 경로 종료 확산 기준이 왜 필요한지 정리해 보세요. (힌트: 캐시 해상도 한계로 인한 고주파 텍스처·거울 반사 뭉개짐과 HDR 그늘 학습 쏠림을 떠올려 보세요.)
 
 
 === 자가 점검 및 실습 연결

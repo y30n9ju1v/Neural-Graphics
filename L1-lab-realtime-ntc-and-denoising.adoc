@@ -5,17 +5,42 @@ ifndef::xrefstyle[:xrefstyle: short]
 [[lab-01-realtime-ntc-denoising]]
 == [실습 1] 뉴럴 텍스처 압축(NTC)과 커널 예측 디노이징(KPCN) 구현
 
-=== 실습 목표
+=== 실습 목표 및 환경 준비
 
-2부(<<ch-03-ntc, 3장>>–<<ch-06-shading, 6장>>)에서 다룬 실시간 렌더링 가속의 두 핵심 기법을 PyTorch로 직접 구현하고 수치 불변량을 검증합니다.
+2부(<<ch-03-ntc, 3장>>–<<ch-06-shading, 6장>>)에서 다룬 실시간 뉴럴 렌더링 파이프라인의 네 가지 핵심 기법을 PyTorch로 직접 구현하고 수치 불변량을 검증합니다.
 
-* **과제 1-1 (뉴럴 텍스처 압축, NTC):** 다중 해상도 잠재 특징 그리드 + 직선 통과 추정기(STE) 양자화 + 초소형 MLP 디코더로 다채널 PBR 텍스처(알베도 + 법선)를 압축·복원하고 임의 접근(Random Access) 조회를 검증합니다.
-* **과제 1-2 (커널 예측 디노이징, KPCN):** 소프트맥스 정규화 공간 커널을 예측해 노이즈가 섞인 1 spp 이미지를 엣지 보존 방식으로 디노이징하고, **커널 가중치 합 = 1(국소 값 범위 보존)**과 **경계 포함 상수장 불변성(replicate 패딩)**을 검증합니다.
+* **과제 1-1 (뉴럴 텍스처 압축, NTC — <<ch-03-ntc, 3장>>):** 다중 해상도 잠재 특징 그리드 + 직선 통과 추정기(STE) 양자화 + 초소형 MLP 디코더로 다채널 PBR 텍스처(알베도 + 단위 법선)를 압축·복원하고 임의 접근(Random Access) 조회를 검증합니다.
+* **과제 1-2 (커널 예측 디노이징, KPCN — <<ch-04-denoising, 4장>>):** 소프트맥스 정규화 공간 커널을 예측해 1 spp 노이즈 이미지를 엣지 보존 방식으로 디노이징하고, **커널 가중치 합 = 1(국소 값 범위 보존)**과 **경계 포함 상수장 불변성(replicate 패딩)**, 그리고 **알베도 역변조 분리** 효과를 검증합니다.
+* **과제 1-3 (양방향 프레임 보간, VFI — <<ch-05-interpolation, 5장>>):** 양방향 모션 벡터 기반 역방향 워핑(backward warping)과 전·후방 일관성 가림(occlusion) 마스크로 중간 프레임을 합성합니다.
+* **과제 1-4 (컴퓨트 셰이더 타일링과 Cooperative Vector 모의 — <<ch-06-shading, 6장>>):** ``16×16`` 스레드 그룹 타일 단위 뉴럴 셰이딩과 워프 일관성(Shader Execution Reordering, SER)의 메모리·연산 구조를 모의하고 수치 등가성을 검증합니다.
+
+[TIP]
+.실습 실행 전 가상환경 활성화
+====
+모든 실습 스크립트와 검증 드릴은 프로젝트 가상환경(PyTorch 및 NumPy 포함)을 활성화한 상태에서 실행하십시오.
+
+* **macOS / Linux:** ``source .venv/bin/activate``
+* **Windows (PowerShell):** ``.venv\Scripts\Activate.ps1``
+* **Google Colab:** 별도 가상환경 없이 바로 실행할 수 있으며, ``!git clone`` 후 저장소 루트로 이동(``%cd neural_graphics``)하십시오.
+====
 
 === 과제 1-1: 임의 접근 뉴럴 텍스처 압축기 (Mini-NTC)
 
+.입문자 직관 먼저 잡기: STE 양자화와 ``grid_sample`` 좌표계
+****
+1. **직선 통과 추정기(STE) 손계산 예제:** 양자화 함수 ``round()``는 계단 모양이므로 미분값이 거의 모든 곳에서 ``0``이 되어 역전파가 끊깁니다. 이를 해결하는 PyTorch 트릭이 ``y = x + (q - x).detach()``입니다.
+   * 예: ``x = 0.13``, ``scale = 0.05``라고 하면 ``round(0.13 / 0.05) = round(2.6) = 3``이므로 양자화 값 ``q = 3 × 0.05 = 0.15``입니다.
+   * **순전파(Forward):** ``y = 0.13 + (0.15 - 0.13) = 0.15``로 정확히 양자화된 값을 내보냅니다.
+   * **역전파(Backward):** ``.detach()``는 괄호 안의 ``(q - x)``를 상수 취급해 기울기를 끊으므로, latexmath:[\partial y / \partial x = 1]이 되어 잠재 그리드가 정상적으로 학습됩니다.
+2. **``F.grid_sample`` 좌표계와 축 순서 전환:**
+   * 전통 그래픽스 UV는 ``[0, 1]`` 범위이지만, PyTorch ``F.grid_sample``은 ``[-1, 1]`` 범위를 기대합니다(``uv_norm = 2 * uv - 1``). ``align_corners=True``는 그리드 양 끝 텍셀 중심을 정확히 ``-1``과 ``+1``에 맞춥니다.
+   * ``F.grid_sample``의 출력은 이미지 형식 ``[B, 2C, H, W]``이지만, ``nn.Linear``는 마지막 축을 특징 차원으로 받습니다. 따라서 ``.permute(0, 2, 3, 1)``로 ``[B, H, W, 2C]``로 바꾼 뒤 MLP를 통과시키고, 다시 ``.permute(0, 3, 1, 2)``로 ``[B, 6, H, W]``로 되돌립니다.
+3. **물리 채널 후처리:** 출력 6채널 중 앞 3채널(알베도)은 반사율이므로 ``sigmoid``로 ``[0, 1]``에 가두고, 뒤 3채널(법선)은 ``F.normalize``로 단위 길이(latexmath:[\|\mathbf{n}\| = 1])를 보장합니다.
+****
+
 [source,python]
 ----
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -38,22 +63,70 @@ class MiniNeuralTexture(nn.Module):
         )
 
     def forward(self, uv: torch.Tensor, quantize: bool = True) -> torch.Tensor:
-        """uv: [1, H, W, 2] in [-1, 1] -> decoded PBR channels [1, out_ch, H, W]."""
-        gf = ste_quantize_int8(self.grid_fine) if quantize else self.grid_fine
-        gc = ste_quantize_int8(self.grid_coarse) if quantize else self.grid_coarse
-        f_fine = F.grid_sample(gf, uv, mode="bilinear", align_corners=True)
-        f_coarse = F.grid_sample(gc, uv, mode="bilinear", align_corners=True)
-        feat = torch.cat([f_fine, f_coarse], dim=1).permute(0, 2, 3, 1)  # [1, H, W, 2C]
-        out = self.decoder(feat).permute(0, 3, 1, 2)                    # [1, out_ch, H, W]
-        return out
+        """uv: [B, H, W, 2] in [-1, 1] -> decoded PBR [B, 6, H, W] (albedo 3 + unit normal 3)."""
+        B = uv.shape[0]
+        # 배치 크기 B > 1에서도 F.grid_sample이 정상 작동하도록 잠재 그리드를 동적 확장
+        gf = (ste_quantize_int8(self.grid_fine) if quantize else self.grid_fine).expand(B, -1, -1, -1)
+        gc = (ste_quantize_int8(self.grid_coarse) if quantize else self.grid_coarse).expand(B, -1, -1, -1)
+        f_fine = F.grid_sample(gf, uv, mode="bilinear", align_corners=True)     # [B, C, H, W]
+        f_coarse = F.grid_sample(gc, uv, mode="bilinear", align_corners=True)   # [B, C, H, W]
+        feat = torch.cat([f_fine, f_coarse], dim=1).permute(0, 2, 3, 1)         # [B, H, W, 2C]
+        raw = self.decoder(feat).permute(0, 3, 1, 2)                            # [B, 6, H, W]
+        albedo = torch.sigmoid(raw[:, :3])                                      # [0, 1] 반사율
+        normal = F.normalize(raw[:, 3:6], dim=1, eps=1e-6)                      # 단위 법선
+        return torch.cat([albedo, normal], dim=1)
+
+if __name__ == "__main__":
+    torch.manual_seed(42)
+    B, H, W = 2, 32, 32
+    ys, xs = torch.meshgrid(
+        torch.linspace(-1.0, 1.0, H),
+        torch.linspace(-1.0, 1.0, W),
+        indexing="ij",
+    )
+    uv = torch.stack([xs, ys], dim=-1).unsqueeze(0).expand(B, -1, -1, -1)       # [B, H, W, 2]
+
+    # 합성 PBR 타깃(체크무늬 알베도 + 부드러운 범프 법선)
+    checker = (((xs * 4).floor() + (ys * 4).floor()) % 2 == 0).float()
+    gt_albedo = torch.stack([0.2 + 0.6 * checker, 0.3 + 0.4 * (1 - checker), 0.25 + 0.5 * checker], dim=0)
+    gt_normal = F.normalize(torch.stack([0.25 * torch.sin(xs * math.pi), 0.25 * torch.cos(ys * math.pi), torch.ones_like(xs)], dim=0), dim=0)
+    target = torch.cat([gt_albedo, gt_normal], dim=0).unsqueeze(0).expand(B, -1, -1, -1)
+
+    model = MiniNeuralTexture(grid_res=16, latent_ch=8, out_ch=6)
+    opt = torch.optim.Adam(model.parameters(), lr=0.03)
+    for step in range(1, 151):
+        opt.zero_grad()
+        pred = model(uv, quantize=True)
+        loss = F.mse_loss(pred, target)
+        loss.backward()
+        opt.step()
+        if step in (1, 50, 150):
+            psnr = -10.0 * math.log10(max(loss.item(), 1e-12))
+            norm_err = (pred[:, 3:6].norm(dim=1) - 1.0).abs().max().item()
+            print(f"[Mini-NTC] step={step:3d} | MSE={loss.item():.5f} | PSNR={psnr:5.2f} dB | max| ||n||-1 |={norm_err:.1e}")
 ----
+
+* **예상 출력 및 정상 수렴 기준:** ``step=1``에서 ``MSE ≈ 0.08–0.12 (PSNR ≈ 9–11 dB)``로 시작해, ``step=150``에서 ``MSE < 0.015 (PSNR > 18 dB)`` 이상으로 안정 수렴하고 법선 길이 오차 ``max| ||n||-1 | < 1e-5``를 유지합니다. 배치 크기 ``B=2``에서도 오류 없이 통과해야 정상입니다.
 
 === 과제 1-2: 국소 상수장·범위 보존 커널 예측 디노이저 (Mini-KPCN)
 
-KPCN은 픽셀 색상을 직접 회귀하는 대신 각 픽셀 주변 latexmath:[K \times K] 이웃에 곱할 **정규화 가중치 커널**을 예측합니다. 소프트맥스로 가중치 합을 latexmath:[1]로 고정하면 출력 색상이 항상 이웃 픽셀의 볼록 결합(convex combination) 안에 머물러 색상 튐(firefly)과 에너지 발산을 구조적으로 방지합니다.
+.입문자 직관 먼저 잡기: KPCN 용어와 5차원 텐서 변환, 알베도 역변조
+****
+* **핵심 용어 4가지:**
+  * **1 spp (sample per pixel):** 픽셀당 광선을 단 1개만 추적한 입력으로, 몬테카를로 분산 때문에 화면에 모래알 같은 잡음이 심하게 낍니다.
+  * **G-버퍼(법선·깊이):** 렌더링 도중 무료로 얻는 기하학적 표면 정보입니다. 표면 법선이나 깊이가 급변하는 물체 경계에서는 커널 가중치를 ``0``으로 낮춰 엣지가 번지지 않게 보호합니다.
+  * **파이어플라이(firefly):** 광원 반사가 우연히 맞아 한 픽셀이 비정상적으로 밝게 튀는 스파이크 잡음입니다.
+  * **볼록 결합(convex combination):** 모든 가중치 latexmath:[w_k \ge 0]이고 latexmath:[\sum_k w_k = 1]인 가중평균입니다. 결과 색상이 항상 이웃 픽셀의 최솟값과 최댓값 사이에 갇히므로 에너지 폭주가 원천 차단됩니다.
+* **왜 ``F.unfold``로 5차원 텐서를 만들까요? (``K=5`` 기준):**
+  * 입력 ``noisy_rgb``는 ``[B, 3, H, W]``입니다. 각 픽셀마다 주변 ``5×5 = 25``개 이웃을 꺼내려면 먼저 가장자리를 ``pad = 2``만큼 복사(``mode="replicate"``)해 ``[B, 3, H+4, W+4]``로 넓힙니다.
+  * ``F.unfold``는 모든 ``5×5`` 패치를 한 번에 펼쳐 ``[B, 3*25, H*W]``로 모으며, 이를 ``.view(B, 3, 25, H, W)``로 정리하면 각 픽셀 ``(h, w)``의 25개 이웃 색상에 예측 가중치 ``weights.unsqueeze(1)``(``[B, 1, 25, H, W]``)를 원소곱하고 ``dim=2``로 합산해 단 1줄로 가중평균을 끝낼 수 있습니다.
+* **알베도 역변조(Albedo Demodulation, <<ch-04-denoising, 4장>>·<<ch-12-production, 12장>>):**
+  * 픽셀 색상은 latexmath:[C = A_d \odot I_d](알베도 무늬 × 입사 조명)로 분해됩니다. 체크무늬 텍스처가 섞인 ``C``를 그대로 흐리면 무늬까지 뭉개지므로, **텍스처 무늬(``A_d``)를 잠시 나눗셈으로 떼어 내고 조명(``I_d``)만 KPCN으로 부드럽게 만든 뒤 다시 ``A_d``를 곱해 붙입니다.**
+****
 
 [source,python]
 ----
+import math
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -78,18 +151,175 @@ class MiniKPCN(nn.Module):
         logits = self.net(torch.cat([noisy_rgb, gbuffer], dim=1))       # [B, K*K, H, W]
         weights = F.softmax(logits, dim=1)                              # sum_k w_k == 1
         pad = self.k // 2
-        padded = F.pad(noisy_rgb, (pad, pad, pad, pad), mode="replicate")
-        patches = F.unfold(padded, kernel_size=self.k, padding=0)
-        patches = patches.view(B, C, self.k * self.k, H, W)             # [B, 3, K*K, H, W]
-        denoised = (patches * weights.unsqueeze(1)).sum(dim=2)          # [B, 3, H, W]
+        padded = F.pad(noisy_rgb, (pad, pad, pad, pad), mode="replicate")  # [B, 3, H+2p, W+2p]
+        patches = F.unfold(padded, kernel_size=self.k, padding=0)          # [B, 3*K*K, H*W]
+        patches = patches.view(B, C, self.k * self.k, H, W)                # [B, 3, K*K, H, W]
+        denoised = (patches * weights.unsqueeze(1)).sum(dim=2)             # [B, 3, H, W]
         return denoised, weights
+
+if __name__ == "__main__":
+    torch.manual_seed(0)
+    B, H, W = 2, 24, 24
+    # 1) 불변량 검증: 상수장(0.42) 입력 시 경계 포함 정확 보존
+    kpcn = MiniKPCN(in_ch=7, kernel_size=5)
+    const_img = torch.full((B, 3, H, W), 0.42)
+    gbuf = torch.randn(B, 4, H, W)
+    out_const, w_const = kpcn(const_img, gbuf)
+    w_sum_err = (w_const.sum(dim=1) - 1.0).abs().max().item()
+    const_err = (out_const - const_img).abs().max().item()
+
+    # 2) 간단한 합성 1 spp 조명 디노이징 학습 루프
+    xs = torch.linspace(0.0, 1.0, W).view(1, 1, 1, W).expand(B, 3, H, W)
+    clean_irrad = 0.25 + 0.55 * (xs > 0.5).float()                      # 좌/우 경계가 뚜렷한 조명장
+    edge_depth = (xs[:, :1] > 0.5).float()                              # 깊이 불연속 경계
+    gbuf_scene = torch.cat([torch.zeros(B, 2, H, W), torch.ones(B, 1, H, W), edge_depth], dim=1)
+    noisy_irrad = torch.clamp(clean_irrad + 0.18 * torch.randn_like(clean_irrad), 0.0, 2.0)
+
+    opt = torch.optim.Adam(kpcn.parameters(), lr=5e-3)
+    for step in range(1, 81):
+        opt.zero_grad()
+        pred, _ = kpcn(noisy_irrad, gbuf_scene)
+        loss = F.mse_loss(pred, clean_irrad)
+        loss.backward()
+        opt.step()
+
+    in_psnr = -10.0 * math.log10(F.mse_loss(noisy_irrad, clean_irrad).item())
+    out_psnr = -10.0 * math.log10(F.mse_loss(pred.detach(), clean_irrad).item())
+    print(f"[Mini-KPCN] max|sum(w)-1|={w_sum_err:.1e} | const_err={const_err:.1e}")
+    print(f"[Mini-KPCN] Noisy PSNR={in_psnr:.2f} dB -> Denoised PSNR={out_psnr:.2f} dB (+{out_psnr - in_psnr:.2f} dB)")
 ----
+
+* **예상 출력 및 정상 수렴 기준:** ``max|sum(w)-1| < 1e-6``, ``const_err < 1e-5``로 상수장 불변성을 통과하며, 80회 학습 후 ``Noisy PSNR ≈ 15.0 dB``가 ``Denoised PSNR > 24.0 dB``(+9 dB 이상)로 크게 향상됩니다.
+
+=== 과제 1-3: 양방향 모션 워핑과 가림 마스크 VFI (<<ch-05-interpolation, 5장>>)
+
+CMU 15-474/674의 **Neural Frame Interpolation (L06)** 핵심은 이전 프레임 latexmath:[I_0]와 다음 프레임 latexmath:[I_1]을 모션 벡터로 중간 시점 latexmath:[t = 0.5]에 **역방향 워핑(backward warping)**하고, 한쪽 프레임에서 가려져 새로 드러난 영역(occlusion)을 전·후방 일관성(forward–backward consistency)으로 판별해 합성하는 것입니다.
+
+[source,python]
+----
+import math
+import torch
+import torch.nn.functional as F
+
+def backward_warp(img: torch.Tensor, flow_px: torch.Tensor) -> torch.Tensor:
+    """
+    img: [B, C, H, W], flow_px: [B, 2, H, W] (dx, dy in pixels, target -> source offset).
+    F.grid_sample로 역방향 이중선형 워핑을 수행합니다.
+    """
+    B, _, H, W = img.shape
+    ys, xs = torch.meshgrid(
+        torch.arange(H, device=img.device, dtype=img.dtype),
+        torch.arange(W, device=img.device, dtype=img.dtype),
+        indexing="ij",
+    )
+    grid_x = 2.0 * (xs.unsqueeze(0) + flow_px[:, 0]) / max(W - 1, 1) - 1.0
+    grid_y = 2.0 * (ys.unsqueeze(0) + flow_px[:, 1]) / max(H - 1, 1) - 1.0
+    grid = torch.stack([grid_x, grid_y], dim=-1)                         # [B, H, W, 2]
+    return F.grid_sample(img, grid, mode="bilinear", padding_mode="border", align_corners=True)
+
+def bidirectional_vfi_blend(
+    frame0: torch.Tensor,
+    frame1: torch.Tensor,
+    flow_0to1: torch.Tensor,
+    flow_1to0: torch.Tensor,
+    t: float = 0.5,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """전·후방 플로우 일관성 기반 가림 마스크를 계산해 중간 프레임 I_t를 합성합니다."""
+    # 중간 시점 t에서 양쪽 프레임으로의 역방향 오프셋 근사
+    warp0 = backward_warp(frame0, -t * flow_0to1)
+    warp1 = backward_warp(frame1, -(1.0 - t) * flow_1to0)
+    # 전·후방 일관성 오차: flow_0to1 + warp(flow_1to0, flow_0to1) ≈ 0 이면 가림 없음
+    fb_err = (flow_0to1 + backward_warp(flow_1to0, flow_0to1)).norm(dim=1, keepdim=True)
+    occ_mask = torch.sigmoid(2.0 * (fb_err - 0.5))                       # [B, 1, H, W] in (0, 1)
+    w0 = (1.0 - t) * (1.0 - occ_mask) + 0.5 * occ_mask
+    blended = w0 * warp0 + (1.0 - w0) * warp1
+    return blended, occ_mask
+
+if __name__ == "__main__":
+    H, W = 32, 32
+    def make_square(cx: float) -> torch.Tensor:
+        ys, xs = torch.meshgrid(torch.arange(H).float(), torch.arange(W).float(), indexing="ij")
+        sq = ((xs - cx).abs() <= 4.0) & ((ys - 16.0).abs() <= 4.0)
+        return sq.float().view(1, 1, H, W).repeat(1, 3, 1, 1)
+
+    frame0 = make_square(cx=12.0)       # t=0.0
+    gt_mid = make_square(cx=14.0)       # t=0.5 정답
+    frame1 = make_square(cx=16.0)       # t=1.0 (우측으로 +4 px 이동)
+
+    flow_0to1 = torch.zeros(1, 2, H, W)
+    flow_0to1[:, 0] = 4.0               # x 방향 +4 px
+    flow_1to0 = -flow_0to1
+
+    naive_blend = 0.5 * (frame0 + frame1)
+    vfi_mid, occ = bidirectional_vfi_blend(frame0, frame1, flow_0to1, flow_1to0, t=0.5)
+    psnr_naive = -10.0 * math.log10(max(F.mse_loss(naive_blend, gt_mid).item(), 1e-12))
+    psnr_vfi = -10.0 * math.log10(max(F.mse_loss(vfi_mid, gt_mid).item(), 1e-12))
+    print(f"[Mini-VFI] Naive 50/50 PSNR={psnr_naive:.2f} dB | Warped VFI PSNR={psnr_vfi:.2f} dB | mean_occ={occ.mean().item():.3f}")
+----
+
+* **예상 출력 및 정상 수렴 기준:** 단순 선형 블렌딩(``Naive 50/50``)은 이중 잔상(ghosting) 때문에 ``PSNR ≈ 14–16 dB``에 머무는 반면, 역방향 워핑 기반 ``Warped VFI``는 ``PSNR > 35 dB`` 이상으로 중간 프레임을 선명하게 복원합니다.
+
+=== 과제 1-4: 컴퓨트 셰이더 타일링과 Cooperative Vector 모의 (<<ch-06-shading, 6장>>)
+
+CMU 15-474/674의 **Compute Shaders & Neural Shading (L07)**에서는 GPU가 화면을 ``16×16`` 스레드 그룹(타일)으로 나누어 공유 메모리와 행렬 가속기(Cooperative Vector / Tensor Core)에 올려 초소형 셰이더 MLP를 실행합니다. 아래 스크립트는 픽셀별 순차 셰이딩과 ``16×16`` 타일 일괄 행렬 곱(Cooperative Vector 모의)의 수치 등가성 및 재질 ID 정렬(SER) 효과를 확인합니다.
+
+[source,python]
+----
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class TinyNeuralShader(nn.Module):
+    """컴퓨트 셰이더 내 레지스터/Cooperative Vector에 상주하는 초소형 셰이더 MLP (8 -> 16 -> 3)."""
+    def __init__(self):
+        super().__init__()
+        self.w1 = nn.Parameter(torch.randn(16, 8) * 0.25)
+        self.b1 = nn.Parameter(torch.zeros(16))
+        self.w2 = nn.Parameter(torch.randn(3, 16) * 0.25)
+        self.b2 = nn.Parameter(torch.zeros(3))
+
+    def shade_tile(self, feat_tile: torch.Tensor) -> torch.Tensor:
+        """feat_tile: [N_threads, 8] -> RGB [N_threads, 3]."""
+        h = F.relu(feat_tile @ self.w1.T + self.b1)
+        return torch.sigmoid(h @ self.w2.T + self.b2)
+
+def tiled_neural_shade_sim(gbuffer_feat: torch.Tensor, shader: TinyNeuralShader, tile_size: int = 16) -> torch.Tensor:
+    """[H, W, 8] G-버퍼 특징을 tile_size x tile_size 스레드 그룹으로 분할해 셰이딩합니다."""
+    H, W, C = gbuffer_feat.shape
+    assert H % tile_size == 0 and W % tile_size == 0
+    # [H/T, T, W/T, T, C] -> [NumTiles, T*T, C]
+    tiles = gbuffer_feat.view(H // tile_size, tile_size, W // tile_size, tile_size, C)
+    tiles = tiles.permute(0, 2, 1, 3, 4).reshape(-1, tile_size * tile_size, C)
+    out_tiles = shader.shade_tile(tiles)                                # Cooperative Vector 일괄 행렬 곱 모의
+    out = out_tiles.view(H // tile_size, W // tile_size, tile_size, tile_size, 3)
+    return out.permute(0, 2, 1, 3, 4).reshape(H, W, 3)
+
+if __name__ == "__main__":
+    torch.manual_seed(7)
+    H, W = 64, 64
+    shader = TinyNeuralShader()
+    gbuf = torch.randn(H, W, 8)
+    rgb_tiled = tiled_neural_shade_sim(gbuf, shader, tile_size=16)
+    rgb_flat = shader.shade_tile(gbuf.reshape(-1, 8)).view(H, W, 3)
+    max_diff = (rgb_tiled - rgb_flat).abs().max().item()
+
+    # SER(Shader Execution Reordering) 워프 응집도 모의: 4종 재질 ID를 32스레드 워프 단위로 측정
+    mat_ids = torch.randint(0, 4, (H * W,))
+    warps_raw = mat_ids.view(-1, 32)
+    warps_ser = torch.sort(mat_ids).values.view(-1, 32)
+    div_raw = sum(len(torch.unique(w)) for w in warps_raw) / len(warps_raw)
+    div_ser = sum(len(torch.unique(w)) for w in warps_ser) / len(warps_ser)
+    print(f"[Compute Shader Sim] tiled vs flat max_diff={max_diff:.1e}")
+    print(f"[SER Warp Coherence] avg unique materials/warp: raw={div_raw:.2f} -> SER={div_ser:.2f}")
+----
+
+* **예상 출력 및 정상 수렴 기준:** ``max_diff < 1e-6``으로 타일 분할 연산과 전역 연산이 수치적으로 완벽히 일치해야 하며, 워프당 평균 고유 재질 수는 무작위 배치(``raw ≈ 4.00``)에서 SER 정렬 후(``SER ≈ 1.02``)로 대폭 줄어듭니다.
 
 === 검증 드릴 및 오류 진단
 
 ==== 실습 드릴 및 자동 검증
 
-``python examples/verify_all_drills.py --lab 1``을 실행해 다음 불변량을 검증하십시오.
+가상환경을 활성화한 뒤 ``python examples/verify_all_drills.py --lab 1``을 실행해 다음 불변량을 검증하십시오.
 
 . **STE 양자화 기울기 전달:** ``ste_quantize_int8``을 통과시킨 잠재 그리드의 ``.grad``가 0이 아닌 유한한 값으로 정상 역전파되는지 확인합니다.
 . **KPCN 국소 범위 보존 및 상수장 불변성:** 모든 픽셀에서 ``weights.sum(dim=1) == 1.0``이고, ``replicate`` 패딩과 함께 균일한 상수 이미지 ``c``를 넣었을 때 경계를 포함해 디노이징 출력이 정확히 ``c``를 보존하는지 검증합니다(전역 총 에너지 보존에는 이중 확률 커널 조건이 별도로 필요함).
@@ -98,10 +328,45 @@ class MiniKPCN(nn.Module):
 .주요 오류 진단
 ====
 * **NTC 복원 이미지에 격자 무늬가 남음:** 잠재 그리드 보간 모드가 ``nearest``로 설정되었거나, coarse 그리드 없이 단일 해상도만 사용해 저주파 일관성이 깨졌을 수 있습니다.
-* **KPCN이 텍스처 경계를 뭉개 버림:** 알베도 변조 분리(``C = A_d * I_d``) 없이 텍스처가 섞인 최종 RGB에 직접 큰 커널을 적용하면 알베도 경계까지 흐려집니다. 12장의 알베도 역변조 패턴을 적용하십시오.
+* **KPCN이 텍스처 경계를 뭉개 버림:** 알베도 변조 분리(latexmath:[C = A_d \odot I_d]) 없이 텍스처가 섞인 최종 RGB에 직접 큰 커널을 적용하면 알베도 경계까지 흐려집니다. <<ch-04-denoising, 4장>>과 <<ch-12-production, 12장>>의 알베도 역변조 패턴을 적용하십시오.
+* **VFI 중간 프레임에 잔상(ghosting)이 남음:** 모션 벡터의 부호(forward vs. backward)가 반대로 들어갔거나, ``F.grid_sample`` 입력 좌표를 픽셀 단위 그대로 넘겨 ``[-1, 1]`` 정규화를 빠뜨렸는지 확인하십시오.
 ====
 
-==== 확장 실험
+==== 확장 실험 (스켈레톤 코드 포함)
 
-* **압축률–화질(R-D) 곡선:** ``grid_res ∈ {8, 16, 32}``와 ``latent_ch ∈ {4, 8, 16}`` 조합별로 파라미터 바이트 수 대비 PSNR을 측정해 보십시오.
-* **알베도 변조 분리 효과:** 체크무늬 알베도 위에 1 spp 조명 노이즈를 얹고, 직접 KPCN 적용 결과와 알베도 분리 후 KPCN 적용 결과의 PSNR 차이를 비교하십시오.
+* **압축률–화질(R-D) 곡선:** ``grid_res ∈ {8, 16, 32}``와 ``latent_ch ∈ {4, 8, 16}`` 조합별로 파라미터 바이트 수(``int8`` 기준 그리드 1바이트/원소 + MLP FP16 2바이트/원소) 대비 PSNR을 측정해 보십시오.
+* **알베도 변조 분리 효과:** 체크무늬 알베도 위에 1 spp 조명 노이즈를 얹고, 직접 KPCN 적용 결과와 알베도 분리(``noisy / albedo.clamp(min=0.05)``) 후 KPCN 적용 결과의 PSNR 차이를 비교하십시오.
+
+[source,python]
+----
+import math
+import torch
+import torch.nn.functional as F
+
+def compute_psnr(pred: torch.Tensor, target: torch.Tensor) -> float:
+    mse = F.mse_loss(pred, target).item()
+    return -10.0 * math.log10(max(mse, 1e-12))
+
+def demo_albedo_demodulation_gain() -> None:
+    """확장 실험 스켈레톤: 체크무늬 알베도에서 직접 박스 필터 vs 알베도 역변조 필터 비교."""
+    torch.manual_seed(1)
+    H, W = 32, 32
+    ys, xs = torch.meshgrid(torch.arange(H), torch.arange(W), indexing="ij")
+    checker = (((xs // 4) + (ys // 4)) % 2 == 0).float()
+    albedo = (0.2 + 0.7 * checker).view(1, 1, H, W).repeat(1, 3, 1, 1)
+    irrad_gt = torch.full((1, 3, H, W), 0.8)
+    clean_rgb = albedo * irrad_gt
+    noisy_rgb = torch.clamp(albedo * (irrad_gt + 0.25 * torch.randn_like(irrad_gt)), 0.0, 2.0)
+
+    # 1) 알베도 분리 없이 5x5 평균 필터 직접 적용
+    direct = F.avg_pool2d(F.pad(noisy_rgb, (2, 2, 2, 2), mode="replicate"), 5, stride=1)
+    # 2) 알베도 역변조 -> 5x5 필터 -> 알베도 재변조
+    demod = noisy_rgb / albedo.clamp(min=0.05)
+    remod = F.avg_pool2d(F.pad(demod, (2, 2, 2, 2), mode="replicate"), 5, stride=1) * albedo
+    print(f"[Demod Gain] Direct PSNR={compute_psnr(direct, clean_rgb):.2f} dB | Demodulated PSNR={compute_psnr(remod, clean_rgb):.2f} dB")
+
+if __name__ == "__main__":
+    demo_albedo_demodulation_gain()
+----
+
+* **예상 출력:** ``Direct PSNR ≈ 17–19 dB``에 비해 ``Demodulated PSNR > 28 dB``로, 체크무늬 경계가 보존되면서 +10 dB 안팎의 뚜렷한 화질 이득을 확인할 수 있습니다.

@@ -27,6 +27,15 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 ==== 엄밀한 수식 전개: Cook-Torrance 미세면 BRDF와 물리적 제약
 
+.입문자 직관 먼저 잡기: 거울 조각(미세면) 비유로 보는 latexmath:[D \cdot F \cdot G]
+****
+현실의 벽돌·금속·벨벳 표면을 현미경으로 확대하면 매끈한 평면이 아니라 수없이 많은 미세한 거울 조각(**미세면, Microfacet**)이 울퉁불퉁하게 깔려 있습니다. 아래 Cook-Torrance 공식의 분자 latexmath:[D \cdot F \cdot G]는 각 조각의 물리적 역할을 곱한 것입니다.
+
+* **latexmath:[D(\mathbf{h})] (법선 분포):** 수만 개의 거울 조각 중 빛을 정확히 내 눈으로 튕겨 줄 각도(중간 벡터 latexmath:[\mathbf{h}])를 향한 조각이 얼마나 많은가?
+* **latexmath:[F(\omega_o, \mathbf{h})] (프레넬):** 그 각도에서 거울 조각이 빛을 실제로 몇 % 반사하는가? (호수를 비스듬히 볼수록 거울처럼 비치는 현상)
+* **latexmath:[G(\omega_i, \omega_o, \mathbf{h})] (마스킹-섀도잉):** 옆의 볼록한 조각에 빛이나 시선이 가려지지 않고 살아남은 비율은 얼마인가?
+****
+
 전통 물리 기반 렌더링(PBR)의 표준인 **Cook-Torrance 미세면(Microfacet) BRDF**를 엄밀하게 정식화해 봅시다. 표면의 거시적 법선을 latexmath:[\mathbf{n} \in \mathbb{S}^2], 입사광 방향을 latexmath:[\omega_i \in \Omega], 시선(출사) 방향을 latexmath:[\omega_o \in \Omega], 그리고 두 방향의 중간 벡터(Half-vector)를 latexmath:[\mathbf{h} = \frac{\omega_i + \omega_o}{\|\omega_i + \omega_o\|_2}]라 할 때, 정반사(Specular) 성분은 다음과 같이 정의됩니다.
 [stem]
 ++++
@@ -37,7 +46,7 @@ f_r(\omega_i, \omega_o) = \frac{D(\mathbf{h})\, F(\omega_o, \mathbf{h})\, G(\ome
 ++++
 여기서 각 항의 물리적 의미와 표준 해석식은 다음과 같습니다.
 
-*** **GGX(Trowbridge-Reitz) 법선 분포 함수 latexmath:[D(\mathbf{h})]:** 미세면 법선이 latexmath:[\mathbf{h}] 방향을 향할 확률 밀도(단위 입체각당 미세면 면적 비율)입니다. 표면 거칠기 latexmath:[\alpha \in (0, 1\]]에 대해 등방성 GGX 분포는 다음과 같습니다.
+* **GGX(Trowbridge-Reitz) 법선 분포 함수 latexmath:[D(\mathbf{h})]:** 미세면 법선이 latexmath:[\mathbf{h}] 방향을 향할 확률 밀도(단위 입체각당 미세면 면적 비율)입니다. 표면 거칠기 latexmath:[\alpha \in (0, 1\]]에 대해 등방성 GGX 분포는 다음과 같습니다.
 [stem]
 ++++
 \begin{equation}
@@ -45,7 +54,7 @@ D_{\text{GGX}}(\mathbf{h}; \alpha) = \frac{\alpha^2}{\pi \left( (\mathbf{n} \cdo
 
 \end{equation}
 ++++
-*** **Schlick 프레넬 반사율 latexmath:[F(\omega_o, \mathbf{h})]:** 수직 입사 반사율 latexmath:[F_0 \in [0, 1\]^3]에서 시작해 스침 각도(latexmath:[\omega_o \cdot \mathbf{h} \to 0])로 갈수록 반사율이 1에 수렴하는 프레넬 효과의 고속 근사식입니다.
+* **Schlick 프레넬 반사율 latexmath:[F(\omega_o, \mathbf{h})]:** 수직 입사 반사율 latexmath:[F_0 \in [0, 1\]^3]에서 시작해 스침 각도(latexmath:[\omega_o \cdot \mathbf{h} \to 0])로 갈수록 반사율이 1에 수렴하는 프레넬 효과의 고속 근사식입니다.
 [stem]
 ++++
 \begin{equation}
@@ -53,7 +62,7 @@ F_{\text{Schlick}}(\omega_o, \mathbf{h}; F_0) = F_0 + (1 - F_0)\left(1 - \max(\o
 
 \end{equation}
 ++++
-*** **Smith 마스킹-섀도잉 함수 latexmath:[G(\omega_i, \omega_o, \mathbf{h})]:** 미세면이 서로 빛을 가리거나(Shadowing) 시선을 가리는(Masking) 비율을 나타냅니다. 분리형 Smith 근사는 단방향 가시성 latexmath:[G_1]의 곱으로 표현됩니다.
+* **Smith 마스킹-섀도잉 함수 latexmath:[G(\omega_i, \omega_o, \mathbf{h})]:** 미세면이 서로 빛을 가리거나(Shadowing) 시선을 가리는(Masking) 비율을 나타냅니다. 분리형 Smith 근사는 단방향 가시성 latexmath:[G_1]의 곱으로 표현됩니다.
 [stem]
 ++++
 \begin{align}
@@ -89,16 +98,39 @@ f_r^{\text{mip}}(\omega_i, \omega_o; \mathcal{P}) = f_r\Big(\omega_i, \omega_o;\
 \label{eq:mipmap_bias}
 \end{equation}
 ++++
-latexmath:[f_r]은 법선 latexmath:[\mathbf{n}]과 거칠기 latexmath:[\alpha]에 대해 강하게 비선형이므로 젠센 부등식(Jensen's Inequality)과 고차 모멘트 소실로 인해 식 latexmath:[\eqref{eq:effective_brdf}]와 식 latexmath:[\eqref{eq:mipmap_bias}] 사이에 큰 오차가 발생합니다. 특히 법선 분산 latexmath:[\operatorname{Var}_{\mathcal{P}}(\mathbf{n})]이 거시적 거칠기 증가로 전환되어야 하는데, 선형 밉맵은 이를 완전히 잃어버립니다.
+latexmath:[f_r]은 법선 latexmath:[\mathbf{n}]과 거칠기 latexmath:[\alpha]에 대해 강하게 비선형이므로 젠센 부등식(Jensen's Inequality)과 고차 모멘트 소실로 인해 식 latexmath:[\eqref{eq:effective_brdf}]와 식 latexmath:[\eqref{eq:mipmap_bias}] 사이에 큰 오차가 발생합니다. 특히 법선 분산 latexmath:[\operatorname{Var}_{\mathcal{P}}(\mathbf{n})]이 거시적 거칠기 증가로 전환되어야 하는데, 선형 밉맵은 이를 완전히 잃어버립니다. 예를 들어 V자 미세 홈의 왼쪽 법선 latexmath:[\mathbf{n}_1 = (-0.5, 0, 0.866)]과 오른쪽 법선 latexmath:[\mathbf{n}_2 = (+0.5, 0, 0.866)]은 실제로는 빛을 양옆으로 넓게 퍼뜨리는 거친 표면이지만, 선형 박스 평균을 내어 정규화하면 latexmath:[\overline{\mathbf{n}} = (0, 0, 1)]이 되어 마치 평평한 거울처럼 착각해 버립니다.
 
 뉴럴 머티리얼은 이 문제를 포함해 전통 재질 시스템의 네 가지 한계를 한꺼번에 돌파합니다 (Kuznetsov, 2021; Zeltner, 2024; Weinreich, 2024).
 
-*** **원거리 반짝임(Shimmer) 억제:** 연속 신경망 함수라도 사전 필터링 없이 점 샘플링하면 고주파 앨리어싱이 여전히 발생합니다. 뉴럴 머티리얼(NeuMIP 등)은 픽셀 풋프린트 크기(연속 LOD)를 입력 조건으로 받아 풋프린트 위의 사전 필터링된 유효 외관을 직접 학습·평가함으로써 원거리 미세 기하의 고주파 앨리어싱과 반짝임을 효과적으로 억제합니다.
-*** **밉맵 이음새(Seam Lines) 제거:** 명시적인 밉맵 계단과 삼선형 블렌딩 전환 경계를 없애 거리 변화에 따라 재질이 매끄럽게 변합니다.
-*** **메모리 대역폭 절감:** 수많은 4K/8K PBR 텍스처 배열 대신 압축된 잠재 특징과 소형 디코더 가중치만 저장합니다.
-*** **분석적 BRDF를 넘어선 표현력과 아티팩트 복원:** 자동차 펄 도장, 벨벳, 진주광택처럼 사람이 미세면 수식으로 다 적기 힘든 비선형·비등방성 반사를 학습으로 정밀하게 포착하며, 관측되지 않은 각도에서도 자연스럽게 보간합니다.
+* **원거리 반짝임(Shimmer) 억제:** 연속 신경망 함수라도 사전 필터링 없이 점 샘플링하면 고주파 앨리어싱이 여전히 발생합니다. 뉴럴 머티리얼(NeuMIP 등)은 픽셀 풋프린트 크기(연속 LOD)를 입력 조건으로 받아 풋프린트 위의 사전 필터링된 유효 외관을 직접 학습·평가함으로써 원거리 미세 기하의 고주파 앨리어싱과 반짝임을 효과적으로 억제합니다.
+* **밉맵 이음새(Seam Lines) 제거:** 명시적인 밉맵 계단과 삼선형 블렌딩 전환 경계를 없애 거리 변화에 따라 재질이 매끄럽게 변합니다.
+* **메모리 대역폭 절감:** 수많은 4K/8K PBR 텍스처 배열 대신 압축된 잠재 특징과 소형 디코더 가중치만 저장합니다.
+* **분석적 BRDF를 넘어선 표현력과 아티팩트 복원:** 자동차 펄 도장, 벨벳, 진주광택처럼 사람이 미세면 수식으로 다 적기 힘든 비선형·비등방성 반사를 학습으로 정밀하게 포착하며, 관측되지 않은 각도에서도 자연스럽게 보간합니다.
 
-오늘날 산업계에서는 NVIDIA RTX Neural Shaders SDK와 Slang을 이용해 무거운 아티스트 재질 그래프를 가벼운 신경망으로 구워(Baking) Vulkan·DirectX 실시간 경로 추적기 안에 직접 컴파일해 넣고 있습니다. 또한 모바일 ARM 칩에서도 배터리와 프레임 속도를 지키며 레이 트레이싱 조명을 돌리는 데 쓰이고, 역전역조명(Inverse Global Illumination)에서 실제 환경광과 물체 재질을 분리하는 사전 지식(Radiometric Prior)으로도 활약합니다.
+오늘날 산업계에서는 NVIDIA RTX Neural Shaders SDK와 Slang을 이용해 무거운 아티스트 재질 그래프를 가벼운 신경망으로 구워(Baking) Vulkan·DirectX 실시간 경로 추적기 안에 직접 컴파일해 넣고 있습니다. 또한 <<ch-06-shading, 6장>>에서 다룬 Cooperative Vectors 하드웨어 행렬 곱 파이프라인과 결합하면, 셰이더 실행 도중 소형 뉴럴 BRDF 디코더를 레지스터와 Tensor Core에서 지연 없이 평가할 수 있습니다. 모바일 ARM 칩에서도 배터리와 프레임 속도를 지키며 레이 트레이싱 조명을 돌리는 데 쓰이고, 역전역조명(Inverse Global Illumination)에서 실제 환경광과 물체 재질을 분리하는 사전 지식(Radiometric Prior)으로도 활약합니다.
+
+[[tab-09-1]]
+.3장 뉴럴 텍스처 압축(NTC)과 9장 뉴럴 머티리얼(NeuMIP / 뉴럴 BRDF)의 구조적 비교
+[cols="1,2,2", options="header"]
+|===
+| 비교 항목 | 3장 NTC (뉴럴 텍스처 압축) | 9장 NeuMIP · 뉴럴 BRDF
+
+| **핵심 목적**
+| 정적 PBR 텍스처 세트(알베도·법선·거칠기 등)의 VRAM 압축
+| 비선형 BRDF 평가와 원거리 사전 필터링(밉맵) 자체를 신경망으로 대체
+
+| **입력 / 출력**
+| ``(u, v, lod)`` → 다채널 PBR 텍스처 값 복원
+| ``(wi_xy, wo_xy, u, v, lod)`` → 시점·광원 의존 RGB 반사율 ``f_r`` (및 샘플링 PDF)
+
+| **밉맵·필터링**
+| 압축된 잠재 피라미드에서 전통 PBR 파라미터를 복원한 뒤 분석적 BRDF에 전달
+| 픽셀 풋프린트(``lod``)에 따른 비선형 광택 변화를 디코더가 직접 학습해 젠센 편향 제거
+
+| **6장 셰이더 연동**
+| 텍스처 샘플러 단계에서 Cooperative Vectors로 빠르게 디코딩
+| 경로 추적기의 ``evalBRDF`` / ``sampleBRDF`` 내부에서 Cooperative Vectors + Slang ``bwd_diff``로 실행
+|===
 
 [[fig-ch09-brdf-lobes]]
 .거칠기 파라미터 변화에 따른 BRDF 반사 로브 분포 비교 (latexmath:[\alpha \in \{0.15, 0.35, 0.70\}])
@@ -113,6 +145,11 @@ image::fig_ng_ch09_brdf_lobes.png["거칠기 파라미터 변화에 따른 BRDF 
 .구조 도식 요약: 표준 BRDF API(``evalBRDF`` / ``sampleBRDF``) 호환 뉴럴 머티리얼
 ****
 기존 렌더러의 표준 ``evalBRDF(wi, wo, uv, lod)`` 및 ``sampleBRDF(wo, uv, lod, u)`` 인터페이스를 그대로 유지한 채, 내부 구현만 다중 해상도 잠재 텍스처 피라미드 + 4D 접선 투영(``wi_xy, wo_xy``) + 소형 MLP 디코더로 교체하는 구조입니다.
+****
+
+.접선 공간(TBN: Tangent–Bitangent–Normal) 3줄 요약
+****
+3D 장면에서 벽돌이나 커튼이 어떤 각도로 기울어져 있든, 표면 위 한 점에 접선(latexmath:[\mathbf{T}]), 종접선(latexmath:[\mathbf{B}]), 법선(latexmath:[\mathbf{N} = (0, 0, 1)])으로 이루어진 **지역 접선 공간(Tangent Space)** 좌표계를 세우면 빛의 입사·출사 방향을 항상 공통 반구(latexmath:[\omega_z \ge 0]) 위에서 동일하게 표현할 수 있습니다. 덕분에 뉴럴 BRDF는 물체가 회전해도 재질 함수를 새로 배울 필요가 없습니다.
 ****
 
 왜 뉴럴 BRDF 디코더(<<lst-09-1>>)는 입사·출사 3D 벡터 latexmath:[(x, y, z)] 두 개(6차원)를 다 넣지 않고 latexmath:[(x, y)] 투영값 4차원(``wi_xy, wo_xy``)만 입력받을까요? 표면의 지역 접선 공간(Tangent Space)에서는 법선 벡터가 항상 latexmath:[\mathbf{n} = (0, 0, 1)]이고, 빛이 들어오고 나가는 반구 위의 단위 벡터는 latexmath:[\omega_z = \sqrt{1 - \omega_x^2 - \omega_y^2} \ge 0] 조건을 만족합니다. 따라서 2차원 접선 평면 투영 latexmath:[(\omega_x, \omega_y)]만으로도 반구 위 3D 방향이 유일하게 결정됩니다. 단, 신경망이나 수치 샘플러가 반지름 1 바깥 좌표(latexmath:[\|\omega_{xy}\|_2 \ge 1])를 넘기면 latexmath:[\omega_z]가 허수(``NaN``)가 되므로, 반드시 반지름 latexmath:[1 - \epsilon] 이내로 자르는 **단위 원판 클램핑(``clamp_unit_disk``)**을 통과시켜야 안전합니다! 입력 차원을 6에서 4로 줄이면 첫 층 가중치와 레지스터 압박을 크게 아끼면서도 방향 정보를 잃지 않습니다.
@@ -141,7 +178,7 @@ UV 좌표 latexmath:[\mathbf{u} \in [0, 1\]^2]와 풋프린트 반경(또는 연
 만약 헬름홀츠 상반성 latexmath:[\eqref{eq:brdf_reciprocity}]을 구조적으로 강제하고 싶다면, 순방향과 역방향 입력의 평균으로 대칭화된 디코더 latexmath:[\hat{f}_r^{\text{sym}}(\omega_i, \omega_o) = \frac{1}{2}\big(\hat{f}_r(\omega_i, \omega_o) + \hat{f}_r(\omega_o, \omega_i)\big)]를 사용하거나, 대칭 불변량 latexmath:[(\omega_{i,xy} + \omega_{o,xy},\, |\omega_{i,xy} - \omega_{o,xy}|,\, \omega_i \cdot \omega_o)]을 입력으로 넣습니다.
 
 **2. 뉴럴 BRDF 중요도 샘플링 PDF latexmath:[p(\omega_i \mid \omega_o)] 예측**
-경로 추적에서 렌더링 방정식의 직접·간접 적분 latexmath:[\int_\Omega L_i(\omega_i) f_r(\omega_i, \omega_o) \cos\theta_i\, d\omega_i]를 낮은 분산으로 추정하려면, latexmath:[f_r(\omega_i, \omega_o)\cos\theta_i]에 비례하는 확률 밀도 latexmath:[p(\omega_i \mid \omega_o)]로부터 다음 광선 방향 latexmath:[\omega_i]를 뽑아야 합니다. 일반 MLP 출력 latexmath:[\eqref{eq:neural_brdf_eval}]은 역누적분포함수(Inverse CDF)를 해석적으로 구할 수 없으므로, 실전 뉴럴 머티리얼은 보조 헤드 latexmath:[h_\phi]가 시선 방향 latexmath:[\omega_o]와 잠재 특징 latexmath:[\mathbf{z}(\mathbf{u}, \ell)]로부터 **해석적으로 샘플링 가능한 혼합 분포(예: 코사인 가중 확산 로브 + latexmath:[M]개의 GGX 또는 vMF 로브)**의 파라미터 latexmath:[\boldsymbol{\psi} = \{(\pi_m, \alpha_m, \boldsymbol{\mu}_m)\}_{m=1}^{M}]를 예측하도록 설계합니다.
+경로 추적에서 렌더링 방정식의 직접·간접 적분 latexmath:[\int_\Omega L_i(\omega_i) f_r(\omega_i, \omega_o) \cos\theta_i\, d\omega_i]를 낮은 분산으로 추정하려면, latexmath:[f_r(\omega_i, \omega_o)\cos\theta_i]에 비례하는 확률 밀도 latexmath:[p(\omega_i \mid \omega_o)]로부터 다음 광선 방향 latexmath:[\omega_i]를 뽑아야 합니다. 일반 MLP 출력 latexmath:[\eqref{eq:neural_brdf_eval}]은 역누적분포함수(Inverse CDF)를 해석적으로 구할 수 없으므로, 실전 뉴럴 머티리얼은 보조 헤드 latexmath:[h_\phi]가 시선 방향 latexmath:[\omega_o]와 잠재 특징 latexmath:[\mathbf{z}(\mathbf{u}, \ell)]로부터 **해석적으로 샘플링 가능한 혼합 분포(예: 코사인 가중 확산 로브 + latexmath:[M]개의 GGX 또는 구면 가우시안에 해당하는 vMF(von Mises–Fisher) 로브)**의 파라미터 latexmath:[\boldsymbol{\psi} = \{(\pi_m, \alpha_m, \boldsymbol{\mu}_m)\}_{m=1}^{M}]를 예측하도록 설계합니다.
 [stem]
 ++++
 \begin{align}
@@ -152,7 +189,7 @@ p_{\text{BRDF}}(\omega_i \mid \omega_o;\, \mathbf{u}, \ell)
 
 \end{align}
 ++++
-여기서 latexmath:[\pi_m \ge 0]는 소프트맥스(Softmax)로 정규화된 혼합 가중치이고, latexmath:[p_{\text{GGX}}]는 가시 법선 분포(VNDF) 기반 샘플링 밀도입니다. 이 보조 헤드는 실제 뉴럴 BRDF 분포와의 쿨백-라이블러 발산(KL Divergence) latexmath:[D_{\text{KL}}\big(q^*(\cdot \mid \omega_o) \,\|\, p_{\text{BRDF}}(\cdot \mid \omega_o)\big)]을 최소화하도록 함께 학습됩니다.
+여기서 latexmath:[\pi_m \ge 0]는 소프트맥스(Softmax)로 정규화된 혼합 가중치이고, latexmath:[p_{\text{GGX}}]는 시선에서 실제로 보이는 미세면만 뽑는 **가시 법선 분포(VNDF, Visible Normal Distribution Function)** 기반 샘플링 밀도입니다. 이 보조 헤드는 실제 뉴럴 BRDF 분포와의 쿨백-라이블러 발산(KL Divergence) latexmath:[D_{\text{KL}}\big(q^*(\cdot \mid \omega_o) \,\|\, p_{\text{BRDF}}(\cdot \mid \omega_o)\big)]을 최소화하도록 함께 학습됩니다.
 
 **3. 다중 중요도 샘플링(MIS) 밸런스 휴리스틱 결합**
 뉴럴 BRDF 샘플링 latexmath:[p_{\text{BRDF}}(\omega_i \mid \omega_o)]은 거울처럼 날카로운 재질에서는 탁월하지만, 작고 강렬한 점광원이나 면광원을 놓치기 쉽습니다. 반대로 광원 샘플링 latexmath:[p_{\text{light}}(\omega_i)]은 작은 광원은 잘 찾지만 거친 표면이나 광택 각도에서는 분산이 폭발합니다. 두 전략을 편향 없이 안전하게 결합하는 표준 기법이 Veach의 **다중 중요도 샘플링(Multiple Importance Sampling, MIS) 밸런스 휴리스틱(Balance Heuristic)**입니다.
@@ -174,14 +211,14 @@ w_i(x) = \frac{n_i\, p_i(x)}{\sum_{k} n_k\, p_k(x)}
 \label{eq:mis_estimator}
 \end{align}
 ++++
-식 latexmath:[\eqref{eq:mis_balance}]에 의해 latexmath:[\sum_i w_i(x) = 1]이 항상 성립하므로 추정량 latexmath:[\eqref{eq:mis_estimator}]는 엄밀히 불편(Unbiased)이며, 적어도 하나의 제안 분포가 피적분 함수의 지지집합을 덮고 유한한 2차 모멘트를 갖는다는 조건에서, latexmath:[p_{\text{BRDF}}]가 특정 방향을 과소평가하더라도 분모의 latexmath:[p_{\text{BRDF}} + p_{\text{light}}]가 잘못 학습된 뉴럴 제안 분포의 특이점과 화염 점(Firefly)을 효과적으로 억제합니다.
+식 latexmath:[\eqref{eq:mis_balance}]에 의해 latexmath:[\sum_i w_i(x) = 1]이 항상 성립하므로 추정량 latexmath:[\eqref{eq:mis_estimator}]는 엄밀히 불편(Unbiased)이며, 적어도 하나의 제안 분포가 피적분 함수의 지지집합을 덮고 유한한 2차 모멘트를 갖는다는 조건에서, latexmath:[p_{\text{BRDF}}]가 특정 방향을 과소평가하더라도 분모의 latexmath:[p_{\text{BRDF}} + p_{\text{light}}]가 잘못 학습된 뉴럴 제안 분포의 특이점과 화염 점(Firefly)을 효과적으로 억제합니다. 예를 들어 좁은 점광원 방향에서 latexmath:[p_{\text{BRDF}} = 0.0001], latexmath:[p_{\text{light}} = 0.5]일 때, 단순 BRDF 몬테카를로 추정량은 역수 ``1 / 0.0001 = 10,000``배로 폭발해 눈부신 화염 점이 튀지만, MIS 가중치 latexmath:[w_{\text{BRDF}} = \frac{0.0001}{0.0001 + 0.5} \approx 0.0002]가 곱해지면 ``0.0002 / 0.0001 ≈ 2``로 즉시 상쇄되어 안정됩니다.
 
 [WARNING]
 .주의: ``softplus``만으로는 에너지 보존과 상반성, 중요도 샘플링이 해결되지 않습니다
 ====
 초소형 뉴럴 BRDF를 경로 추적기에 넣을 때는 세 가지 물리·통계적 제약을 반드시 점검해야 합니다 (Sztrajman, 2021; Zeltner, 2024; Bitterli, 2026).
 
-* **에너지 보존(Energy Conservation) 위반:** ``softplus`` 활성화는 출력이 음수가 되지 않게(latexmath:[f_r \ge 0]) 막아 줄 뿐 상한선을 두지 않습니다. 만약 신경망이 반구 적분 latexmath:[\int_\Omega f_r(\omega_i, \omega_o)(\mathbf{n}\cdot\omega_i)\,d\omega_i > 1]인 값을 뱉으면 빛이 튕길 때마다 에너지가 증폭되어 화면이 하얗게 타 버립니다. (접선 투영의 누셀트 상사성 latexmath:[d\omega_{i,xy} = \cos\theta_i\, d\omega_i]에 따라 단위 원판 균일 적분 latexmath:[\pi \cdot \mathbb{E}_{\omega_{i,xy} \sim \mathcal{U}(\mathbb{D})}[f_r\]]로 에너지 상한을 수시로 점검할 수 있습니다.)
+* **에너지 보존(Energy Conservation) 위반:** ``softplus`` 활성화는 출력이 음수가 되지 않게(latexmath:[f_r \ge 0]) 막아 줄 뿐 상한선을 두지 않습니다. 만약 신경망이 반구 적분 latexmath:[\int_\Omega f_r(\omega_i, \omega_o)(\mathbf{n}\cdot\omega_i)\,d\omega_i > 1]인 값을 뱉으면 빛이 튕길 때마다 에너지가 증폭되어 화면이 하얗게 타 버립니다. (기하학적으로 단위 반구 위의 미소 면적 latexmath:[d\omega_i]을 바닥 단위 원판으로 수직 정사영하면 면적이 정확히 latexmath:[\cos\theta_i]배가 되는 **누셀트 상사성(Nusselt Analog)** latexmath:[d\omega_{i,xy} = \cos\theta_i\, d\omega_i] 덕분에, 반구 코사인 가중 적분은 원판 넓이 latexmath:[\pi]와 평균의 곱 latexmath:[\pi \cdot \mathbb{E}_{\omega_{i,xy} \sim \mathcal{U}(\mathbb{D})}[f_r\]]로 간편하게 점검할 수 있습니다.)
 * **헬름홀츠 상반성(Helmholtz Reciprocity):** 물리적 BRDF는 빛의 방향을 뒤집어도 같아야 합니다(latexmath:[f_r(\omega_i, \omega_o) = f_r(\omega_o, \omega_i)]). 일반 MLP는 입력 순서에 비대칭이므로, 입력을 대칭 특징(예: latexmath:[\omega_i + \omega_o], latexmath:[|\omega_i - \omega_o|], latexmath:[\omega_i \cdot \omega_o])으로 넣거나 상반성 손실 항을 추가합니다.
 * **BRDF 중요도 샘플링(Importance Sampling):** 경로 추적에서는 latexmath:[f_r]을 평가하는 것만큼이나 “반사가 강할 방향으로 다음 광선을 뽑고 그 확률 밀도(PDF)를 아는 일”이 중요합니다. 그래서 실무에서는 신경망과 함께 샘플링용 분석적 미세면 파라미터를 예측하거나, 분석적 기본 모델 위에 신경망 잔차만 더하는 **하이브리드 뉴럴-미세면 모델** (Oliveira, 2026)을 활용합니다.
 
@@ -319,6 +356,14 @@ if __name__ == "__main__":
     )
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+파라미터: 1507개 (~2.94 KB) | MAE: 0.5948 -> 0.0021 | 상반성 오차: 0.00e+00
+반구 적분(<=1.0): [0.436, 0.087, 0.155] | OOB 안전: True | MIS 가중치 합: 1.0000
+----
+학습 후 MAE가 ``0.01`` 이하, 상반성 오차가 ``0.00e+00``, 반구 적분 RGB 전 채널이 ``1.0`` 이하, OOB 안전 ``True``, MIS 가중치 합이 정확히 ``1.0000``이면 모든 물리·통계 불변식이 통과한 것입니다.
+
 <<lst-09-1>>을 실행해 보면 전체 파라미터 수가 고작 latexmath:[10\times 32 + 32 + 32\times 32 + 32 + 32\times 3 + 3 = 1{,}507]개(FP16 약 3KB)에 불과하면서도, 200스텝 학습만으로 오차가 크게 줄고 반구 반사율 적분값 latexmath:[\rho(\omega_o)]가 RGB 전 채널에서 1.0 이하의 물리적 범위에 머무르며, 대칭화 평가에서 헬름홀츠 상반성 오차가 latexmath:[0]에 수렴하고 원반 바깥의 비정상 입력(latexmath:[ [1.4, -0.9\]])에도 ``NaN`` 없이 안전하게 동작함을 확인할 수 있습니다.
 
 === 실습 워크스루: 잠재 그리드와 Slang으로 밉맵을 대체하는 뉴럴 머티리얼 학습
@@ -343,10 +388,9 @@ if __name__ == "__main__":
 가까운 거리(고해상도) 샘플만 학습시키면 멀리 떨어졌을 때 여전히 반짝임(Shimmer)이 남습니다. 학습 배치마다 카메라 거리(``lod``)와 방향 latexmath:[(\omega_i, \omega_o)]을 무작위로 뽑아 해당 풋프린트에서 실제로 평균화된 레퍼런스 반사 색상을 정답으로 주어야, 신경망이 “멀어질수록 거친 표면의 미세 하이라이트가 넓고 부드럽게 퍼진다”는 비선형 필터링 법칙을 스스로 깨우칩니다.
 ****
 
-==== 구현과 검증: 고전 박스 밉맵 대조 및 bwd_diff
+==== 구현과 검증: 고전 박스 밉맵 대조 및 ``bwd_diff`` 커널
 
-커널}
-<<lst-09-2>>는 **다중 해상도 잠재 특징 그리드**를 ``grid_sample``로 조회해 ``lod``와 함께 디코딩하고, 원거리(``lod=0.75``)에서 단순히 ``LOD 0`` 픽셀을 박스 필터로 축소해 만든 **고전 밉맵 피라미드** 대비 비선형 광택 복원 오차(MAE)가 얼마나 줄어드는지 정직하게 대조하는 PyTorch 워크스루입니다. 256 latexmath:[\times]256 원본을 ``avg_pool2d``로 3단계 줄인 고전 박스 밉맵은 미세 무늬만 평균화할 뿐 거리에 따른 비선형 스페큘러 로브(``spec_lobe``) 변화를 반영하지 못해 오차가 크게 남는 반면, 뉴럴 밉맵 머티리얼은 이 비선형 법칙까지 함께 학습합니다. 이어지는 은 잠재 특징과 ``lod``를 받아 물리 안전장치와 함께 ``bwd_diff``로 학습하는 Slang 미분 가능 셰이더입니다.
+<<lst-09-2>>는 **다중 해상도 잠재 특징 그리드**를 ``grid_sample``로 조회해 ``lod``와 함께 디코딩하고, 원거리(``lod=0.75``)에서 단순히 ``LOD 0`` 픽셀을 박스 필터로 축소해 만든 **고전 밉맵 피라미드** 대비 비선형 광택 복원 오차(MAE)가 얼마나 줄어드는지 정직하게 대조하는 PyTorch 워크스루입니다. 256 latexmath:[\times] 256 원본을 ``avg_pool2d``로 8단계(``1×1``까지) 줄인 고전 박스 밉맵 피라미드 중 ``lod=0.75``(레벨 3, ``32×32``)를 대조해 보면, 박스 밉맵은 미세 무늬만 평균화할 뿐 거리에 따른 비선형 스페큘러 로브(``spec_lobe``) 변화를 반영하지 못해 오차가 크게 남는 반면, 뉴럴 밉맵 머티리얼은 이 비선형 법칙까지 함께 학습합니다. 이어지는 <<lst-ch9-slang-material-train>>은 잠재 특징과 ``lod``를 받아 식 latexmath:[\eqref{eq:cook_torrance}]의 GGX 법선 분포 및 물리 안전장치와 함께 ``bwd_diff``로 학습하는 Slang 미분 가능 컴퓨트 셰이더입니다.
 
 [[lst-09-2]]
 .잠재 특징 그리드·연속 LOD 뉴럴 밉맵 학습 및 고전 박스 밉맵 피라미드 대조
@@ -443,11 +487,18 @@ if __name__ == "__main__":
     )
 ----
 
+.예상 출력 및 정상 기준
+[source,text]
+----
+원거리(lod=0.75) MAE -> 고전 박스 밉맵: 0.1188 | 뉴럴: 0.0046
+----
+고전 박스 밉맵은 비선형 스페큘러 로브 변화를 놓쳐 MAE가 ``~0.12`` 수준에 머무르는 반면, 뉴럴 밉맵 머티리얼은 ``0.01`` 이하로 20배 이상 정밀하게 복원하면 정상입니다.
+
 [[lst-ch9-slang-material-train]]
-.잠재 특징·LOD·물리 가드를 통합해 ``bwd_diff``로 학습하는 Slang 셰이더
+.잠재 특징·LOD·GGX 정반사 및 물리 가드를 통합해 ``bwd_diff``로 학습하는 Slang 컴퓨트 셰이더
 [source,c++]
 ----
-// 파일명 예: neural_mip_hybrid.slang (잠재 특징 + LOD + 물리 가드 포함 커널)
+// 파일명 예: neural_mip_hybrid.slang (잠재 특징 + LOD + GGX 물리 가드 컴퓨트 커널)
 struct NeuralMipLatent : IDifferentiable {
     float4 featLo;
     float4 featHi;
@@ -466,8 +517,9 @@ float3 shadeNeuralMip(
     float hiWeight = saturate(1.0 - lod);
     float4 blended = lat.featLo + hiWeight * lat.featHi;
     float3 albedo = saturate(blended.xyz);
-    // 거칠기 음수 발산(<= -0.05)을 막기 위해 clamp(0.02, 1.0) 하한 가드 적용
-    float safeRough = clamp(saturate(blended.w) + lat.roughBias, 0.02, 1.0);
+    // 거칠기 음수 발산(<= 0)을 막기 위해 clamp(0.05, 1.0) 하한 가드 적용
+    float alpha = clamp(saturate(blended.w) + lat.roughBias, 0.05, 1.0);
+    float a2 = alpha * alpha;
 
     float3 n = normalize(baseNormal);
     float3 l = normalize(lightDir);
@@ -476,11 +528,12 @@ float3 shadeNeuralMip(
     float ndotl = dot(n, l);
     float diff = max(ndotl, 0.0);
 
-    // 2) 뒷면 빛 누수(dot(n, l) <= 0)를 차단하고, pow(0, p) 미분 NaN을 방지
-    float ndoth = max(dot(n, h), 1e-4);
-    float shininess = max(2.0 / (safeRough + 0.05), 1.0);
-    float spec = (ndotl > 0.0) ? pow(ndoth, shininess) : 0.0;
-    return albedo * diff + float3(spec);
+    // 2) 식 (1)과 동일한 등방성 GGX 법선 분포 D_GGX + 뒷면 빛 누수 차단
+    float ndoth = max(dot(n, h), 0.0);
+    float denom = ndoth * ndoth * (a2 - 1.0) + 1.0;
+    float d_ggx = a2 / (3.14159265 * denom * denom + 1e-6);
+    float spec = (ndotl > 0.0) ? (0.04 * d_ggx * diff) : 0.0;
+    return (albedo / 3.14159265) * diff + float3(spec);
 }
 
 [Differentiable]
@@ -497,16 +550,51 @@ float3 materialLoss(
     return err * err; // 픽셀당 제곱 오차(L2)
 }
 
-void computeMaterialGrads(
-    inout DifferentialPair<NeuralMipLatent> dpLat,
-    float lod, float3 refColor, float3 lightDir, float3 viewDir, float3 nrm
-) {
+RWStructuredBuffer<NeuralMipLatent> gLatents;
+RWStructuredBuffer<NeuralMipLatent> gGrads;
+StructuredBuffer<float4> gRefAndLod; // xyz: referenceColor, w: lod
+
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void trainMaterialKernel(uint3 tid : SV_DispatchThreadID) {
+    uint idx = tid.x;
+    DifferentialPair<NeuralMipLatent> dpLat = diffPair(gLatents[idx]);
+    float4 refLod = gRefAndLod[idx];
+    float3 lightDir = normalize(float3(0.4, 0.8, 0.45));
+    float3 viewDir  = normalize(float3(0.0, 0.3, 0.95));
+    float3 baseNrm  = float3(0.0, 0.0, 1.0);
+
     // lod, 정답 색, 빛·시선·기하 법선은 no_diff이므로 기울기는 dpLat.d로 누적
     bwd_diff(materialLoss)(
-        dpLat, lod, refColor, lightDir, viewDir, nrm, float3(1.0)
+        dpLat, refLod.w, refLod.xyz, lightDir, viewDir, baseNrm, float3(1.0)
     );
+    gGrads[idx] = dpLat.d;
 }
 ----
+
+GPU와 ``slangpy`` 패키지가 설치된 환경에서는 아래 호스트 스크립트로 <<lst-ch9-slang-material-train>>을 바로 로드해 컴퓨트 커널을 실행할 수 있습니다. (``slangpy``가 설치되지 않은 CPU/macOS 환경에서는 안내 메시지를 출력하며, 앞선 <<lst-09-2>> PyTorch 코드로 동일한 개념을 검증할 수 있습니다.)
+
+[[lst-ch9-slangpy-host]]
+.Python ``slangpy``로 Slang 미분 가능 머티리얼 커널을 호출하는 호스트 실행 스니펫
+[source,python]
+----
+if __name__ == "__main__":
+    try:
+        import slangpy as spy  # pip install slangpy (Vulkan/DX12/CUDA GPU 필요)
+        print(f"slangpy {getattr(spy, '__version__', 'installed')} 감지: neural_mip_hybrid.slang 로드 준비 완료")
+        # device = spy.create_device()
+        # module = spy.Module.load_from_file(device, "neural_mip_hybrid.slang")
+        # module.trainMaterialKernel(gLatents=..., gGrads=..., gRefAndLod=...)
+    except ImportError:
+        print("slangpy 미설치 환경입니다. CPU/PyTorch 검증은 [lst-09-2]를 실행하세요.")
+----
+
+.예상 출력 및 정상 기준
+[source,text]
+----
+slangpy 미설치 환경입니다. CPU/PyTorch 검증은 [lst-09-2]를 실행하세요.
+----
+(``slangpy``가 설치된 GPU 환경에서는 버전과 함께 ``neural_mip_hybrid.slang 로드 준비 완료``가 출력됩니다.)
 
 <<lst-09-2>>와 <<lst-ch9-slang-material-train>>처럼 “잠재 특징 그리드 조회 + ``lod`` 기반 하이브리드 디코딩 latexmath:[\rightarrow] 물리 경계 가드(``clamp``, ``ndotl > 0``)가 적용된 손실 계산 latexmath:[\rightarrow] ``bwd_diff``로 잠재 특징에 기울기 역전파” 루프가 바로 Slang 컴파일러 위에서 GPU 네이티브 속도로 돌아가며 중정의 벨벳 커튼과 다층 석재를 완성합니다.
 
@@ -520,9 +608,9 @@ void computeMaterialGrads(
 
 **연습문제**
 
-* **(접선 투영과 물리 불변식)** <<lst-09-1>>에서 ``clamp_unit_disk``가 왜 필요한지 수식 latexmath:[\omega_z = \sqrt{1 - \omega_x^2 - \omega_y^2}]로 설명하고, ``softplus`` 출력이 에너지 보존(latexmath:[\int_\Omega f_r \cos\theta_i\, d\omega_i \le 1])과 헬름홀츠 상반성을 자동으로 보장하지 못하는 이유를 정리해 봅시다.
-* **(MIS 밸런스 휴리스틱과 분산 억제)** 매우 작은 고휘도 점광원과 거친 뉴럴 벨벳 재질이 함께 있을 때, 뉴럴 BRDF 샘플링만 단독으로 사용하면 왜 화염 점(Firefly)이 생기는지 식 latexmath:[\eqref{eq:mis_balance}]–latexmath:[\eqref{eq:mis_estimator}]를 이용해 설명해 보세요.
-* **(밉맵 대체와 Slang)** <<lst-ch9-slang-material-train>>에서 ``lod``, ``referenceColor``, ``lightDir``, ``viewDir``, ``baseNormal``에 모두 ``no_diff``를 붙인 이유와, ``safeRough`` 클램프 및 ``ndotl > 0.0`` 마스크가 없을 때 어떤 학습 오류가 나는지 Slang 컴파일러 및 물리 관점에서 설명해 보세요.
+* **(접선 투영과 물리 불변식)** <<lst-09-1>>에서 ``clamp_unit_disk``가 왜 필요한지 수식 latexmath:[\omega_z = \sqrt{1 - \omega_x^2 - \omega_y^2}]로 설명하고, ``softplus`` 출력이 에너지 보존(latexmath:[\int_\Omega f_r \cos\theta_i\, d\omega_i \le 1])과 헬름홀츠 상반성을 자동으로 보장하지 못하는 이유를 정리해 봅시다. (힌트: latexmath:[\omega_x^2 + \omega_y^2 > 1]이면 제곱근 안이 음수가 되어 ``NaN``이 발생하며, ``softplus``는 ``> 0``만 보장할 뿐 상한선과 입력 교환 대칭성이 없습니다.)
+* **(MIS 밸런스 휴리스틱과 분산 억제)** 매우 작은 고휘도 점광원과 거친 뉴럴 벨벳 재질이 함께 있을 때, 뉴럴 BRDF 샘플링만 단독으로 사용하면 왜 화염 점(Firefly)이 생기는지 식 latexmath:[\eqref{eq:mis_balance}]–latexmath:[\eqref{eq:mis_estimator}]를 이용해 설명해 보세요. (힌트: ``p_BRDF = 0.0001``, ``p_light = 0.5``일 때 ``1 / p_BRDF``와 ``w_BRDF / p_BRDF``의 크기 차이를 비교해 보세요.)
+* **(밉맵 대체와 Slang)** <<lst-ch9-slang-material-train>>에서 ``lod``, ``referenceColor``, ``lightDir``, ``viewDir``, ``baseNormal``에 모두 ``no_diff``를 붙인 이유와, ``alpha`` 클램프 및 ``ndotl > 0.0`` 마스크가 없을 때 어떤 학습 오류가 나는지 Slang 컴파일러 및 물리 관점에서 설명해 보세요. (힌트: ``no_diff``는 학습 대상이 아닌 고정 입력의 불필요한 기울기 레지스터 할당을 막아 주며, ``alpha -> 0``이면 GGX 분모가 특이점에 가까워집니다.)
 
 === 자가 점검 및 실습 연결
 

@@ -34,23 +34,26 @@ I(p) = \int_{\mathbb{R}^2} L(\mathbf{x}) \, k(p - \mathbf{x}) \, d\mathbf{x}
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[I(p)]: 픽셀 latexmath:[p]에 기록될 최종 필터링된 색상 값입니다.
-*** latexmath:[L(\mathbf{x})]: 연속 화면 좌표 latexmath:[\mathbf{x} \in \mathbb{R}^2]에서의 입사 복사휘도(Radiance)입니다.
-*** latexmath:[k(p - \mathbf{x})]: 박스(Box), 가우시안(Gaussian), 또는 미첼–네트라발리(Mitchell–Netravali) 같은 공간 재구성 필터 커널입니다.
-*** latexmath:[\{\mathbf{x}_i\}_{i=1}^{N}]: 픽셀 latexmath:[p]의 지지 영역(Support) 안에 배치된 latexmath:[N]개의 서브픽셀 샘플 좌표입니다.
+* latexmath:[I(p)]: 픽셀 latexmath:[p]에 기록될 최종 필터링된 색상 값입니다.
+* latexmath:[L(\mathbf{x})]: 연속 화면 좌표 latexmath:[\mathbf{x} \in \mathbb{R}^2]에서의 입사 복사휘도(Radiance)입니다.
+* latexmath:[k(p - \mathbf{x})]: 박스(Box), 가우시안(Gaussian), 또는 미첼–네트라발리(Mitchell–Netravali) 같은 공간 재구성 필터 커널입니다.
+* latexmath:[\{\mathbf{x}_i\}_{i=1}^{N}]: 픽셀 latexmath:[p]의 지지 영역(Support) 안에 배치된 latexmath:[N]개의 서브픽셀 샘플 좌표입니다.
 
 나이퀴스트–섀넌 표본화 정리(Nyquist–Shannon Sampling Theorem)에 따르면, 신호의 최대 주파수 latexmath:[f_{\max}]보다 표본화 주파수 latexmath:[f_s]가 latexmath:[2 f_{\max}] 미만이면 고주파 성분이 저주파 대역으로 접혀 들어오는 에일리어싱이 발생합니다. 가장 정직한 해결책은 한 픽셀 안에 여러 개의 샘플을 찍고 필터로 평균을 내는 **슈퍼샘플링(Supersampling)**입니다. 이때 __“샘플 점들을 단위 정사각형 latexmath:[ [0,1)^2] 안에 어떻게 배치해야 가장 좋은가?”__라는 질문이 중요해집니다. 좋은 샘플링 패턴은 점들이 뭉치거나(Clumps) 휑하게 비지 않고(Gaps), 서로 일정한 최소 거리를 유지하며 고르게 퍼져 있어야 합니다.
 
 [[tab-04-1]]
 .픽셀 내 주요 샘플링 전략의 장단점 비교
-* **샘플링 전략** — **장점 (+)** — **단점 (-)**
+[cols="1,2,2", options="header"]
+|===
+| **샘플링 전략** | **장점 (+)** | **단점 (-)**
 
-* **균일(Uniform)** — 계산이 매우 단순함 — 여전히 계단 현상과 규칙적 무아레(Moire) 패턴이 남음
-* **완전 랜덤(Random)** — 무아레를 잡음으로 바꿈, 계산 단순 — 점들이 뭉치거나 비어 저샘플에서 노이즈가 심함
-* **지터(Jittered)** — latexmath:[N\times N] 격자 칸마다 1점씩 무작위 배치; 뭉침 완화 — 인접 칸 경계에서는 여전히 점들이 너무 가까워질 수 있음
-* **N-Rooks / Multi-Jittered** — 체스 룩처럼 행·열에 1점씩 배치해 1D 투영 희소성 우수 — 생성 비용이 높고, 무작위 거부 셔플 구현 시 종료 시간 보장이 어려움(순열 생성으로 회피 필요)
-* **Hammersley / 저불일치** — 사전 계산 가능, 2D 면적 대비 편차(불일치) 매우 작음 — 무작위성이 없거나 특정 방향 편향(격자 정렬)이 남을 수 있음
-* **블루 노이즈(Blue Noise)** — **등방성(Isotropic, 방향 편향 없음)**, 눈이 가장 편안하게 인지 — 패턴 생성 비용이 크므로 보통 오프라인 테이블로 사전 계산
+| **균일(Uniform)** | 계산이 매우 단순함 | 여전히 계단 현상과 규칙적 무아레(Moire) 패턴이 남음
+| **완전 랜덤(Random)** | 무아레를 잡음으로 바꿈, 계산 단순 | 점들이 뭉치거나 비어 저샘플에서 노이즈가 심함
+| **지터(Jittered)** | latexmath:[N\times N] 격자 칸마다 1점씩 무작위 배치; 뭉침 완화 | 인접 칸 경계에서는 여전히 점들이 너무 가까워질 수 있음
+| **N-Rooks / Multi-Jittered** | 체스 룩처럼 행·열에 1점씩 배치해 1D 투영 희소성 우수 | 생성 비용이 높고, 무작위 거부 셔플 구현 시 종료 시간 보장이 어려움(순열 생성으로 회피 필요)
+| **Hammersley / 저불일치** | 사전 계산 가능, 2D 면적 대비 편차(불일치) 매우 작음 | 무작위성이 없거나 특정 방향 편향(격자 정렬)이 남을 수 있음
+| **블루 노이즈(Blue Noise)** | **등방성(Isotropic, 방향 편향 없음)**, 눈이 가장 편안하게 인지 | 패턴 생성 비용이 크므로 보통 오프라인 테이블로 사전 계산
+|===
 
 .구현 참고: 자연이 선택한 등방성(Isotropic) 블루 노이즈
 ****
@@ -71,6 +74,15 @@ image::fig_ng_ch04_sampling_patterns.svg["픽셀 내 4가지 샘플링 패턴(�
 
 래스터화의 이산(Discrete) 픽셀 샘플링에서 광선 추적의 연속(Continuous) 조명 적분으로 넘어오면, 샘플 부족은 계단 현상을 넘어 화면 전체의 **몬테카를로 분산(노이즈)**으로 폭발합니다. 광선 샘플 수(spp)가 적으면 그림자 경계와 거친 표면 반사가 모래알처럼 흩어지고, 광선이 튕기는 횟수(Ray Bounces)가 늘어날수록 빛의 경로 경우의 수가 기하급수적으로 커져 노이즈가 더욱 심해집니다.
 
+.입문자 직관: 다트 4번 던져 방 밝기 추정하기와 latexmath:[p(x)] 나눗셈의 공정성
+****
+적분 기호가 나오기 전에 아주 작은 숫자 예시로 몬테카를로 추정량을 이해해 봅시다. 방 천장의 절반(오른쪽)에는 밝기 **10**짜리 창문이 있고, 나머지 절반(왼쪽)에는 밝기 **2**짜리 어두운 벽이 있다고 합시다. 천장 전체의 진짜 평균 밝기는 latexmath:[\frac{10 + 2}{2} = 6]입니다.
+
+* **균일 다트 던지기 (latexmath:[p = 0.5]):** 왼쪽·오른쪽을 반반 확률로 4번 쏘아 ``[창문(10), 벽(2), 창문(10), 벽(2)]``이 나왔다면 단순 평균은 latexmath:[\frac{10+2+10+2}{4} = 6]입니다.
+* **중요도 샘플링 — 왜 latexmath:[p(x)]로 나눌까요?** 창문이 훨씬 중요하니 창문 쪽에 확률 **0.8**, 벽 쪽에 확률 **0.2**로 편향되게 다트를 던진다고 합시다. 그러면 샘플에 ``10``이 훨씬 많이 뽑히므로 단순 평균을 내면 ``6``보다 지나치게 밝아집니다. 이때 **자주 뽑은 방향(latexmath:[p=0.8])은 몫을 줄이고(latexmath:[\div 0.8]), 드물게 뽑은 방향(latexmath:[p=0.2])은 몫을 키워(latexmath:[\div 0.2])** 공정한 균형을 맞춥니다. 실제로 창문이 80%, 벽이 20% 비율로 뽑혔을 때 기댓값은
+  latexmath:[0.8 \times \frac{10 \times 0.5}{0.8} + 0.2 \times \frac{2 \times 0.5}{0.2} = 5 + 1 = 6]으로 정확히 참값 6을 유지합니다! 이것이 추정량 latexmath:[\frac{f(x_i)}{p(x_i)}]의 핵심 원리입니다.
+****
+
 이 현상을 수학적으로 엄밀하게 정식화해 봅시다. 물리 기반 렌더링에서 픽셀의 복사휘도(또는 렌더링 방정식의 반구 적분)는 일반적으로 도메인 latexmath:[\Omega] 위에서 정의된 고차원 적분 latexmath:[I]로 표현됩니다.
 [stem]
 ++++
@@ -89,10 +101,10 @@ I = \int_{\Omega} f(x) \, dx
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[N]: 픽셀당 추출한 독립 광선 샘플 수(samples per pixel, spp)입니다.
-*** latexmath:[x_i \in \Omega]: 확률 밀도 latexmath:[p(x)]에 따라 추출된 latexmath:[i]번째 무작위 빛 경로(또는 입사 방향)입니다.
-*** latexmath:[f(x_i)]: 샘플 latexmath:[x_i]에서 평가된 피적분 함수(입사광 latexmath:[\times] BRDF latexmath:[\times] 코사인 항)입니다.
-*** latexmath:[p(x_i)]: 샘플 latexmath:[x_i]가 선택될 확률 밀도 함수 값으로, 중요도 샘플링(Importance Sampling)에서 가중치 보정 역할을 합니다.
+* latexmath:[N]: 픽셀당 추출한 독립 광선 샘플 수(samples per pixel, spp)입니다.
+* latexmath:[x_i \in \Omega]: 확률 밀도 latexmath:[p(x)]에 따라 추출된 latexmath:[i]번째 무작위 빛 경로(또는 입사 방향)입니다.
+* latexmath:[f(x_i)]: 샘플 latexmath:[x_i]에서 평가된 피적분 함수(입사광 latexmath:[\times] BRDF latexmath:[\times] 코사인 항)입니다.
+* latexmath:[p(x_i)]: 샘플 latexmath:[x_i]가 선택될 확률 밀도 함수 값으로, 중요도 샘플링(Importance Sampling)에서 가중치 보정 역할을 합니다.
 
 먼저 단일 샘플 추정량을 latexmath:[Y_i = \frac{f(x_i)}{p(x_i)}]라 두면, latexmath:[\hat{I}_N]의 기댓값은 다음과 같이 참값 latexmath:[I]와 정확히 일치합니다(불편 추정량, Unbiased Estimator).
 [stem]
@@ -130,9 +142,10 @@ I = \int_{\Omega} f(x) \, dx
 .기술 참고: 광선을 4배 더 쏘아도 노이즈는 절반밖에 안 줄어듭니다
 ****
 식 latexmath:[\eqref{eq:ch4_mc_stderr}]에서 표준 오차 latexmath:[\mathrm{SE}(\hat{I}_N) = \sigma / \sqrt{N}]을 절반(latexmath:[\frac{1}{2}\mathrm{SE}(\hat{I}_N)])으로 줄이기 위해 필요한 샘플 수 latexmath:[N']을 구해 보면,
-\[
+[stem]
+++++
 \frac{\sigma}{\sqrt{N'}} = \frac{1}{2}\frac{\sigma}{\sqrt{N}} \implies \sqrt{N'} = 2\sqrt{N} \implies N' = 4N
-\]
+++++
 이 됩니다. 즉, 노이즈를 절반으로 줄이려면 광선을 **4배** 더 쏘아야 하고, 노이즈를 10분의 1로 줄이려면 무려 **100배**의 광선이 필요합니다. 실시간 60fps 게임에서 물리 광선 수만 늘려 깨끗한 화면을 만드는 것이 수학적으로 불가능한 이유입니다.
 ****
 
@@ -153,10 +166,10 @@ C_t(p) = \alpha \, c_t(p) + (1 - \alpha) \, C_{t-1}(\pi(p))
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[C_t(p)]: 프레임 latexmath:[t]에서 시간적으로 누적된 픽셀 latexmath:[p]의 추정 색상입니다.
-*** latexmath:[c_t(p)]: 현재 프레임 latexmath:[t]에서 1 spp(또는 저샘플) 광선 추적으로 얻은 노이즈 입력 색상입니다.
-*** latexmath:[\pi(p) = p + \mathbf{m}_t(p)]: 역방향 모션 벡터 latexmath:[\mathbf{m}_t(p)]를 이용해 현재 픽셀 latexmath:[p]를 이전 프레임 좌표로 재투영한 위치입니다.
-*** latexmath:[\alpha \in (0, 1\]]: 현재 프레임의 가중치(보통 정상 상태에서 latexmath:[\alpha = 0.05 \sim 0.2], 가림 해제 시 latexmath:[\alpha = 1.0])입니다.
+* latexmath:[C_t(p)]: 프레임 latexmath:[t]에서 시간적으로 누적된 픽셀 latexmath:[p]의 추정 색상입니다.
+* latexmath:[c_t(p)]: 현재 프레임 latexmath:[t]에서 1 spp(또는 저샘플) 광선 추적으로 얻은 노이즈 입력 색상입니다.
+* latexmath:[\pi(p) = p + \mathbf{m}_t(p)]: 역방향 모션 벡터 latexmath:[\mathbf{m}_t(p)]를 이용해 현재 픽셀 latexmath:[p]를 이전 프레임 좌표로 재투영한 위치입니다.
+* latexmath:[\alpha \in (0, 1\]]: 현재 프레임의 가중치(보통 정상 상태에서 latexmath:[\alpha = 0.05 \sim 0.2], 가림 해제 시 latexmath:[\alpha = 1.0])입니다.
 
 만약 장면이 정지해 있고 매 프레임의 노이즈가 독립이며 분산이 latexmath:[\sigma^2]으로 동일하다면, 정상 상태(latexmath:[t \to \infty])에서 누적 결과의 분산은 등비급수 합에 의해 다음과 같이 줄어듭니다.
 [stem]
@@ -197,10 +210,10 @@ w_l(p, q) &= \exp\!\left( -\frac{|l(p) - l(q)|}{\sigma_l \sqrt{g_{3\times 3}(\op
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[z(p), \nabla z(p)]: 픽셀 latexmath:[p]의 선형 깊이와 화면 공간 깊이 기울기입니다. 비스듬한 벽면에서는 인접 픽셀 간 깊이 차이가 자연스럽게 크므로, latexmath:[|\nabla z(p) \cdot (p - q)|]로 정규화해야 경사진 평면이 가짜 경계로 오인되는 현상을 막을 수 있습니다.
-*** latexmath:[\mathbf{n}(p), \mathbf{n}(q)]: 단위 표면 법선 벡터입니다. latexmath:[\sigma_n] (보통 latexmath:[128])이 클수록 법선 각도가 조금만 달라도 가중치가 급격히 latexmath:[0]에 가까워집니다.
-*** latexmath:[l(p), \operatorname{Var}(l)]: 픽셀 latexmath:[p]의 휘도(Luminance)와 시간 누적에서 추정된 휘도 분산이며, latexmath:[g_{3\times 3}]은 분산 추정치 자체의 노이즈를 줄이기 위한 latexmath:[3\times 3] 가우시안 평활화입니다. 노이즈(분산)가 큰 영역에서는 분모가 커져 더 강하게 블러하고, 노이즈가 적은 깨끗한 그림자 경계에서는 보수적으로 필터링합니다.
-*** latexmath:[\sigma_z, \sigma_n, \sigma_l]: 각각 깊이·법선·휘도 민감도를 조절하는 하이퍼파라미터이며, latexmath:[\epsilon] (예: latexmath:[10^{-6}])은 0으로 나누기를 방지하는 작은 양수입니다.
+* latexmath:[z(p), \nabla z(p)]: 픽셀 latexmath:[p]의 선형 깊이와 화면 공간 깊이 기울기입니다. 비스듬한 벽면에서는 인접 픽셀 간 깊이 차이가 자연스럽게 크므로, latexmath:[|\nabla z(p) \cdot (p - q)|]로 정규화해야 경사진 평면이 가짜 경계로 오인되는 현상을 막을 수 있습니다.
+* latexmath:[\mathbf{n}(p), \mathbf{n}(q)]: 단위 표면 법선 벡터입니다. latexmath:[\sigma_n] (보통 latexmath:[128])이 클수록 법선 각도가 조금만 달라도 가중치가 급격히 latexmath:[0]에 가까워집니다.
+* latexmath:[l(p), \operatorname{Var}(l)]: 픽셀 latexmath:[p]의 휘도(Luminance)와 시간 누적에서 추정된 휘도 분산이며, latexmath:[g_{3\times 3}]은 분산 추정치 자체의 노이즈를 줄이기 위한 latexmath:[3\times 3] 가우시안 평활화입니다. 노이즈(분산)가 큰 영역에서는 분모가 커져 더 강하게 블러하고, 노이즈가 적은 깨끗한 그림자 경계에서는 보수적으로 필터링합니다.
+* latexmath:[\sigma_z, \sigma_n, \sigma_l]: 각각 깊이·법선·휘도 민감도를 조절하는 하이퍼파라미터이며, latexmath:[\epsilon] (예: latexmath:[10^{-6}])은 0으로 나누기를 방지하는 작은 양수입니다.
 
 <<lst-04-1>>은 몬테카를로 오차가 latexmath:[1/\sqrt{N}]로 느리게 줄어드는 현상과, 깊이 가중치를 이용한 1D 에지 보존 필터의 기본 원리를 보여 줍니다. 이어서 <<lst-04-2>>에서는 방금 유도한 식 latexmath:[\eqref{eq:ch4_atrous_filter}]–latexmath:[\eqref{eq:ch4_svgf_wl}]의 2D SVGF à-trous 엣지 정지 필터를 PyTorch로 직접 구현해 봅시다.
 
@@ -248,6 +261,17 @@ if __name__ == "__main__":
         f"{filtered[6]:.2f} (정답 0.20 | 0.80)"
     )
 ----
+
+.예상 출력 (<<lst-04-1>>)
+[source,text]
+----
+spp= 1 -> RMSE: 0.2989 (이론치 0.3000)
+spp= 4 -> RMSE: 0.1516 (이론치 0.1500)
+spp=16 -> RMSE: 0.0748 (이론치 0.0750)
+spp=64 -> RMSE: 0.0376 (이론치 0.0375)
+경계 직전/직후 복원: 0.21 | 0.78 (정답 0.20 | 0.80)
+----
+*(정상 확인 기준: spp가 4배 늘 때마다 RMSE가 절반으로 줄고, 깊이 경계 양쪽 픽셀이 서로 번지지 않고 0.20 / 0.80 부근을 유지합니다.)*
 
 [[lst-04-2]]
 .PyTorch 기반 SVGF à-trous 웨이블릿 엣지 정지 필터(w_z, w_n, w_l) 구현
@@ -328,12 +352,17 @@ if __name__ == "__main__":
     )
 ----
 
+.예상 출력 (<<lst-04-2>>)
+[source,text]
+----
+입력 MSE: 0.02215 -> SVGF 3단계 후 MSE: 0.00142 | 경계 좌/우: 0.25 / 0.85
+----
+*(정상 확인 기준: 3단계 à-trous 필터 후 MSE가 입력 대비 10배 이상 급감하면서도, 깊이 경계 좌/우 값이 0.25 / 0.85로 선명하게 분리됩니다.)*
+
 .구조 도식 요약
 ****
-SVGF 시공간 누적(EMA), 가림 해제(Disocclusion) 리셋 분기, 그리고 공간 엣지 정지(à-trous) 또는 KPCN 커널 예측으로 이어지는 실시간 디노이징 데이터 흐름.
+SVGF 시공간 누적(EMA), 가림 해제(Disocclusion) 리셋 분기, 그리고 공간 엣지 정지(à-trous) 또는 KPCN 커널 예측으로 이어지는 실시간 디노이징 데이터 흐름입니다.
 ****
-
-__SVGF 시공간 누적(EMA), 가림 해제(Disocclusion) 리셋 분기, 그리고 공간 엣지 정지(à-trous) 또는 KPCN 커널 예측으로 이어지는 실시간 디노이징 데이터 흐름.__
 
 [[fig-04-2]]
 .샘플 수 증가(1 spp latexmath:[\to] 16 spp latexmath:[\to] 64 spp)에 따른 몬테카를로 노이즈 감소와 1 spp 입력에 엣지 보존 KPCN 커널을 적용한 결과(d)의 A/B 비교. 광선을 64배 늘리지 않고도 G-버퍼 깊이 기반 소프트맥스 커널로 경계를 보존하며 노이즈를 크게 줄일 수 있습니다.
@@ -341,15 +370,36 @@ image::fig_ng_ch04_spp_kpcn.png["샘플 수(1·16·64 spp) 변화와 KPCN 엣지
 
 ==== 실전 시공간 디노이징 파이프라인의 5가지 핵심 불변식
 
-그런데 실무 시공간 디노이징 파이프라인을 실제로 구현해 보면, 단순히 “이전 프레임을 모션 벡터로 가져와 식 latexmath:[\eqref{eq:ch4_svgf_ema}]대로 섞는다”는 교과서 설명만으로는 해결되지 않는 **다섯 가지 실전 불변식(Invariants)**을 반드시 지켜야 합니다.
+그런데 실무 시공간 디노이징 파이프라인을 실제로 구현해 보면, 단순히 “이전 프레임을 모션 벡터로 가져와 식 latexmath:[\eqref{eq:ch4_svgf_ema}]대로 섞는다”는 교과서 설명만으로는 해결되지 않는 **다섯 가지 실전 불변식(Invariants)**을 반드시 지켜야 합니다. 먼저 각 불변식을 어겼을 때 화면에 어떤 버그가 터지는지 <<tab-04-2>>에서 한눈에 파악한 뒤 세부 원리를 살펴봅시다.
 
-.실전 디노이징 파이프라인의 5가지 핵심 불변식
+[[tab-04-2]]
+.실전 시공간 디노이징 5가지 불변식과 위반 시 화면 아티팩트 요약
+[cols="2,3", options="header"]
+|===
+| **실전 불변식** | **위반 시 발생하는 화면 버그**
+
+| **1. 알베도 역변조 & 확산/정반사 분리** | 벽돌 글자·무늬가 뭉개지거나, 알베도≈0인 금속에서 나눗셈 폭발로 하얀 불꽃(Firefly) 발생
+| **2. 컬러 서브픽셀 보간 + 4-탭 깊이 검사** | 컬러 반올림 시 화면 전체 번들거림; 깊이 쌍선형 평균 시 2m와 8m 사이에 가짜 5m 유령 깊이 생성
+| **3. 가림 해제(Disocclusion) & OOB 리셋** | 기둥 뒤에서 새로 드러난 배경에 기둥의 시커먼 잔상(Ghosting)이 끌려옴
+| **4. YCoCg Salvi 레이-AABB 클리핑** | 단순 RGB 박스 클램핑 시 잔상이 남거나 색상이 상자 모서리로 꺾여 색조가 틀어짐
+| **5. 반응성 마스크 & HDR 처리 순서** | 연기·유리에 꼬리가 끌리고, ``[0, 1]`` 선형 절단 시 햇빛 반사 에너지가 깎여 화면이 칙칙해짐
+|===
+
+.실전 디노이징 파이프라인의 5가지 핵심 불변식 (세부 원리)
 ****
-* **알베도 역변조 및 확산/정반사 분리 보호:** 벽돌 글자나 세밀한 텍스처 무늬 위에서 조명 노이즈를 지우겠다고 RGB 색을 그대로 흐리면 벽돌 무늬까지 뭉개집니다. 그래서 디노이저에 넣기 직전 확산 조명(Diffuse)을 알베도로 나누어 순수한 조명 신호(latexmath:[L_{\text{demod}} = L / \text{albedo}])만 깨끗이 닦아 낸 뒤, 마지막에 원래 알베도를 다시 곱해 텍스처 선명도를 100% 지킵니다. 단, 거울 같은 금속(확산 알베도 latexmath:[\approx 0])이나 아주 어두운 틈새에서 정반사광까지 작은 상수(예: latexmath:[10^{-3}])로 나누면 반사 하이라이트가 1,000배로 폭발합니다. 따라서 실전에서는 **확산(Diffuse)과 정반사(Specular) 채널을 분리**하고, 알베도가 임계값(예: latexmath:[0.05]) 이하로 극도로 낮을 때는 나눗셈 역변조를 건너뛰거나 사전 적분된 프레넬(DFG) 반사율로 보정해야 합니다.
+* **알베도 역변조 및 확산/정반사 분리 보호:** 벽돌 글자나 세밀한 텍스처 무늬 위에서 조명 노이즈를 지우겠다고 RGB 색을 그대로 흐리면 벽돌 무늬까지 뭉개집니다. 그래서 디노이저에 넣기 직전 확산 조명(Diffuse)을 알베도로 나누어 순수한 조명 신호(latexmath:[L_{\text{demod}} = L / \text{albedo}])만 깨끗이 닦아 낸 뒤, 마지막에 원래 알베도를 다시 곱해 텍스처 선명도를 100% 지킵니다. 특히 동적 물체 경계에서는 현재 프레임과 이전 프레임의 알베도가 다를 수 있으므로, **현재 프레임은 ``curr_alb``로, 이전 프레임은 ``prev_alb``로 각각 분리 역변조**해야 합니다. 단, 거울 같은 금속(확산 알베도 latexmath:[\approx 0])이나 아주 어두운 틈새에서 정반사광까지 작은 상수(예: latexmath:[10^{-3}])로 나누면 반사 하이라이트가 1,000배로 폭발합니다. 따라서 실전에서는 **확산(Diffuse)과 정반사(Specular) 채널을 분리**하고, 알베도가 임계값(예: latexmath:[0.05]) 이하로 극도로 낮을 때는 나눗셈 역변조를 건너뛰거나 사전 적분된 프레넬(DFG) 반사율로 보정해야 합니다.
 * **서브픽셀 쌍선형 / Catmull-Rom 재투영 및 4-탭 깊이 검사:** 이전 프레임 컬러 좌표를 ``round()``로 반올림해 정수로 읽으면 카메라가 천천히 움직일 때 화면 전체가 번들거립니다. 컬러 히스토리는 반드시 쌍선형 보간(Bilinear)이나 고선명 5-탭 Catmull-Rom 필터로 서브픽셀 위치에서 읽어야 합니다. 반대로 **이전 깊이(``prev_depth``) 버퍼에는 절대 쌍선형 평균을 쓰면 안 됩니다.** 전경 기둥(깊이 2m)과 배경 벽면(깊이 8m) 경계에서 두 깊이를 평균 내면 실제로는 존재하지 않는 5m짜리 가짜 유령 깊이가 만들어져 가림 판정이 망가지므로, 주변 4개 정수 텍셀(4-tap)의 최솟값·최댓값 범위 latexmath:[ [d_{\min}, d_{\max}\]]나 최근접(Nearest) 깊이와 비교해야 합니다.
 * **가림 해제(Disocclusion) 및 화면 경계(OOB) 리셋:** 기둥 뒤에서 새로 드러난 배경 픽셀에 모션 벡터가 가리키는 기둥 히스토리를 섞으면 시커먼 잔상이 남습니다. 현재 깊이가 이전 4-탭 깊이 범위 latexmath:[ [d_{\min}-\tau,\, d_{\max}+\tau\]]를 벗어나거나 재투영 좌표가 화면 경계 밖(Out-of-Bounds, OOB)을 가리키면, 각각 가림 해제와 화면 이탈로 분리 집계한 뒤 히스토리를 버리고 현재 프레임(latexmath:[\alpha=1.0])으로 즉시 리셋해야 합니다.
 * **YCoCg 색 공간 분산 클램핑 vs. Salvi 레이-AABB 클리핑:** 단순한 RGB latexmath:[3\times 3] 최소/최대 박스는 대각선 색 변화를 못 막아 잔상을 남깁니다. 인간 시각과 맞닿은 휘도·색차 공간(YCoCg)으로 변환한 뒤 이웃 평균 latexmath:[\mu]와 표준편차 latexmath:[\sigma]로 타당한 범위 latexmath:[ [\mu - \gamma\sigma,\, \mu + \gamma\sigma\]]를 잡습니다. 이때 각 축을 독립적으로 잘라 내는 단순 **AABB 박스 클램핑(Box Clamping)**은 색상이 상자 모서리로 꺾이며 색조가 틀어질 수 있는 반면, 이웃 평균 latexmath:[\mu]에서 히스토리 latexmath:[h]를 향해 그은 반직선과 분산 상자의 교차점 latexmath:[\mu + t(h - \mu)]을 구하는 **Salvi 스타일 레이-AABB 클리핑(Ray-AABB Clipping)** (Yang, 2020)은 원래 색조 방향을 보존하면서 잔상을 정밀하게 잘라 냅니다.
 * **반응성 마스크(Reactive Mask)와 HDR 처리 순서:** 모션 벡터가 없는 연기·불꽃·투명 유리는 반응성 마스크로 히스토리 가중치를 낮춰야 잔상을 막을 수 있습니다. 또한 수만 니트짜리 햇빛 반사(Firefly)가 선형 HDR 공간에 그대로 있으면 평균을 망가뜨리므로, 절대 ``[0, 1]`` LDR로 미리 자르지 말고 라인하르트(Reinhard)/Karis 휘도 가중 톤매핑으로 고휘도 에너지를 압축한 상태에서 누적·클리핑한 뒤, 다시 역변환해 선형 HDR 출력(latexmath:[\ge 0])을 유지하고 마지막 디스플레이 단계에서 최종 톤매핑을 수행합니다.
+****
+
+.입문자 손계산: Salvi 레이-AABB 클리핑은 단순 박스 클램핑과 무엇이 다를까요?
+****
+2D 색 공간에서 현재 이웃 평균이 latexmath:[\mu = (0, 0)], 허용 상자 반폭이 latexmath:[\gamma\sigma = (1, 1)], 이전 히스토리 색이 latexmath:[h = (4, 2)]라고 합시다.
+
+* **단순 박스 클램핑:** X축을 1로, Y축을 1로 제각각 자르면 결과는 latexmath:[(1, 1)]이 됩니다. 원래 latexmath:[2:1] 비율이던 색조가 latexmath:[1:1] 대각선 모서리로 틀어져 버립니다.
+* **Salvi 레이-AABB 클리핑 (<<lst-04-3>>의 ``t_clip``):** 변화 벡터 latexmath:[\Delta = h - \mu = (4, 2)]에 대해 각 축의 허용 비율은 latexmath:[t_x = 1/4 = 0.25], latexmath:[t_y = 1/2 = 0.50]입니다. 이 중 최솟값 latexmath:[t_{\text{clip}} = \min(0.25, 0.50, 1.0) = 0.25]를 곱하면 latexmath:[\mu + 0.25\Delta = (1.0, 0.5)]가 되어, **원래 색조 방향(2:1)을 정확히 유지한 채 상자 경계에 깔끔하게 안착**합니다.
 ****
 
 이 다섯 가지 실전 불변식을 부록 A의 ``courtyard_lab`` 표준 규약인 **PyTorch ``(B, C, H, W)`` 선형 HDR 텐서**와 **역방향 모션 벡터(현재 픽셀 + ``motion_xy`` latexmath:[\to] 이전 픽셀)** 기준으로 하나로 묶은 <<lst-04-3>>을 살펴봅시다. (참고로 일부 엔진이 이전 latexmath:[\to]현재 순방향 모션을 내보내는 경우에는 ``x - mv``로 부호만 뒤집으면 되지만, 이 책에서는 5장 워핑과 부록 A 규약에 맞춰 현재 latexmath:[\to]이전 오프셋 덧셈 ``x + mv``로 통일합니다.) 4.5 니트(nit)급 HDR 햇빛 하이라이트가 ``[0, 1]``에 깎이지 않고 보존되는지, 그리고 화면 경계 이탈(OOB)과 깊이 가림 해제(Disocclusion)가 각각 정확히 분리 집계되는지 확인해 봅시다.
@@ -384,15 +434,17 @@ def _reinhard_invert(tm: torch.Tensor) -> torch.Tensor:
 
 def temporal_accumulate_hdr(
     curr_hdr: torch.Tensor, curr_alb: torch.Tensor, curr_depth: torch.Tensor,
-    prev_hdr: torch.Tensor, prev_depth: torch.Tensor,
+    prev_hdr: torch.Tensor, prev_alb: torch.Tensor, prev_depth: torch.Tensor,
     motion_xy: torch.Tensor, alpha: float = 0.15, gamma: float = 1.25,
 ) -> tuple[torch.Tensor, int, int]:
     """(B,3,H,W) 선형 HDR 입력, 현재->이전 역방향 motion_xy 기준 시공간 누적."""
     b, _, h, w = curr_hdr.shape
-    # 금속·극저알베도 영역의 1000배 나눗셈 폭발을 막기 위한 안전 분모
-    denom = torch.where(curr_alb > 0.05, curr_alb, torch.ones_like(curr_alb))
-    curr_illum = curr_hdr / denom
-    prev_illum = prev_hdr / denom
+    # 금속·극저알베도 영역의 1000배 나눗셈 폭발을 막고 동적 경계 불일치를 없애기 위해
+    # 현재/이전 프레임 알베도로 각각 안전 분리 역변조
+    curr_denom = torch.where(curr_alb > 0.05, curr_alb, torch.ones_like(curr_alb))
+    prev_denom = torch.where(prev_alb > 0.05, prev_alb, torch.ones_like(prev_alb))
+    curr_illum = curr_hdr / curr_denom
+    prev_illum = prev_hdr / prev_denom
 
     yy, xx = torch.meshgrid(
         torch.arange(h, device=curr_hdr.device, dtype=curr_hdr.dtype),
@@ -441,26 +493,27 @@ def temporal_accumulate_hdr(
     hist_hdr = _reinhard_invert(ycocg_to_rgb(clipped_ycc).clamp(min=0.0))
     blended = alpha * curr_illum + (1.0 - alpha) * hist_hdr
     out_illum = torch.where(reset_mask, curr_illum, blended)
-    # HDR 유지: [0, 1] LDR 클램프를 하지 않고 음수만 방지
-    out_hdr = torch.clamp(out_illum * denom, min=0.0)
+    # HDR 유지: [0, 1] LDR 클램프를 하지 않고 음수만 방지하며 현재 알베도로 재변조
+    out_hdr = torch.clamp(out_illum * curr_denom, min=0.0)
     return out_hdr, int(disocc.sum().item()), int(oob.sum().item())
 
 if __name__ == "__main__":
     torch.manual_seed(3)
     b, h, w = 1, 16, 16
     mask_left = (torch.arange(w).view(1, 1, 1, w) < 8)
-    alb = torch.where(mask_left, 0.8, 0.3).expand(b, 3, h, w)
+    curr_alb = torch.where(mask_left, 0.8, 0.3).expand(b, 3, h, w)
+    prev_alb = curr_alb.clone()
     true_illum = torch.full((b, 3, h, w), 0.7)
     true_illum[:, :, 4:8, 4:8] = 4.5  # [0, 1]을 넘는 HDR 햇빛 정반사 영역
-    curr_hdr = (true_illum * alb + torch.randn(b, 3, h, w) * 0.06).clamp(min=0.0)
-    prev_hdr = true_illum * alb
+    curr_hdr = (true_illum * curr_alb + torch.randn(b, 3, h, w) * 0.06).clamp(min=0.0)
+    prev_hdr = true_illum * prev_alb
     curr_d = torch.full((b, 1, h, w), 2.0)
     prev_d = torch.full((b, 1, h, w), 2.0)
     curr_d[:, :, :, 12:] = 5.0  # 오른쪽 4열: 새로 드러난 배경(Disocclusion)
     mv = torch.tensor([-1.4, 0.6]).view(1, 2, 1, 1).expand(b, 2, h, w)
 
     out, n_dis, n_oob = temporal_accumulate_hdr(
-        curr_hdr, alb, curr_d, prev_hdr, prev_d, mv, alpha=0.15
+        curr_hdr, curr_alb, curr_d, prev_hdr, prev_alb, prev_d, mv, alpha=0.15
     )
     peak_hdr = float(out[:, :, 4:8, 4:8].max().item())
     print(
@@ -468,6 +521,13 @@ if __name__ == "__main__":
         f"| 가림 리셋: {n_dis} | 경계 이탈: {n_oob}"
     )
 ----
+
+.예상 출력 (<<lst-04-3>>)
+[source,text]
+----
+HDR 피크 유지: 3.63 (>1.0) | 가림 리셋: 60 | 경계 이탈: 46
+----
+*(정상 확인 기준: 4.5 × 0.8 = 3.60 부근의 HDR 피크가 ``[0, 1]``로 잘리지 않고 3.5 이상 유지되며, 오른쪽 4열의 가림 해제(60px)와 화면 바깥 재투영(46px)이 분리 집계됩니다.)*
 
 === 뉴럴 슈퍼샘플링(DLSS)의 진화와 신경망 디노이저
 
@@ -481,12 +541,12 @@ image::fig_ng_ch04_dlss_temporal_pipeline.svg["시공간 뉴럴 디노이징 및
 
 DLSS의 세대별 진화를 따라가면 실시간 뉴럴 렌더링의 역사가 한눈에 들어옵니다.
 
-*** **DLSS 1:** 게임마다 고해상도 정답 이미지로 전용 신경망을 따로 학습해야 했기 때문에 확장성이 낮고 화질도 들쭉날쭉했습니다.
-*** **DLSS 2:** 게임별 학습을 없애고, 모션 벡터와 이전 프레임을 활용하는 **범용 시공간 초해상도 네트워크**로 도약해 실시간 1080p latexmath:[\to]4K(4배 픽셀 확장) 업스케일링을 게임 산업의 표준으로 정착시켰습니다 (Xiao, 2020). (실제 프레임당 소요 시간은 GPU 세대와 품질 프리셋에 따라 달라지며, 부록 A의 동기화 프로파일링 하네스로 직접 계측해 확인할 수 있습니다.)
-*** **DLSS 3:** 초해상도에 더해, 전용 광학 흐름 가속기(OFA)를 이용해 렌더링을 거치지 않은 중간 프레임을 통째로 생성하는 **프레임 생성(Frame Generation)**을 결합했습니다.
-*** **DLSS 3.5 (Ray Reconstruction):** 광선 추적 반사와 간접광을 다듬던 여러 수작업 디노이저를 DLSS 3 대비 5배 더 많은 데이터로 학습된 통합 신경망으로 대체해 선명도를 크게 끌어올렸습니다.
-*** **DLSS 4:** 기존 CNN 백본을 2배의 파라미터 용량과 4배의 연산 밀도를 갖춘 실시간 비전 트랜스포머로 교체해 잔상(Ghosting)을 줄이고, 렌더링된 1프레임당 최대 3개의 AI 프레임을 만드는 다중 프레임 생성(Multi Frame Generation)으로 확장되었습니다.
-*** **DLSS 5 (초기 제품화·제한적 도입 단계):** 2026년 공개된 DLSS 5 (NVIDIA ADLR, 2026)는 기존 DLSS 2--4의 **재구성(Reconstruction)** 패러다임을 넘어, 렌더링된 프레임과 모션 벡터를 조건으로 1단계 픽셀 확산 모델을 구동해 조명·피부·재질 디테일까지 실시간 재합성하는 **생성형 렌더링**으로 제품화되었습니다(RTX 50 시리즈 지원). 기존 DLSS 2--4를 전면 대체하기보다는 선택적 상위 계층으로 병존하며, 실전 도입 시에는 지원 GPU 제약, 프레임 간 결정론·시간적 일관성 검증, 그리고 “원작 아티스트의 의도를 AI가 과도하게 변형하지 않도록 제어하는 것”이 핵심 과제로 꼽힙니다.
+* **DLSS 1:** 게임마다 고해상도 정답 이미지로 전용 신경망을 따로 학습해야 했기 때문에 확장성이 낮고 화질도 들쭉날쭉했습니다.
+* **DLSS 2:** 게임별 학습을 없애고, 모션 벡터와 이전 프레임을 활용하는 **범용 시공간 초해상도 네트워크**로 도약해 실시간 1080p latexmath:[\to] 4K(4배 픽셀 확장) 업스케일링을 게임 산업의 표준으로 정착시켰습니다 (Xiao, 2020). (실제 프레임당 소요 시간은 GPU 세대와 품질 프리셋에 따라 달라지며, 부록 A의 동기화 프로파일링 하네스로 직접 계측해 확인할 수 있습니다.)
+* **DLSS 3:** 초해상도에 더해, 전용 광학 흐름 가속기(OFA)를 이용해 렌더링을 거치지 않은 중간 프레임을 통째로 생성하는 **프레임 생성(Frame Generation)**을 결합했습니다.
+* **DLSS 3.5 (Ray Reconstruction):** 광선 추적 반사와 간접광을 다듬던 여러 수작업 디노이저를 DLSS 3 대비 5배 더 많은 데이터로 학습된 통합 신경망으로 대체해 선명도를 크게 끌어올렸습니다.
+* **DLSS 4:** 기존 CNN 백본을 2배의 파라미터 용량과 4배의 연산 밀도를 갖춘 실시간 비전 트랜스포머로 교체해 잔상(Ghosting)을 줄이고, 렌더링된 1프레임당 최대 3개의 AI 프레임을 만드는 다중 프레임 생성(Multi Frame Generation)으로 확장되었습니다.
+* **DLSS 5 (초기 제품화·제한적 도입 단계):** 2026년 공개된 DLSS 5 (NVIDIA ADLR, 2026)는 기존 DLSS 2–4의 **재구성(Reconstruction)** 패러다임을 넘어, 렌더링된 프레임과 모션 벡터를 조건으로 1단계 픽셀 확산 모델을 구동해 조명·피부·재질 디테일까지 실시간 재합성하는 **생성형 렌더링**으로 제품화되었습니다(RTX 50 시리즈 지원). 기존 DLSS 2–4를 전면 대체하기보다는 선택적 상위 계층으로 병존하며, 실전 도입 시에는 지원 GPU 제약, 프레임 간 결정론·시간적 일관성 검증, 그리고 “원작 아티스트의 의도를 AI가 과도하게 변형하지 않도록 제어하는 것”이 핵심 과제로 꼽힙니다.
 
 [WARNING]
 .설계 및 운영 주의: 시공간 통합 규약과 “생성 비율”의 경계
@@ -510,10 +570,10 @@ K_{p,q} &= \frac{\exp(z_{p,q})}{\sum_{r \in \mathcal{N}(p)} \exp(z_{p,r})}, \qqu
 ++++
 여기서 각 기호의 의미는 다음과 같습니다.
 
-*** latexmath:[\mathcal{N}(p)]: 픽셀 latexmath:[p]를 중심으로 하는 latexmath:[k \times k] 크기(예: latexmath:[5\times 5] 또는 latexmath:[21\times 21])의 지역 이웃 픽셀 집합입니다.
-*** latexmath:[z_{p,q}]: G-버퍼(노이즈 조명, 법선, 깊이)를 입력받은 CNN이 픽셀 latexmath:[p]의 이웃 latexmath:[q]에 대해 출력한 정규화 전 커널 로짓입니다.
-*** latexmath:[K_{p,q}]: 소프트맥스로 정규화된 커널 가중치로, 항상 latexmath:[K_{p,q} \ge 0]이며 latexmath:[\sum_{q \in \mathcal{N}(p)} K_{p,q} = 1]을 만족합니다.
-*** latexmath:[c_q, \hat{c}_p]: 각각 이웃 픽셀 latexmath:[q]의 입력 노이즈 색상과 픽셀 latexmath:[p]의 최종 복원 색상입니다.
+* latexmath:[\mathcal{N}(p)]: 픽셀 latexmath:[p]를 중심으로 하는 latexmath:[k \times k] 크기(예: latexmath:[5\times 5] 또는 latexmath:[21\times 21])의 지역 이웃 픽셀 집합입니다.
+* latexmath:[z_{p,q}]: G-버퍼(노이즈 조명, 법선, 깊이)를 입력받은 CNN이 픽셀 latexmath:[p]의 이웃 latexmath:[q]에 대해 출력한 정규화 전 커널 로짓입니다.
+* latexmath:[K_{p,q}]: 소프트맥스로 정규화된 커널 가중치로, 항상 latexmath:[K_{p,q} \ge 0]이며 latexmath:[\sum_{q \in \mathcal{N}(p)} K_{p,q} = 1]을 만족합니다.
+* latexmath:[c_q, \hat{c}_p]: 각각 이웃 픽셀 latexmath:[q]의 입력 노이즈 색상과 픽셀 latexmath:[p]의 최종 복원 색상입니다.
 
 식 latexmath:[\eqref{eq:ch4_kpcn_softmax}]–latexmath:[\eqref{eq:ch4_kpcn_sum}]의 소프트맥스 정규화는 출력 latexmath:[\hat{c}_p]가 입력 이웃 색상들의 **볼록 결합(Convex Combination)**임을 수학적으로 보장합니다. 따라서 모든 채널에 대해 다음 부등식이 성립합니다.
 [stem]
@@ -590,6 +650,13 @@ if __name__ == "__main__":
             f"| 커널 합 오차: {k_sum_err:.2e} | 출력 범위: [{pred.min():.2f}, {pred.max():.2f}]"
         )
 ----
+
+.예상 출력 (<<lst-04-4>>)
+[source,text]
+----
+KPCN MSE: 0.0398 -> 0.0028 | 커널 합 오차: 2.38e-07 | 출력 범위: [0.22, 2.68]
+----
+*(정상 수렴 기준: 50 스텝 학습 후 MSE가 0.01 미만으로 줄고, 커널 합 오차 < 1e-6이며, 출력 범위가 입력 HDR 구간 ``[0, ~3.1]`` 안에 안전하게 머뭅니다.)*
 
 한편, KPCN 외에도 2장에서 약속한 대로 <<lst-04-5>>처럼 **2단계 인코더–디코더 스킵 연결 U-Net(``GBufferUNetDenoiser``)**으로 넓은 수용 영역의 노이즈를 잔차 학습(Residual Learning)하는 방식도 널리 쓰입니다. 알베도로 역변조된 노이즈 조명(3채널), 표면 법선(3채널), 선형 깊이(1채널) 총 7개 채널을 받아 저해상도 병목에서 넓은 문맥의 노이즈를 걷어 낸 뒤, 스킵 연결(``torch.cat``)로 기하 경계를 되살리고 HDR 범위를 보존한 채 실제 학습 전·후 복원 PSNR을 확인해 봅시다.
 
@@ -673,6 +740,13 @@ if __name__ == "__main__":
     )
 ----
 
+.예상 출력 (<<lst-04-5>>)
+[source,text]
+----
+노이즈 입력 PSNR: 15.12 dB -> U-Net 복원 PSNR: 27.45 dB
+----
+*(정상 수렴 기준: 120 스텝 학습 후 검증 세트의 PSNR이 약 15 dB에서 25 dB 이상으로 10 dB 넘게 상승하면 정상입니다.)*
+
 === 요약 및 연습문제
 
 **핵심 요약**
@@ -684,8 +758,11 @@ if __name__ == "__main__":
 **연습문제**
 
 * **(샘플 분포와 용어)** 단위 정사각형에 16개의 샘플을 배치할 때, latexmath:[4\times 4] 균일 격자와 latexmath:[4\times 4] 지터 격자가 대각선 경계선과 무아레 패턴에서 어떤 차이를 보이는지 설명하고, 블루 노이즈가 왜 “등방성(Isotropic)”이라 불리는지 정리해 봅시다.
+  **힌트:** 균일 격자는 규칙적 간격 때문에 대각선 경계에서 계단 현상과 주기적 무아레가 생기지만, 지터 격자는 각 셀 내 무작위 섭동으로 규칙적 에일리어싱을 고주파 잡음으로 바꿉니다. 블루 노이즈는 모든 방향(각도)에서 에너지 스펙트럼이 대칭적이고 치우침이 없으므로 등방성(Isotropic)이라 부릅니다.
 * **(시공간 불변식과 분산)** 식 latexmath:[\eqref{eq:ch4_ema_var}]을 이용해 <<lst-04-3>>에서 ``alpha``를 latexmath:[0.1]에서 latexmath:[0.5]로 바꾸었을 때 정상 상태 분산 감소 비율과 반응성 트레이드오프를 정량적으로 계산해 보고, 알베도 역변조와 깊이 가림 해제 리셋이 각각 어떤 아티팩트를 막아 주는지 설명해 보세요.
+  **힌트·정답:** latexmath:[\alpha=0.1 \Rightarrow \frac{0.1}{1.9} \approx 0.0526\sigma^2](약 19배 분산 감소, 높은 노이즈 억제 대신 잔상 위험 증가), latexmath:[\alpha=0.5 \Rightarrow \frac{0.5}{1.5} = 0.3333\sigma^2](3배 분산 감소, 빠른 반응성 대신 노이즈 잔존). 알베도 역변조는 텍스처 뭉개짐을, 깊이 가림 해제 리셋은 배경 드러남 시의 고스팅 잔상을 방지합니다.
 * **(KPCN vs. 직접 예측)** <<lst-04-4>>에서 ``F.softmax``를 제거하고 비정규화 커널을 그대로 적용하면 HDR 입력에서 어떤 문제가 발생할 수 있는지 식 latexmath:[\eqref{eq:ch4_kpcn_convex}]의 볼록 결합 성질과 연결해 분석해 봅시다.
+  **힌트:** 가중치 합이 1이 아니거나 음수 가중치가 허용되면 볼록 결합 부등식이 깨져, 수만 니트급 HDR 하이라이트 주변에서 음수 픽셀(검은 고리)이나 에너지 발산·색상 편향이 발생할 수 있습니다.
 
 
 === 자가 점검 및 실습 연결
