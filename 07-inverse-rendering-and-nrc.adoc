@@ -82,7 +82,7 @@ L = (I - \mathcal{T})^{-1} L_e = \sum_{k=0}^{\infty} \mathcal{T}^k L_e = \underb
 \end{equation}
 ++++
 
-* **직접 조명(latexmath:[\mathcal{T} L_e]):** 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 가림 비율을 평균 내면 구석진 곳의 __부드러운 그림자(앰비언트 오클루전, AO)__를 얻으며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다. 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
+* **직접 조명(latexmath:[\mathcal{T} L_e]):** 광원에서 표면으로 한 번에 도달하는 빛만 계산합니다. 점 latexmath:[\mathbf{x}]에서 광원 latexmath:[\mathbf{x}']까지 **그림자 광선(Shadow Ray)**을 쏘아 가시성 latexmath:[V(\mathbf{x}, \mathbf{x}') \in \{0, 1\}]을 판정합니다. 점 광원에 그림자 광선을 쏘면 칼처럼 __딱딱한 그림자__가 생기고, 주변 반구 전체의 기하 가시성만 평균 낸 휴리스틱이 바로 구석진 곳의 __앰비언트 오클루전(Ambient Occlusion, AO)__입니다(실제 전역 조명 적분이 아니라 가시성 기반 근사 휴리스틱이며 게임에서는 이를 텍스처로 미리 구워(Bake) 씁니다). 계산이 빠르고 광선 묶음(Ray Packeting)에 유리해 실시간 렌더링에 적합합니다.
 * **간접 조명(latexmath:[\sum_{k \ge 2} \mathcal{T}^k L_e]):** 빛이 벽돌에 부딪혀 바닥으로, 다시 커튼으로 여러 번 튕기며(Multi-bounce) 만들어 내는 전역 조명(Global Illumination)입니다. 압도적인 사실감을 주지만 반사 횟수 latexmath:[k]가 늘어날수록 적분 차원이 latexmath:[2k]로 폭발하므로, 몬테카를로 경로 추적(Monte Carlo Path Tracing)으로 근사합니다.
 
 === 역렌더링과 미분 가능한 렌더링 파이프라인

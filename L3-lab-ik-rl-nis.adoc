@@ -218,13 +218,14 @@ class Learnable1DNISProposal(nn.Module):
     def __init__(self, num_bins: int = 32):
         super().__init__()
         self.num_bins = num_bins
-        # 작은 MLP가 각 빈 중심 좌표에서 로그 밀도 로짓을 예측
+        # 작은 MLP + 빈별 잔차 로짓(스펙트럼 편향 없이 좁은 피크를 빠르게 학습)
         self.register_buffer("bin_centers", (torch.arange(num_bins).float() + 0.5) / num_bins)
         self.net = nn.Sequential(nn.Linear(1, 32), nn.ReLU(), nn.Linear(32, 1))
+        self.bin_logits = nn.Parameter(torch.zeros(num_bins))
 
     def bin_probs(self) -> torch.Tensor:
-        logits = self.net(self.bin_centers.unsqueeze(-1)).squeeze(-1)   # [K]
-        return F.softmax(logits, dim=0)                                 # sum == 1
+        logits = self.net(self.bin_centers.unsqueeze(-1)).squeeze(-1) + self.bin_logits  # [K]
+        return F.softmax(logits, dim=0)                                                  # sum == 1
 
     def pdf(self, x: torch.Tensor) -> torch.Tensor:
         """x in [0, 1]에서의 연속 확률 밀도 p(x) = P(bin) * K."""
@@ -250,8 +251,8 @@ if __name__ == "__main__":
 
     # 2) NIS 제안 분포를 교차 엔트로피(KL 발산 최소화)로 학습
     nis = Learnable1DNISProposal(num_bins=32)
-    opt = torch.optim.Adam(nis.parameters(), lr=2e-2)
-    for _ in range(120):
+    opt = torch.optim.Adam(nis.parameters(), lr=5e-2)
+    for _ in range(150):
         x_tr = torch.rand(512)
         f_tr = target_integrand(x_tr)
         # f(x)에 비례하는 가중치로 -log p_theta(x) 최소화 -> p_theta(x) ≈ f(x) / I

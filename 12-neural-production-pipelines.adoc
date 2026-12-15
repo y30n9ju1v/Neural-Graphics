@@ -27,11 +27,11 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 문제는 이 물리적 사실성이 막대한 연산 비용을 청구한다는 점입니다. 복잡한 간접광과 볼륨 안개가 얽힌 극장용 샷 한 장을 노이즈 없이 깨끗하게 수렴시키려면 픽셀당 **2,000~4,000+ spp(samples per pixel)**가 필요하며, 이는 대형 렌더 팜 기준으로 프레임당 **24+ CPU 시간**을 가볍게 소모합니다. 초당 24프레임짜리 90분 장편 영화는 약 129,600프레임에 달하므로, 수정과 재렌더링을 거듭하는 제작 기간 전체를 합치면 수천만 CPU 시간이 순식간에 녹아내립니다.
 
-이 병목을 뚫기 위해 스튜디오가 도입한 핵심 전략이 바로 **머신러닝 기반 프로덕션 디노이징**입니다. 4,000 spp까지 무작정 광선을 쏘는 대신 **64~128 spp** 수준에서 경로 추적을 멈춘 뒤, 신경망 디노이저로 고분산 노이즈를 걷어 내어 4,000 spp에 육박하는 시각적 품질을 복원합니다 (Dahlberg, 2019). 그 결과 렌더링 속도가 **5~10배** 빨라질 뿐 아니라, 감독과 라이팅 슈퍼바이저가 매일 아침 결과를 검토하는 **일일 리뷰(“dailies”)** 주기가 극적으로 단축됩니다.
+이 병목을 뚫기 위해 스튜디오가 도입한 핵심 전략이 바로 **머신러닝 기반 프로덕션 디노이징**입니다. 4,000 spp까지 무작정 광선을 쏘는 대신 **64~128 spp** 수준에서 경로 추적을 멈춘 뒤, 신경망 디노이저로 고분산 노이즈를 걷어 내어 4,000 spp에 육박하는 시각적 품질을 복원합니다 (Dahlberg, 2019). 그 결과(샷·렌더러·하드웨어에 따라 다르지만 대표적인 스튜디오 사례 기준) 렌더링 속도가 **5~10배** 빨라질 뿐 아니라, 감독과 라이팅 슈퍼바이저가 매일 아침 결과를 검토하는 **일일 리뷰(“dailies”)** 주기가 극적으로 단축됩니다.
 
 ==== 엄밀한 수식 전개: 몬테카를로 수렴 병목과 가속비
 
-왜 오프라인 렌더링은 샘플 수를 늘릴수록 비용이 기하급수적으로 커질까요? 픽셀 latexmath:[p]의 참 복사휘도(Radiance)를 latexmath:[I_p^*]라 하고, 독립 동일 분포(i.i.d.) 몬테카를로 경로 샘플 latexmath:[c_1, \dots, c_N]의 분산을 latexmath:[\sigma_p^2]이라 할 때, latexmath:[N]개 샘플의 평균 추정량 latexmath:[\hat{I}_{p,N} = \frac{1}{N}\sum_{i=1}^{N} c_i]의 표준 오차(Standard Error)는 다음과 같습니다.
+왜 오프라인 렌더링은 **정확도를 선형적으로 높일수록 비용이 제곱(Quadratic)으로 커질까요?** 렌더링 시간 자체는 샘플 수 latexmath:[N](spp)에 거의 선형으로 비례하지만, 픽셀 latexmath:[p]의 참 복사휘도(Radiance)를 latexmath:[I_p^*]라 하고 독립 동일 분포(i.i.d.) 몬테카를로 경로 샘플 latexmath:[c_1, \dots, c_N]의 분산을 latexmath:[\sigma_p^2]이라 할 때, latexmath:[N]개 샘플의 평균 추정량 latexmath:[\hat{I}_{p,N} = \frac{1}{N}\sum_{i=1}^{N} c_i]의 표준 오차(Standard Error)는 다음과 같이 latexmath:[N^{-1/2}]로 느리게 줄어들기 때문입니다.
 [stem]
 ++++
 \begin{equation}
@@ -451,7 +451,7 @@ w_{\text{guided}}(\omega) = \frac{p_{\text{guided}}(\omega)^2}{p_{\text{guided}}
 w_{\text{bsdf}}(\omega) = \frac{p_{\text{bsdf}}(\omega)^2}{p_{\text{guided}}(\omega)^2 + p_{\text{bsdf}}(\omega)^2}
 \end{equation}
 ++++
-모든 latexmath:[\omega]에서 latexmath:[w_{\text{guided}}(\omega) + w_{\text{bsdf}}(\omega) = 1]이므로, 제안 분포 latexmath:[p_{\text{guided}}]가 현재 추정 표본과 통계적으로 독립으로 고정되어 있을 때(즉, 온라인 학습 시 **이전 반복(Iteration)의 표본으로만** latexmath:[q_\theta]를 갱신하고, 갱신된 분포를 다음 반복의 독립 표본 추정에 사용하는 경우) latexmath:[\mathbb{E}[\hat{F}_{\text{MIS}}\] = \int_\Omega f(\omega)\,d\omega]가 되어 **비편향성**이 유지됩니다. (반대로 같은 표본을 분포 학습과 적분 추정에 동시에 재사용하면 적응형 편향(Adaptive Bias)이 유입될 수 있으므로, 프로덕션 구현에서는 반드시 학습 패스와 추정 패스의 표본을 분리합니다.)
+모든 latexmath:[\omega]에서 latexmath:[w_{\text{guided}}(\omega) + w_{\text{bsdf}}(\omega) = 1]이므로, 제안 분포 latexmath:[p_{\text{guided}}]가 현재 추정 표본과 통계적으로 독립으로 고정되어 있을 때(즉, 온라인 학습 시 **이전 반복(Iteration)의 표본으로만** latexmath:[q_\theta]를 갱신하고, 갱신된 분포를 다음 반복의 독립 표본 추정에 사용하는 경우) latexmath:[\mathbb{E}[\hat{F}_{\text{MIS}}\] = \int_\Omega f(\omega)\,d\omega]가 되어 **비편향성**이 유지됩니다. (반대로 같은 표본을 분포 학습과 적분 추정에 조건부 밀도 보정 없이 단순 재사용하면 적응형 편향(Adaptive Bias)이 유입될 수 있으므로, 프로덕션 구현에서는 이전 패스의 표본으로만 학습하고 다음 패스에서 추정하는 순차적 분리 방식을 쓰거나 조건부 제안 밀도를 엄밀히 반영합니다.)
 
 이제 핵심 질문인 **“적어도 하나의 기준 제안 분포가 지지집합과 유한 2차 모멘트를 보장할 때, MIS 파워 휴리스틱이 잘못 학습된 뉴럴 제안 분포의 특이점과 분산 폭발을 어떻게 억제하는가?”**를 엄밀히 증명해 봅시다.
 
@@ -731,9 +731,9 @@ PSNR이 놓치는 국소 대비와 텍스처 구조 붕괴를 잡기 위해, 국
 ++++
 여기서 latexmath:[x, y]는 각각 예측 영상과 기준(4,000 spp) 영상의 국소 패치, latexmath:[C_1 = (0.01 L_{\max})^2] 및 latexmath:[C_2 = (0.03 L_{\max})^2]는 분모 안정화 상수입니다.
 
-===== 3. 지각적 오차 지표: FLIP과 LPIPS
+===== 3. 지각적 오차 지표: FLIP(교육용 근사)과 LPIPS
 
-실제 렌더링 QC 현장에서 가장 신뢰받는 지각적 오차 지표는 **FLIP**(및 딥 특징 기반 LPIPS (Zhang, 2018))입니다. FLIP은 두 이미지를 인간 시각 시스템의 **대비 감도 함수(CSF, 인간 눈이 아주 미세한 고주파보다 중간 주파수 패턴에 더 민감한 특성)**로 필터링한 뒤, 인간 눈이 느끼는 색 차이와 수치가 비례하는 **CIELAB 색 공간**의 색차 latexmath:[\Delta E_c(p) \in [0, 1\]]와 에지·포인트 특징 차이 latexmath:[\Delta E_f(p) \in [0, 1\]]를 비선형 결합합니다.
+실제 렌더링 QC 현장에서 널리 쓰이는 지각적 오차 지표는 **FLIP**(및 딥 특징 기반 LPIPS (Zhang, 2018))입니다. 실제 FLIP은 인간 시각 시스템의 공간 대비 감도 함수(CSF), 다중 색공간 변환, 국소 특징 검출 등을 포함하는 복합 파이프라인이며, 본문에서는 핵심 직관을 보여 주기 위해 색차 latexmath:[\Delta E_c(p) \in [0, 1\]]와 에지·포인트 특징 차이 latexmath:[\Delta E_f(p) \in [0, 1\]]의 비선형 결합 형태(**교육용 근사, ``ApproxFLIP``**)만 요약해 표기합니다.
 [stem]
 ++++
 \begin{equation}

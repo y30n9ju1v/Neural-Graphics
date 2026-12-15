@@ -292,8 +292,8 @@ def verify_lab3() -> str:
     grid = torch.linspace(0.0, 1.0, 10001)
     true_I = torch.trapezoid(target_integrand(grid), grid).item()
     nis = Learnable1DNISProposal(num_bins=32)
-    opt = torch.optim.Adam(nis.parameters(), lr=2e-2)
-    for _ in range(100):
+    opt = torch.optim.Adam(nis.parameters(), lr=5e-2)
+    for _ in range(150):
         x_tr = torch.rand(512)
         f_tr = target_integrand(x_tr)
         loss = -(f_tr * torch.log(nis.pdf(x_tr).clamp(min=1e-12))).mean()

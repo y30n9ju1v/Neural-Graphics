@@ -133,7 +133,7 @@ void TiledMatMul(uint3 gtid : SV_GroupThreadID, uint3 dtid : SV_DispatchThreadID
 ----
 *(문법 검증 명령: `slangc tiled_matmul.hlsl -target spirv -entry TiledMatMul -stage compute -o tiled_matmul.spv`)*
 
-여기에 한 걸음 더 나아간 것이 최신 **하드웨어 뉴럴 셰이딩(Hardware Neural Shading)**입니다. 픽셀 셰이더나 광선 추적 셰이더 안에서 픽셀마다 서로 다른 재질을 평가할 때는 거대한 행렬이 아니라 latexmath:[16 \times 32] 같은 초소형 행렬-벡터 곱셈이 필요합니다. DirectX 12의 인라인 행렬 연산(기존 SM 6.9 Cooperative Vector 설계는 deprecated되어 최신 **SM 6.10 및 D3D12 Linear Algebra[LinAlg]**로 통합 전환 중) (Microsoft DirectX Team, 2025), Vulkan의 ``VK_NV_cooperative_vector`` (Bolz, 2024), 그리고 Apple Metal 4의 인라인 ``cooperative_tensor`` (Apple, 2025)는 셰이더 실행 도중 여러 스레드가 협력해 각 스레드의 특징 벡터를 워프 단위로 모아 Tensor Core나 ML 가속기에서 직접 곱하고, 중간 활성값을 VRAM에 왕복시키지 않은 채 레지스터에 유지하게 해 줍니다 (Zeltner, 2024).
+여기에 한 걸음 더 나아간 것이 최신 **하드웨어 뉴럴 셰이딩(Hardware Neural Shading)**입니다. 픽셀 셰이더나 광선 추적 셰이더 안에서 픽셀마다 서로 다른 재질을 평가할 때는 거대한 행렬이 아니라 latexmath:[16 \times 32] 같은 초소형 행렬-벡터 곱셈이 필요합니다. DirectX 12의 인라인 행렬 연산(기존 SM 6.9 Cooperative Vector 설계는 deprecated되어 최신 **SM 6.10 및 D3D12 Linear Algebra[LinAlg]**로 통합 전환 중, 2026-12 기준 프리뷰/진화 단계) (Microsoft DirectX Team, 2025), Vulkan의 ``VK_NV_cooperative_vector`` (Bolz, 2024), 그리고 Apple Metal 4의 인라인 ``cooperative_tensor`` (Apple, 2025)는 셰이더 실행 도중 여러 스레드가 협력해 각 스레드의 특징 벡터를 워프 단위로 모아 Tensor Core나 ML 가속기에서 직접 곱하고, 컴파일러·드라이버·하드웨어가 허용하는 범위 내에서 중간 활성값의 VRAM 왕복을 줄여 레지스터/온칩 메모리에 유지하도록 설계되었습니다 (Zeltner, 2024). (세부 API·지원 GPU·프리뷰 여부는 SDK 버전에 따라 빠르게 변하므로 공식 릴리스 노트를 함께 확인하십시오.)
 
 <<lst-06-3>>은 Vulkan의 GLSL 확장(``GL_NV_cooperative_vector``) 및 HLSL SM 6.9/6.10 계열 패턴에 맞춘 **2층 인라인 MLP(``8 -> 16 -> 4``)** 추론 셰이더입니다. 실전 셰이더 통합에서 반드시 지켜야 할 세 가지 규약을 함께 반영했습니다.
 

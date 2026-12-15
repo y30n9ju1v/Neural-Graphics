@@ -97,23 +97,45 @@ code, pre {
     overflow: visible !important;
     border: none !important;
     border-top: 1px solid #dddddd !important;
-    border-bottom: 1px solid #dddddd !important;
     background: transparent !important;
-    padding: 12pt 0 !important;
-    margin: 16pt 0 24pt 0 !important;
-    page-break-after: always;
+    padding: 8pt 0 0 0 !important;
+    margin: 8pt 0 0 0 !important;
+    page-break-after: auto !important;
   }
   #toc.toc2 #toctitle {
     font-size: 15pt !important;
     font-weight: 700 !important;
-    margin-bottom: 10pt !important;
+    margin-bottom: 8pt !important;
   }
   #toc.toc2 ul {
-    font-size: 9.2pt !important;
-    line-height: 1.5 !important;
+    font-size: 9pt !important;
+    line-height: 1.45 !important;
+    list-style: none !important;
+  }
+  #toc.toc2 li {
+    margin: 1.5pt 0 !important;
+  }
+  #toc.toc2 a {
+    display: flex !important;
+    align-items: baseline !important;
+    justify-content: space-between !important;
+    text-decoration: none !important;
+    color: #1f2937 !important;
   }
   #toc.toc2 a::after {
-    content: leader('.') target-counter(attr(href), page);
+    content: none !important;
+  }
+  #toc.toc2 .toc-dots {
+    flex: 1 1 auto !important;
+    border-bottom: 1px dotted #9ca3af !important;
+    margin: 0 6pt !important;
+    min-width: 12pt !important;
+  }
+  #toc.toc2 .toc-pg {
+    flex: 0 0 auto !important;
+    font-variant-numeric: tabular-nums !important;
+    color: #374151 !important;
+    font-weight: 600 !important;
   }
 
   #footer {
