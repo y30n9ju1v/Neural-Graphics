@@ -855,3 +855,9 @@ Tick 8 (t=133.4ms) [SUCCESS] 긴급 선점: 석조 기둥 뒤로 후퇴
 
 * 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·6D 회전·PPO·NIS)>> — 본문 <<lst-11-1>>(A* 허용성 검증), <<lst-ch11-gae-ppo>>(GAE/PPO 업데이트), <<lst-ch11-bt-async>>(픽셀+언어 비동기 VLM & ``Status.RUNNING`` 선점)를 직접 실행하고 실습 3의 PPO 롤아웃 드릴과 연결해 보십시오.
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (11장)
+****
+* **예측 후 실행 & 실패 재현:** PPO 클리핑 목적함수에서 어드밴티지 latexmath:[A < 0]이고 확률 비율 latexmath:[r = 0.5 < 1 - \epsilon]일 때 ``min`` 연산이 클리핑된 항과 원 항 중 어느 쪽을 선택해 기울기를 차단할지 손으로 먼저 예측한 뒤 코드로 확인하십시오.
+* **장 간 누적 인출 (D+7):** 1장의 16.67 ms 프레임 예산과 11장의 비동기 VLM 액션 청크 지연을 연결해, 왜 게임 에이전트에서 행동 트리(60 Hz)와 대형 모델(저주파)을 분리해야 하는지 설명하십시오.
+****

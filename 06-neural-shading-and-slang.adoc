@@ -368,3 +368,9 @@ if __name__ == "__main__":
 
 * 연결 실습: <<lab-01-realtime-ntc-denoising, 실습 1 (실시간 NTC·디노이징·VFI/셰이더)>>
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (6장)
+****
+* **예측 후 실행 & 실패 재현:** Slang ``bwd_diff`` 함수에서 미분 불필요 입력(``normal``, ``lightDir``)의 ``no_diff``를 제거했을 때 어떤 컴파일 타입 오류가 날지 먼저 예측하고, 2장의 워프 분기와 연결해 설명하십시오.
+* **장 간 누적 인출 (D+7):** 2장의 GPU 레지스터·점유율 표와 3장의 NTC 디코더를 연결해, Cooperative Vectors + SER 조합이 16.67 ms 예산에서 어떤 병목을 줄이는지 백지에 요약하십시오.
+****

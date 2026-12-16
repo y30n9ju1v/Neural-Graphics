@@ -632,3 +632,9 @@ slangpy 미설치 환경입니다. CPU/PyTorch 검증은 [lst-09-2]를 실행하
 
 * 연결 실습: <<lab-02-inverse-and-brdf, 실습 2 (역렌더링·3DGS·뉴럴 BRDF)>>
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (9장)
+****
+* **예측 후 실행 & 실패 재현:** <<lst-09-1>> 뉴럴 BRDF에서 입·출사 대칭화나 ``Softplus`` 비음수 제약을 제거하면 상반성 오차와 반구 에너지 적분이 어떻게 깨질지 먼저 예측한 뒤 실행해 기록하십시오.
+* **장 간 누적 인출 (D+7):** 3장의 전통 밉맵 평균화 한계와 9장 NeuMIP 잠재 피라미드를 연결하고, “왜 단일 방향 반구 적분 통과만으로 전역 에너지 보존이 증명되지 않는지” 설명하십시오.
+****

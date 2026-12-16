@@ -425,3 +425,9 @@ NTC 2K(2048x2048) 상각 -> 2.13 bpp (MLP 비중 < 0.01 bpp)
 
 * 연결 실습: <<lab-01-realtime-ntc-denoising, 실습 1 (NTC & KPCN)>>
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (3장)
+****
+* **예측 후 실행 & 실패 재현:** <<lst-03-3>>의 잠재 그리드 양자화에서 STE(Straight-Through Estimator)를 빼고 일반 ``torch.round()``만 남겼을 때 ``grad_norm``이 어떻게 될지 먼저 예측한 뒤 실행해 오류 포트폴리오에 기록하십시오.
+* **장 간 누적 인출 (D+7):** 0장 2절의 2×2 쌍선형 보간과 ``align_corners=True`` 규약을 떠올리며, NTC 잠재 그리드 조회가 왜 셰이더 랜덤 액세스와 미분 가능성을 동시에 만족하는지 설명하십시오.
+****

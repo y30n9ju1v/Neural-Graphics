@@ -569,3 +569,9 @@ if __name__ == "__main__":
 
 * 연결 실습: <<lab-02-inverse-and-brdf, 실습 2 (역렌더링·3DGS·뉴럴 BRDF)>>
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (7장)
+****
+* **예측 후 실행 & 실패 재현:** <<lst-07-1>>의 1D 가시성 경계에서 경계 적분 항 없이 일반 자동미분만 수행하면 기울기가 왜 정확히 ``0``이 되는지 먼저 예측·기록한 뒤 실행해 확인하십시오.
+* **장 간 누적 인출 (D+7):** 0장 3절의 “PDF latexmath:[p(x)]로 나누는 이유”와 7장 NRC의 원 논문(추론용 EMA) vs. 교육용 TD 변형의 차이를 책을 덮고 3줄로 정리하십시오.
+****

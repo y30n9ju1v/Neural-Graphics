@@ -912,3 +912,9 @@ if __name__ == "__main__":
 
 * 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·6D 회전·PPO·NIS)>> — 본문 <<lst-ch12-nis-mis>>(온라인 NIS + MIS 파워 휴리스틱)와 <<lst-ch12-kpcn-reconstruct>>(알베도 변조 분리 KPCN)·<<lst-12-1>>(근사 FLIP 포함 QC 게이트)를 실습 3 및 ``examples/courtyard_lab/run_courtyard_smoke.py``의 중정 스모크 테스트와 연계하고, 8장(3DGS 뉴럴 프록시)·9장(NeuMIP 뉴럴 머티리얼)이 프로덕션 파이프라인의 에셋 단계에 어떻게 통합되는지 함께 점검하십시오.
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (12장)
+****
+* **예측 후 실행 & 개방형 가설 실험:** <<lst-ch12-nis-mis>>에서 MIS 균형 휴리스틱(latexmath:[\beta=1])과 파워 휴리스틱(latexmath:[\beta=2]) 중 좁은 피크 광원에서 어느 쪽이 유리할지 먼저 가설을 세우고, 3개 이상의 난수 시드로 RMSE 평균과 표준편차를 직접 비교하십시오.
+* **장 간 누적 인출 (최종주):** 4장의 KPCN 편향 조건, 9장의 MIS 지지집합 조건, 그리고 1장의 4K 예산을 한 장의 백지에 통합해 “햇빛이 비치는 중정” 전체 파이프라인 지도를 재작성하십시오.
+****

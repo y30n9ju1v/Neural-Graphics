@@ -723,3 +723,9 @@ Epoch 150 | total=0.00420 | rot=0.00165 | fk=0.00024 | vel=0.00021 | foot=0.0003
 
 * 연결 실습: <<lab-03-ik-rl-nis, 실습 3 (DLS IK·6D 회전·PPO·NIS)>> — 본문 <<lst-ch10-rot6d-dls-ik>>의 ``rot6d_to_matrix`` 직교성 검증 및 ``solve_dls_ik`` 특이점 안정화, 그리고 <<lst-10-1>>의 ``ProtoResMini`` 통합 손실 루프를 실습 3의 2D/3D IK 및 주기 위상 드릴과 연계해 확인하십시오.
 * 자동 검증: ``python examples/verify_all_drills.py`` 및 ``python examples/courtyard_lab/run_courtyard_smoke.py``를 실행해 핵심 수치 불변량을 확인하십시오.
+
+.울트라러닝 실천 루프: 예측 후 실행 · 실패 재현 · 누적 재인출 (10장)
+****
+* **예측 후 실행 & 실패 재현:** DLS IK에서 감쇠 계수 latexmath:[\lambda = 0]으로 두고 완전히 뻗은 특이점 자세에 목표를 주면 관절 각속도가 어떻게 폭발할지 먼저 예측한 뒤 실행해 확인하십시오.
+* **장 간 누적 인출 (D+7):** 10장 DLS의 특이값 감쇠(latexmath:[\sigma_i / (\sigma_i^2 + \lambda^2)])와 8장 3DGS 공분산의 양의 정부호 안정화가 공유하는 “수치적 조건수 제어” 원리를 백지에 설명하십시오.
+****
