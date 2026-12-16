@@ -56,6 +56,7 @@ f_r(\omega_i, \omega_o) = \frac{D(\mathbf{h})\, F(\omega_o, \mathbf{h})\, G(\ome
 여기서 각 항의 물리적 의미와 표준 해석식은 다음과 같습니다.
 
 * **GGX(Trowbridge-Reitz) 법선 분포 함수 latexmath:[D(\mathbf{h})]:** 미세면 법선이 latexmath:[\mathbf{h}] 방향을 향할 확률 밀도(단위 입체각당 미세면 면적 비율)입니다. 표면 거칠기 latexmath:[\alpha \in (0, 1\]]에 대해 등방성 GGX 분포는 다음과 같습니다.
++
 [stem]
 ++++
 \begin{equation}
@@ -64,6 +65,7 @@ D_{\text{GGX}}(\mathbf{h}; \alpha) = \frac{\alpha^2}{\pi \left( (\mathbf{n} \cdo
 \end{equation}
 ++++
 * **Schlick 프레넬 반사율 latexmath:[F(\omega_o, \mathbf{h})]:** 수직 입사 반사율 latexmath:[F_0 \in [0, 1\]^3]에서 시작해 스침 각도(latexmath:[\omega_o \cdot \mathbf{h} \to 0])로 갈수록 반사율이 1에 수렴하는 프레넬 효과의 고속 근사식입니다.
++
 [stem]
 ++++
 \begin{equation}
@@ -72,6 +74,7 @@ F_{\text{Schlick}}(\omega_o, \mathbf{h}; F_0) = F_0 + (1 - F_0)\left(1 - \max(\o
 \end{equation}
 ++++
 * **Smith 마스킹-섀도잉 함수 latexmath:[G(\omega_i, \omega_o, \mathbf{h})]:** 미세면이 서로 빛을 가리거나(Shadowing) 시선을 가리는(Masking) 비율을 나타냅니다. 분리형 Smith 근사는 단방향 가시성 latexmath:[G_1]의 곱으로 표현됩니다.
++
 [stem]
 ++++
 \begin{align}

@@ -26,15 +26,14 @@ asciidoctor --failure-level=WARN -a docinfo=shared index.adoc -o index.html
 # 2) HTML 마크업·수식 린트 및 Python 코드 구문 검증
 python3 examples/test_book_listings.py --lint-html index.html
 
-# 3) PDF 빌드 (Noto Sans KR + MathJax + 인쇄 목차 + 쪽번호 + PDF 북마크)
-bash scripts/build_pdf.sh
-
-# 4) 실습 드릴 및 통합 스모크 테스트 실행 (Python 3.10/3.11 + PyTorch)
+# 3) 실습 드릴 및 통합 스모크 테스트 실행 (Python 3.10/3.11 + PyTorch)
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python examples/verify_all_drills.py
 python examples/courtyard_lab/run_courtyard_smoke.py
 ```
+
+PDF는 상위 [open-publishing-workspace](https://github.com/y30n9ju1v/open-publishing-workspace)의 통합 `asciidoc-typst` 파이프라인에서 생성합니다.
 
 ---
 
