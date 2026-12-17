@@ -1,5 +1,5 @@
 = 뉴럴 그래픽스 독학 동반서: CMU 15-474/674 커리큘럼 비공식 학습 가이드
-Yeongjun
+y30n9ju1v <y30n9ju1v@gmail.com>
 v1.0-beta, 2026-12-12
 :doctype: book
 :encoding: utf-8
