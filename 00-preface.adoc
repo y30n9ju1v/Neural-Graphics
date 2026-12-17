@@ -99,7 +99,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 [NOTE]
 .판본, 비제휴 고지 및 라이선스
 ====
-* **판본 정보:** v1.0-beta (2026-12-12) · 저자: y30n9ju1v (y30n9ju1v@gmail.com)
+* **판본 정보:** v1.0-beta (2026-12-12) · 저자: y30n9ju1v@gmail.com
 * **비제휴 고지:** 본서는 CMU 15-474/674 __Neural Graphics__ 커리큘럼에서 영감을 받아 독자적으로 집필된 한국어 학습 해설서이며, 카네기 멜런 대학교의 공식 출판물이나 제휴 교재가 아닙니다.
 * **권장 환경:** Python 3.10/3.11, PyTorch 2.1+, NumPy, Matplotlib (``requirements.txt`` 참조; 6장·9장의 Slang 셰이더 실습은 ``slangpy`` 선택 설치)
 * **라이선스:** 본문과 자체 제작 그림은 **CC BY-NC-SA 4.0**, 코드 리스팅과 ``examples/`` 스크립트는 **MIT 라이선스**를 따릅니다(루트 ``LICENSE`` 참조).
