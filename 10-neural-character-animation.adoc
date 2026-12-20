@@ -215,7 +215,7 @@ J(\boldsymbol{\theta}) = \frac{\partial \mathbf{p}_e(\boldsymbol{\theta})}{\part
 * 반대로 특이점에 접근해 latexmath:[\sigma_r \to 0]이 되면 latexmath:[\frac{\sigma_r}{\sigma_r^2 + \lambda^2} \to 0]으로 부드럽게 감쇠합니다. 게다가 산술-기하 평균 부등식(latexmath:[\sigma_r^2 + \lambda^2 \ge 2\lambda \sigma_r])에 의해 모든 latexmath:[\sigma_r \ge 0]에서 계수의 최댓값이 latexmath:[\frac{1}{2\lambda}]로 엄격히 유계(Bounded)되므로 관절 폭발이 방지됩니다(<<fig-ch10-ik-dls>>).
 
 [[fig-ch10-ik-dls]]
-.2관절 평면 팔 IK의 다중 해(Elbow-Down vs. Elbow-Up)·특이점(latexmath:[\theta_2 = 0])과 의사역행렬(latexmath:[1/\sigma]) 대비 DLS(latexmath:[\sigma/(\sigma^2+\lambda^2)]) 특이값 감쇠 곡선 비교
+.2관절 평면 팔 IK의 다중 해(Elbow-Down vs. Elbow-Up)·특이점(θ₂ = 0)과 의사역행렬(1/σ) 대비 DLS(σ/(σ²+λ²)) 특이값 감쇠 곡선 비교
 image::fig_ch10_ik_dls_damping.svg["2관절 팔 IK 다중 해·특이점 및 DLS 특이값 감쇠 곡선 비교", width=95%]
 
 여기에 여유 자유도(latexmath:[m > d])의 영공간(Null Space)을 활용하면, 끝단 도달을 방해하지 않으면서 캐릭터가 자연스러운 기본 자세 latexmath:[\boldsymbol{\theta}_{\text{rest}}]에 머물도록 유도하는 **영공간 투영(Null-Space Projection)**을 결합할 수 있습니다. DLS 연산자를 latexmath:[J_{\lambda}^{\#} = J^T (J J^T + \lambda^2 I_d)^{-1}]로 표기하면 다음과 같습니다.
@@ -228,7 +228,7 @@ image::fig_ch10_ik_dls_damping.svg["2관절 팔 IK 다중 해·특이점 및 DLS
 ++++
 여기서 latexmath:[\alpha \in (0, 1)]는 기본 자세 복원 강도이며, 행렬 latexmath:[(I_m - J_{\lambda}^{\#} J)]는 보조 목표 latexmath:[(\boldsymbol{\theta}_{\text{rest}} - \boldsymbol{\theta})]를 끝단 위치 변화가 거의 0인 관절 영공간으로 투영합니다.
 
-.실무 팁: 감쇠 계수 latexmath:[\lambda] 선택과 적응형 감쇠(Adaptive Damping)
+.실무 팁: 감쇠 계수 λ 선택과 적응형 감쇠(Adaptive Damping)
 ****
 고정된 latexmath:[\lambda]를 너무 크게 잡으면 특이점이 아닌 일반 자세에서도 손끝이 목표까지 더디게 따라오고, 너무 작게 잡으면 팔을 쭉 뻗는 순간 관절이 떨립니다. 실시간 게임 엔진에서는 야코비안의 최소 특이값 latexmath:[\sigma_{\min}] 또는 조작성 지수(Manipulability) latexmath:[\mu = \sqrt{\det(J J^T)}]가 임계값 latexmath:[\epsilon_0] 아래로 내려갈 때만 latexmath:[\lambda^2 = \lambda_{\max}^2 \left(1 - (\mu / \epsilon_0)^2\right)]처럼 부드럽게 감쇠를 키우는 **적응형 감쇠**를 사용해 빠른 수렴과 특이점 안정성을 동시에 챙깁니다.
 ****

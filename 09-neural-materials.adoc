@@ -36,7 +36,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 ==== 엄밀한 수식 전개: Cook-Torrance 미세면 BRDF와 물리적 제약
 
-.입문자 직관 먼저 잡기: 거울 조각(미세면) 비유로 보는 latexmath:[D \cdot F \cdot G]
+.입문자 직관 먼저 잡기: 거울 조각(미세면) 비유로 보는 D·F·G
 ****
 현실의 벽돌·금속·벨벳 표면을 현미경으로 확대하면 매끈한 평면이 아니라 수없이 많은 미세한 거울 조각(**미세면, Microfacet**)이 울퉁불퉁하게 깔려 있습니다. 아래 Cook-Torrance 공식의 분자 latexmath:[D \cdot F \cdot G]는 각 조각의 물리적 역할을 곱한 것입니다.
 
@@ -145,7 +145,7 @@ latexmath:[f_r]은 법선 latexmath:[\mathbf{n}]과 거칠기 latexmath:[\alpha]
 |===
 
 [[fig-ch09-brdf-lobes]]
-.거칠기 파라미터 변화에 따른 BRDF 반사 로브 분포 비교 (latexmath:[\alpha \in \{0.15, 0.35, 0.70\}])
+.거칠기 파라미터 변화에 따른 BRDF 반사 로브 분포 비교 (α ∈ {0.15, 0.35, 0.70})
 image::fig_ng_ch09_brdf_lobes.png["거칠기 파라미터 변화에 따른 BRDF 반사 로브 분포 비교", width=90%]
 
 === [필수] 표준 BRDF API와 호환되는 뉴럴 머티리얼 아키텍처

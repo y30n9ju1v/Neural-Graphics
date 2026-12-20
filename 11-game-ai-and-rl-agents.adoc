@@ -371,7 +371,7 @@ latexmath:[k=1]은 분산이 작지만 latexmath:[V_\phi]의 오차에 의한 �
 ++++
 latexmath:[\lambda = 0]이면 1-스텝 TD(latexmath:[\hat{A}_t = \delta_t]), latexmath:[\lambda = 1]이면 몬테카를로 어드밴티지로 매끄럽게 환원되며, 실무에서는 보통 latexmath:[\gamma = 0.99], latexmath:[\lambda = 0.95]를 기본값으로 씁니다.
 
-==== PPO 클리핑 대리 목적함수(latexmath:[L^{\text{CLIP}}])와 수치 예제
+==== PPO 클리핑 대리 목적함수(Lᶜˡⁱᵖ)와 수치 예제
 
 바닐라 정책 경사로 한 배치의 데이터를 여러 번 재사용해 업데이트하면 정책 latexmath:[\pi_\theta]가 한 번에 너무 크게 바뀌어 성능이 급락(Policy Collapse)하기 쉽습니다. PPO는 데이터를 수집한 이전 정책 latexmath:[\pi_{\theta_{\text{old}}}]와 현재 업데이트 중인 정책 latexmath:[\pi_\theta] 사이의 **중요도 샘플링 비율(Importance Sampling Ratio)**을 정의합니다.
 [stem]
@@ -417,7 +417,7 @@ L^{\text{PPO}}(\theta, \phi) = -L^{\text{CLIP}}(\theta) + c_1 \mathbb{E}_t\Big[\
 이제 클리핑(latexmath:[\epsilon = 0.2], 구간 latexmath:[ [0.8, 1.2\]])을 확인해 봅시다. 만약 latexmath:[\hat{A}_t = +1.5]인데 정책 업데이트 도중 latexmath:[r_t(\theta) = 1.35]까지 뛰었다면, latexmath:[r_t\hat{A}_t = 2.025]이지만 클리핑 항은 latexmath:[1.2 \times 1.5 = 1.80]이므로 latexmath:[\min(2.025, 1.80) = 1.80]이 선택되어 추가 기울기를 차단합니다. 반대로 latexmath:[\hat{A}_t = -1.5]이고 latexmath:[r_t(\theta) = 0.65]로 급락했다면, latexmath:[r_t\hat{A}_t = -0.975]이고 클리핑 항은 latexmath:[0.8 \times (-1.5) = -1.20]이므로 latexmath:[\min(-0.975, -1.20) = -1.20]이 선택되어 과도한 페널티를 막습니다.
 
 [[fig-ch11-ppo-async]]
-.PPO 클리핑 목적함수(latexmath:[L^{\text{CLIP}}])의 이점 부호별 클리핑 곡선 및 60Hz 반응형 행동 트리(BT)와 5–15Hz 비동기 VLM/SIMA 워커 분리 아키텍처
+.PPO 클리핑 목적함수(Lᶜˡⁱᵖ)의 이점 부호별 클리핑 곡선 및 60Hz 반응형 행동 트리(BT)와 5–15Hz 비동기 VLM/SIMA 워커 분리 아키텍처
 image::fig_ch11_ppo_and_async_bt.svg["PPO 클리핑 목적함수 곡선과 2계층 비동기 게임 AI 아키텍처", width=95%]
 
 ==== PyTorch 기반 GAE 및 PPO 클리핑 손실 구현

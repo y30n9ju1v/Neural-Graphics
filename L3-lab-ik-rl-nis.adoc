@@ -21,7 +21,7 @@ ifndef::xrefstyle[:xrefstyle: short]
 
 === 과제 3-1: 특이점 안전한 DLS IK 솔버와 Animation Cycle / Stylized Animation
 
-.입문자 직관 먼저 잡기: 특이점, latexmath:[\lambda^2 I] 감쇠항, 스텝 크기 0.5
+.입문자 직관 먼저 잡기: 특이점, λ²I 감쇠항, 스텝 크기 0.5
 ****
 1. **팔을 일자로 뻗었을 때 왜 특이점(Singularity)이 생길까요?** 2-링크 팔의 팔꿈치 각도가 latexmath:[\theta_2 = 0]이 되어 일자로 뻗으면, 손끝을 팔에 수직 방향으로는 움직일 수 있지만 **팔 바깥쪽(연장선) 방향으로는 더 이상 움직일 수 없습니다.** 즉, 2차원 평면 중 1개 방향의 이동 능력을 잃어 야코비안 행렬 latexmath:[J]의 계수(rank)가 떨어지고, 가장 작은 특이값 latexmath:[\sigma_{\min} \to 0]이 됩니다.
 2. **DLS 감쇠항 latexmath:[\lambda^2 I]의 역할:** 일반 의사역행렬은 특이값의 역수 latexmath:[1/\sigma_i]를 곱하므로 latexmath:[\sigma_i \to 0]일 때 관절 각속도가 무한대로 폭발합니다. 반면 감쇠 최소제곱은:
