@@ -502,7 +502,7 @@ image::fig_ng_ch08_3dgs_raster_pipeline.svg["COLMAP SfM 전처리에서 3DGS 가
 먼저 <<lst-ch08-3dgs-ewa>>은 3DGS의 핵심 기하 연산인 사원수·로그 스케일 기반 PSD 공분산 분해(latexmath:[\boldsymbol{\Sigma} = R S S^T R^T])와 EWA 2D 야코비안 투영(latexmath:[\boldsymbol{\Sigma}'_{2\times 2} = (J W \boldsymbol{\Sigma} W^T J^T)_{2\times 2} + 0.3 I_2])을 PyTorch로 구현한 코드입니다. 고유값이 항상 양수인지까지 직접 검증해 봅시다.
 
 [[lst-ch08-3dgs-ewa]]
-.3DGS의 PSD 공분산 분해(RSSᵀRᵀ) 및 EWA 2D 야코비안 투영(JWΣWᵀJᵀ)
+.3DGS의 PSD 공분산 분해(RSS^T R^T) 및 EWA 2D 야코비안 투영(JWΣW^T J^T)
 [source,python]
 ----
 import torch
