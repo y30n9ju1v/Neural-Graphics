@@ -52,8 +52,10 @@ include::00b-setup-and-graphics-warmup.adoc[]
 = 1부: 뉴럴 그래픽스의 기초와 생태계 지형
 
 include::01-introduction-to-neural-graphics.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch01]
 
 include::02-algorithms-and-gpu-architecture.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch02]
 
 // ============================================================================
 // 2부: 실시간 렌더링 파이프라인의 신경망 가속 (Lectures 04–07 + 실습 1)
@@ -63,12 +65,16 @@ include::02-algorithms-and-gpu-architecture.adoc[]
 = 2부: 실시간 렌더링 파이프라인의 신경망 가속
 
 include::03-neural-texture-compression.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch03]
 
 include::04-neural-denoising-and-supersampling.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch04]
 
 include::05-neural-frame-interpolation.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch05]
 
 include::06-neural-shading-and-slang.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch06]
 
 :sectnums!:
 
@@ -84,10 +90,13 @@ include::L1-lab-realtime-ntc-and-denoising.adoc[]
 = 3부: 3D 장면 표현, 역렌더링, 그리고 재질
 
 include::07-inverse-rendering-and-nrc.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch07]
 
 include::08-nerf-and-3dgs.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch08]
 
 include::09-neural-materials.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch09]
 
 :sectnums!:
 
@@ -103,10 +112,13 @@ include::L2-lab-inverse-rendering-and-neural-brdf.adoc[]
 = 4부: 움직이는 세계와 실전 프로덕션
 
 include::10-neural-character-animation.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch10]
 
 include::11-game-ai-and-rl-agents.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch11]
 
 include::12-neural-production-pipelines.adoc[]
+include::chapter-mastery-supplement.adoc[tag=ng-ch12]
 
 :sectnums!:
 
@@ -121,3 +133,5 @@ include::L3-lab-ik-rl-nis.adoc[]
 include::A0-lecture-mapping-and-courtyard-lab.adoc[]
 
 include::A1-ultralearning-playbook.adoc[]
+
+include::A2-mastery-supplement-solutions.adoc[]
